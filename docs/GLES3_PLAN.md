@@ -17,7 +17,15 @@ dispatch reads what the dispatch before wrote and the CPU then reads both. **Run
 way; ES 3.1 contexts): 349 checks, 0 failed** (`m8_es31` 105, `m8_draw` 244 with the new check;
 `tests/a1200/results/ogles2-m8-5-20261127-164223`). Still marked written: readonly
 storage blocks (the CPU or a draw then copies back for nothing; the compiler's block flags would
-be needed).
+be needed). **In the 1.0.1 archives (`release/dist/`, 2026-11-27):** rebuilt with this fix, still
+named 1.0.1 and the library still 1.1 (19.11.2026; `Install-ogles3` deletes an installed one before
+copying, so it replaces 1.0.1's). The library is 764,596 bytes (1.0.1's sources with only this
+`buffer.c` give the same file byte for byte; 1.0.1's sources alone build 1.0.1's 763,228 here). The
+`v3dglslc3` in them is 1.0.1's own, taken from its archive (no compiler change since; a new build
+would have a new stamp, so a new compiler id and every cache and the demos' shipped variants
+recompiled). The hand-made demos zip kept aside and only its `libs/ogles3.library` replaced;
+`SHA256SUMS` lists all six. `build_release.sh` reads the PiStorm3D SDK from `PISTORM3D_SDK`
+(`/mnt/c/GitHub/pistorm3d/SDK` on the second machine).
 
 **Release 1.0.1 (2026-11-19, the developer's call: the archives in `release/dist/` brought up to
 `es32`, named 1.0.1).** The library and `v3dglslc3` are 1.1 (19.11.2026): the installer's
