@@ -1,5 +1,24 @@
 # OpenGL ES 3.0 and 3.1 on ogles2.library
 
+**A dispatch copied back every storage buffer an earlier dispatch had bound (2026-11-21, found by
+the ES 3.2 demo Boing Sand, `C:\GitHub\ogles32demos\boingsand`).** `buffer.c`'s `storage_range`
+called `gpu_written` for each storage block of a dispatch, so a buffer with `cs_written` (any
+earlier dispatch's binding, readonly blocks too) had its words byte-swapped back into the shadow
+on the 68k before every dispatch, which then reads the words anyway. Boing Sand's 4.6 MB grains
+buffer, bound by several dispatches a frame, cost 20 to 50 ms each time: its automaton's two
+dispatches took 100 ms with an empty grid; without the buffer bound, 1.5 ms. Now `storage_range`
+settles only transform feedback's job and an imageBuffer's 8/16-bit texels; an earlier dispatch's
+words are read where they lie and `cs_written` stays, so the CPU's or a draw's next use copies
+back as before. A1200, Boing Sand 640x480 (the same build of it), this library loaded by path
+beside the installed 1.1 (`boingsand LIB=`), its first 700 frames with `TIMING`: 4.9 -> 18.6 fps
+(grains pass 22 -> 5 ms, automaton 100 -> 1-11 ms). `m8_draw`'s `test_compute`: a check that a
+dispatch reads what the dispatch before wrote and the CPU then reads both. **Run on the A1200
+(2026-11-27, `m8-5` with the package's library and compiler put into `LIBS:`, `LIBS_INSTALL=1`'s
+way; ES 3.1 contexts): 349 checks, 0 failed** (`m8_es31` 105, `m8_draw` 244 with the new check;
+`tests/a1200/results/ogles2-m8-5-20261127-164223`). Still marked written: readonly
+storage blocks (the CPU or a draw then copies back for nothing; the compiler's block flags would
+be needed).
+
 **Release 1.0.1 (2026-11-19, the developer's call: the archives in `release/dist/` brought up to
 `es32`, named 1.0.1).** The library and `v3dglslc3` are 1.1 (19.11.2026): the installer's
 `Version` checks and the compiler's `$VER` say so, so `Install-ogles3` and `OGLES3Open` take them for

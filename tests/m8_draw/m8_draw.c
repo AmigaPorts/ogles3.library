@@ -3200,6 +3200,31 @@ static void test_compute(void)
     glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
     check(glGetError() == GL_NO_ERROR && storage_is(b[1], src, 5, 64, 64, 0),
           "compute: 4 work groups of 16 write 64 words of a storage buffer");
+    {
+        /* A dispatch reads the words the one before wrote where they lie
+         * (buffer.c's storage_range no longer copies them back into the
+         * shadow first, 2026-11-21): b[1] = src * 2 + i, then c = b[1] * 3 +
+         * i, no CPU access between; then the CPU reads both (the copy back
+         * now happens there). */
+        GLuint mid[64], c;
+        for (i = 0; i < 64; i++)
+            mid[i] = src[i] * 2 + (GLuint)i;
+        glGenBuffers(1, &c);
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, c);
+        glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(zero), zero, GL_DYNAMIC_READ);
+        glUniform1ui(glGetUniformLocation(p, "scale"), 2);
+        glDispatchCompute(4, 1, 1);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, b[1]);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, c);
+        glUniform1ui(glGetUniformLocation(p, "scale"), 3);
+        glDispatchCompute(4, 1, 1);
+        glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+        check(glGetError() == GL_NO_ERROR && storage_is(c, mid, 3, 64, 64, 0) && storage_is(b[1], src, 2, 64, 64, 0),
+              "compute: a dispatch reads what the one before wrote, then the CPU reads both");
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, b[0]);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, b[1]);
+        glDeleteBuffers(1, &c);
+    }
 
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, b[1]);
     glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(zero), zero);

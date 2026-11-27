@@ -1249,13 +1249,19 @@ BOOL ogles2_buffer_uniform_fed_back(struct OGLES3Context *ctx, ULONG index)
 /* Storage buffer binding `index` as a compute dispatch reads and writes it
  * (ES 3.1, compute.c): as ogles2_buffer_uniform; the dispatch is waited for,
  * so the buffer's shadow is then stale (gpu_written copies the words back
- * before the CPU or a draw next uses it). */
+ * before the CPU or a draw next uses it). An earlier dispatch's words are
+ * read where they are: not copied back into the shadow first (cs_written
+ * stays, so the CPU's or a draw's next use still does it). That copy, on
+ * the 68k, was each dispatch's cost for a big buffer a dispatch before had
+ * bound: 4.6 MB, 20 to 50 ms, Boing Sand's grains (2026-11-21). Transform
+ * feedback's job and an imageBuffer's 8/16-bit texels are settled first. */
 static ULONG storage_range(struct OGLES3Context *ctx, struct buf_range *r, ULONG *size)
 {
     ULONG a;
     if (!r->b || r->offset >= r->b->size)
         return 0;
-    gpu_written(ctx, r->b); /* transform feedback's, or an earlier dispatch's (already the words) */
+    if (r->b->xfb_job || r->b->tex_job || r->b->tex_cs_written)
+        gpu_written(ctx, r->b);
     if (!(a = ogles2_buffer_words(ctx, r->b)))
         return 0;
     r->b->cs_written = TRUE;
