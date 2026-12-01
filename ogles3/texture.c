@@ -75,6 +75,7 @@ struct OGLES3Face
 
 struct OGLES3Texture
 {
+    struct NvidiaSample *nvidia_sample;
     struct NvidiaImage *nvidia_images;   /* lazily allocated for attached color levels */
     GLuint name;
     GLenum target;                  /* 0 until first bound */
@@ -309,6 +310,7 @@ static void free_view(struct OGLES3Texture *t)
 
 static void free_levels(struct OGLES3Texture *t)
 {
+    freeNvidiaSample(SysBase, &t->nvidia_sample);
     freeNvidiaImages(SysBase, &t->nvidia_images);
     int k, l;
     free_view(t);
@@ -386,6 +388,7 @@ void ogles2_textures_free(struct OGLES3Context *ctx)
  * The old backing stays live if any readback fails. */
 static BOOL releaseRenderedImages(struct OGLES3Texture *t)
 {
+    freeNvidiaSample(SysBase, &t->nvidia_sample);
     for (struct NvidiaImage *image = t->nvidia_images; image; image = image->next) {
         struct OGLES3Face *f = &t->f[image->face];
         unsigned level = image->level;
@@ -3598,6 +3601,97 @@ static BOOL read_float(struct OGLES3Texture *t, int k, int l, int x, int y, int 
     }
     FreeVec(box);
     return TRUE;
+}
+
+/* A pitch-linear RGBA8 sampler in board memory. Ordinary texture images
+ * remain there until redefinition. A rendered attachment refreshes the
+ * snapshot only after its color changes. */
+GLenum ogles2_nvidia_sampler(struct OGLES3Context *ctx, unsigned unit, struct NvidiaSampler2D *sampler)
+{
+    static const UBYTE black[4] = {0, 0, 0, 255};
+    struct OGLES3TexState *ts = ts_get(ctx);
+    if (!ts)
+        return GL_OUT_OF_MEMORY;
+    if (unit >= OGLES3_MAX_TEXTURE_UNITS)
+        return GL_INVALID_OPERATION;
+
+    struct OGLES3Texture *t = ts->unit2d[unit];
+    const struct OGLES3SamplerParams *sp = ts->unitsmp[unit] ? &ts->unitsmp[unit]->s : &t->s;
+    GLenum min = sp->min_filter, mag = sp->mag_filter;
+    GLenum wrap_s = sp->wrap_s, wrap_t = sp->wrap_t;
+    struct OGLES3Face *f = &t->f[0];
+    int b = t->base_level;
+    if (t->immutable_levels && b >= t->immutable_levels)
+        b = t->immutable_levels - 1;
+    BOOL valid = b >= 0 && b < MAX_LEVELS && (f->defined & (1UL << b)) && f->w[b] && f->h[b];
+    int e = b;
+    if (valid && mipmapped(min)) {
+        e = b + level_count(f->w[b], f->h[b]) - 1;
+        if (e > t->max_level)
+            e = t->max_level;
+        if (t->immutable_levels && e >= t->immutable_levels)
+            e = t->immutable_levels - 1;
+        if (t->immutable_levels && e < b)
+            e = b;
+        valid = e >= b;
+        unsigned w = f->w[b], h = f->h[b];
+        for (int l = b + 1; valid && l <= e; ++l) {
+            w = w > 1 ? w / 2 : 1;
+            h = h > 1 ? h / 2 : 1;
+            valid = l < MAX_LEVELS && (f->defined & (1UL << l)) && f->w[l] == w && f->h[l] == h &&
+                f->format[l] == f->format[b] && level_class(f, l) == level_class(f, b) && f->sized[l] == f->sized[b];
+        }
+    }
+
+    UWORD w = 1, h = 1;
+    struct NvidiaImage *image = NULL;
+    const UBYTE *pixels = black;
+    if (!valid) {
+        t = &ts->fallback;
+        b = 0;
+        min = mag = GL_NEAREST;
+        wrap_s = wrap_t = GL_CLAMP_TO_EDGE;
+    } else {
+        /* v1.4 supplies one RGBA8 image per slot. Never substitute its
+         * base texels for the levels of a complete mipmapped image. */
+        if (e != b || level_class(f, b) != CLASS_RGBA8 || !f->shadow[b] ||
+            (wrap_s != GL_REPEAT && wrap_s != GL_MIRRORED_REPEAT && wrap_s != GL_CLAMP_TO_EDGE) ||
+            (wrap_t != GL_REPEAT && wrap_t != GL_MIRRORED_REPEAT && wrap_t != GL_CLAMP_TO_EDGE) ||
+            sp->max_aniso > 1.0f || t->lod_bias != 0.0f || sp->compare_mode != GL_NONE ||
+            sp->min_lod != -1000.0f || sp->max_lod != 1000.0f ||
+            t->gl_swizzle[0] != GL_RED || t->gl_swizzle[1] != GL_GREEN ||
+            t->gl_swizzle[2] != GL_BLUE || t->gl_swizzle[3] != GL_ALPHA ||
+            f->sized[b] == GL_SRGB8 || f->sized[b] == GL_SRGB8_ALPHA8 || int_components(f->format[b]))
+            return GL_INVALID_OPERATION;
+        if (mipmapped(min))
+            min = min == GL_NEAREST_MIPMAP_NEAREST || min == GL_NEAREST_MIPMAP_LINEAR ? GL_NEAREST : GL_LINEAR;
+        w = f->w[b];
+        h = f->h[b];
+        pixels = f->shadow[b];
+        image = findNvidiaImage(t->nvidia_images, 0, b);
+    }
+
+    if (t->nvidia_sample && (t->nvidia_sample->level != b || t->nvidia_sample->owner.board != ctx->nvidia.board))
+        freeNvidiaSample(SysBase, &t->nvidia_sample);
+
+    BOOL upload = !t->nvidia_sample;
+    if (upload && !(t->nvidia_sample = newNvidiaSample(SysBase, &ctx->nvidia, w, h, b)))
+        return GL_OUT_OF_MEMORY;
+
+    ULONG pitch = ((ULONG)w * 4 + 63) & ~63UL;
+    UBYTE *dst = t->nvidia_sample->pixels;
+    if (image && (upload || !image->target.sample_current)) {
+        if (!readNvidiaImage(image, 0, 0, w, h, dst, pitch))
+            return GL_INVALID_OPERATION;
+        image->target.sample_current = TRUE;
+    } else if (upload) {
+        for (unsigned y = 0; y < h; ++y)
+            CopyMem((APTR)(pixels + (ULONG)y * w * 4), dst + y * pitch, (ULONG)w * 4);
+    }
+
+    *sampler = (struct NvidiaSampler2D){.rgba = dst, .pitch = pitch, .width = w, .height = h,
+        .wrap_s = wrap_s, .wrap_t = wrap_t, .min_filter = min, .mag_filter = mag};
+    return GL_NO_ERROR;
 }
 
 BOOL ogles2_texture_nvidia_renderable(struct OGLES3Texture *t, unsigned face, unsigned level)

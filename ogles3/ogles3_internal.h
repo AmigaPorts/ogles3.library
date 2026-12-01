@@ -1101,6 +1101,7 @@ void ogles2_fbo_read_end(struct OGLES3Context *ctx, struct OGLES3Framebuffer *sa
 BOOL ogles2_fbo_read_format(struct OGLES3Context *ctx, struct OGLES3RtFormat *rf); /* the read buffer's */
 BOOL ogles2_fbo_read_wide(struct OGLES3Context *ctx, int x, int y, int w, int h, UBYTE *out, ULONG stride);
 struct NvidiaTarget *ogles2_nvidia_draw_target(struct OGLES3Context *ctx);
+GLenum ogles2_nvidia_sampler(struct OGLES3Context *, unsigned unit, struct NvidiaSampler2D *);
 BOOL ogles2_texture_nvidia_renderable(struct OGLES3Texture *, unsigned face, unsigned level);
 struct NvidiaTarget *ogles2_nvidia_texture_target(struct OGLES3Context *ctx, struct OGLES3Texture *tex,
                                                    unsigned face, unsigned level);
