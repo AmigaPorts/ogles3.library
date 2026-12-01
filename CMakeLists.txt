@@ -2,6 +2,9 @@
 cmake_minimum_required(VERSION 3.14)
 project(ogles3.library VERSION 1.0 LANGUAGES C ASM)
 
+set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+include(CPM-init)
+
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/install" CACHE PATH "Install path" FORCE)
 endif()
@@ -9,23 +12,8 @@ endif()
 option(OGLES3_BUILD_TESTS "Build the 68k ABI and smoke test programs" ON)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-set(ogles3_sfd "${CMAKE_CURRENT_SOURCE_DIR}/sfd/ogles3_lib.sfd")
-set(sfd_dir "${CMAKE_CURRENT_BINARY_DIR}/sfd")
-file(MAKE_DIRECTORY "${sfd_dir}")
-add_custom_command(
-    OUTPUT
-        "${sfd_dir}/ogles3_vectors.h"
-        "${sfd_dir}/ogles3_lib.fd"
-        "${sfd_dir}/ogles3_lib.i"
-    COMMAND sfdc --mode=functable --output "${sfd_dir}/ogles3_vectors.h" "${ogles3_sfd}"
-    COMMAND sfdc --mode=fd --output "${sfd_dir}/ogles3_lib.fd" "${ogles3_sfd}"
-    COMMAND sfdc --mode=lvo --output "${sfd_dir}/ogles3_lib.i" "${ogles3_sfd}"
-    DEPENDS "${ogles3_sfd}"
-    VERBATIM
-)
-install(FILES "${ogles3_sfd}" DESTINATION SDK/sfd)
-install(FILES "${sfd_dir}/ogles3_lib.fd" DESTINATION SDK/fd)
-install(FILES "${sfd_dir}/ogles3_lib.i" DESTINATION SDK/include/lvo)
+sfdc(sfd/ogles3_lib.sfd)
+target_include_directories(ogles3 INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_BINARY_DIR}/gen/include)
 
 set(frontend_sources
     ogles3/library.c ogles3/log.c ogles3/context.c ogles3/device.c ogles3/runtime.c
@@ -48,6 +36,7 @@ add_custom_command(OUTPUT ${generated}
     VERBATIM
 )
 add_custom_target(ogles3_generate DEPENDS ${generated})
+add_dependencies(ogles3 ogles3_generate)
 
 set(cpu -m68020 -m68881 -mcrt=clib2)
 if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_LESS 7)
@@ -69,16 +58,15 @@ target_compile_options(ogles3_v3dcore PRIVATE ${cpu} -std=c99 -O2 -fno-strict-al
     -fno-builtin-cos -fno-builtin-sin -finline-functions -save-temps=obj)
 
 add_executable(ogles3_resident
-    "${sfd_dir}/ogles3_vectors.h"
     ogles3/start.s ${frontend_sources} "${gen}/ogles3/dispatch_table.c" "${gen}/ogles3/stubs.c"
 )
-add_dependencies(ogles3_resident ogles3_generate)
+add_dependencies(ogles3_resident ogles3_generate ogles3)
 target_compile_definitions(ogles3_resident PRIVATE OGLES3_ES3_CONTEXTS OGLES3_ES31_CONTEXTS)
 target_compile_options(ogles3_resident PRIVATE ${cpu} "$<$<COMPILE_LANGUAGE:C>:-save-temps=obj>" -ffreestanding -O3 -fomit-frame-pointer -fno-strict-aliasing)
-target_include_directories(ogles3_resident PRIVATE "${sfd_dir}" include "${gen}/include" ogles3 "${gen}/ogles3" v3dcore/hw)
+target_include_directories(ogles3_resident PRIVATE include "${gen}/include" ogles3 "${gen}/ogles3" v3dcore/hw)
 target_link_options(ogles3_resident PRIVATE ${cpu} -nostdlib -nostartfiles -nodefaultlibs
     "-Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/ogles3.library.map")
-target_link_libraries(ogles3_resident PRIVATE ogles3_v3dcore gcc)
+target_link_libraries(ogles3_resident PRIVATE ogles3 ogles3_v3dcore gcc)
 
 # Verify the unstripped Hunk's relocations before producing the installed binary.
 set_target_properties(ogles3_resident PROPERTIES OUTPUT_NAME ogles3.library.debug)
@@ -141,6 +129,9 @@ install(PROGRAMS "${ogles3_binary}" "${compiler}" DESTINATION Libs)
 install(DIRECTORY "${mesa_licences}" DESTINATION Developer/ogles3/licences)
 install(TARGETS OGLES3Log RUNTIME DESTINATION C)
 install(TARGETS ogles3_client ARCHIVE DESTINATION SDK/lib)
+install(FILES sfd/ogles3_lib.sfd DESTINATION Developer/sfd)
+install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include/" DESTINATION Developer/include)
+install(FILES sfd/ogles3_lib.sfd DESTINATION SDK/sfd)
 install(DIRECTORY include/ "${gen}/include/" DESTINATION SDK/include)
 install(FILES release/ogles3.doc release/GettingStarted.txt DESTINATION SDK/doc)
 install(FILES LICENSE DESTINATION Developer/ogles3)

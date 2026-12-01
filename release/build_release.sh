@@ -92,10 +92,8 @@ texts are here too.
 EOF
 
 # ---- SDK: headers (the repository's and the generated ones), import libraries
-mkdir -p "$R/SDK/sfd" "$R/SDK/fd" "$R/SDK/include/lvo"
+mkdir -p "$R/SDK/sfd"
 cp "$REPO/sfd/ogles3_lib.sfd" "$R/SDK/sfd/"
-"${SFDC:-sfdc}" --mode=fd --output "$R/SDK/fd/ogles3_lib.fd" "$REPO/sfd/ogles3_lib.sfd"
-"${SFDC:-sfdc}" --mode=lvo --output "$R/SDK/include/lvo/ogles3_lib.i" "$REPO/sfd/ogles3_lib.sfd"
 cp -r "$REPO/include/." "$R/SDK/include/"
 cp -r "$B/gen/include/." "$R/SDK/include/"
 find "$R/SDK/include" -type f -name '*.h' -exec sed -i 's/\r$//' {} +
