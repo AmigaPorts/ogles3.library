@@ -1543,6 +1543,12 @@ ULONG ogles2_buffer_serial(const struct OGLES3Buffer *b, ULONG *uid)
     return b->serial;
 }
 
+const UBYTE *ogles2_buffer_shadow(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
+{
+    gpu_written(ctx, b);
+    return b->data;
+}
+
 const UBYTE *ogles2_buffer_stream(const struct OGLES3Buffer *b)
 {
     return b->usage != GL_STATIC_DRAW && b->usage != GL_STATIC_READ && b->usage != GL_STATIC_COPY ? b->data : 0;

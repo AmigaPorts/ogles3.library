@@ -4,6 +4,7 @@
  * ogles3.library internals shared by the library's own files.
  */
 #include <exec/types.h>
+#include "nvidia_target.h"
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
 #include <dos/dos.h>
@@ -518,6 +519,7 @@ struct OGLES3Image
     /* Format 2's INTERFACE_TYPES: per interface entry the identity of the
      * structure it is a member of (0 none; NULL: not in the file) */
     const ULONG *interface_types;
+    struct NvidiaProgramHandle *nvidia_program;
 };
 #define OGLES3_LOC_NONE     0xFFFF /* a location of no uniform (GL_INVALID_OPERATION) */
 #define OGLES3_LOC_INACTIVE 0xFFFE /* an inactive uniform's explicit location (ignored) */
@@ -676,6 +678,8 @@ struct OGLES3Display
     struct RastPort rastport;       /* window mode: ClipBlit source over bitmap */
     UWORD width, height;
     BOOL own_screen, own_window, own_bitmap, vsync;
+    BOOL private_window;
+    struct NvidiaTarget *private_target;
     BOOL direct;                    /* window mode, the window its private screen's whole size:
                                      * bitmap is the screen's, no copy (display.c) */
     int rb_swap;                    /* 1: BGRA32 target, 0: RGBA32 */
@@ -758,7 +762,8 @@ struct OGLES3Context
     ULONG width, height; /* default framebuffer size; 0 without a display */
     struct OGLES3State state;
     struct OGLES3Display display;   /* zeroed for a state-only (test) context */
-    struct V3DContext *v3d;         /* GPU pools and control lists; NULL state-only */
+    struct V3DContext *v3d;         /* Pi GPU pools and control lists */
+    struct NvidiaTarget nvidia;     /* active only when this board owns the drawable */
     UBYTE depth_bits, stencil_bits; /* of the default framebuffer */
     UBYTE depth_format;             /* OGLES3_DEPTH_*: the tile buffer's depth type */
     BOOL msaa;                      /* 4x MSAA on the default framebuffer (OGLES3_CCT_PISTORM_MSAA) */
@@ -937,7 +942,7 @@ void ogles2_display_wait_refresh(struct OGLES3Display *d);
 void ogles2_display_wait_done(struct OGLES3Display *d);
 /* glReadPixels: w x h pixels from (x, y) (GL's origin, the bottom-left),
  * clipped by the caller, as RGBA bytes, bottom row first, `stride` apart. */
-void ogles2_display_read(struct OGLES3Display *d, UWORD x, UWORD y, UWORD w, UWORD h, UBYTE *dst,
+BOOL ogles2_display_read(struct OGLES3Display *d, UWORD x, UWORD y, UWORD w, UWORD h, UBYTE *dst,
                          ULONG stride);
 
 /* ---- programs (program.c) and drawing (draw.c) ---- */
@@ -1084,9 +1089,9 @@ void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, BOOL stencil, GLint sx0, GLin
  * level, of the default framebuffer's bitmap. */
 BOOL ogles2_fbo_write(struct OGLES3Context *ctx, int rt, int x, int y, int w, int h, const UBYTE *src, ULONG stride,
                       const UBYTE *mask);
-BOOL ogles2_texture_write(struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const UBYTE *src,
+BOOL ogles2_texture_write(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const UBYTE *src,
                           ULONG stride, const UBYTE *mask);
-void ogles2_display_write(struct OGLES3Display *d, UWORD x, UWORD y, UWORD w, UWORD h, const UBYTE *src,
+BOOL ogles2_display_write(struct OGLES3Display *d, UWORD x, UWORD y, UWORD w, UWORD h, const UBYTE *src,
                           ULONG stride);
 /* fbo.c: reads (glReadPixels, glCopyTex*) work on the draw binding's
  * framebuffer: the read binding's stands in for it meanwhile (begin returns
@@ -1095,6 +1100,10 @@ struct OGLES3Framebuffer *ogles2_fbo_read_begin(struct OGLES3Context *ctx);
 void ogles2_fbo_read_end(struct OGLES3Context *ctx, struct OGLES3Framebuffer *saved);
 BOOL ogles2_fbo_read_format(struct OGLES3Context *ctx, struct OGLES3RtFormat *rf); /* the read buffer's */
 BOOL ogles2_fbo_read_wide(struct OGLES3Context *ctx, int x, int y, int w, int h, UBYTE *out, ULONG stride);
+struct NvidiaTarget *ogles2_nvidia_draw_target(struct OGLES3Context *ctx);
+BOOL ogles2_texture_nvidia_renderable(struct OGLES3Texture *, unsigned face, unsigned level);
+struct NvidiaTarget *ogles2_nvidia_texture_target(struct OGLES3Context *ctx, struct OGLES3Texture *tex,
+                                                   unsigned face, unsigned level);
 void ogles2_fb_update(struct OGLES3Context *ctx);       /* the fb_* fields from the binding */
 GLenum ogles2_fb_status(struct OGLES3Context *ctx);     /* of the draw framebuffer */
 BOOL ogles2_fb_ready(struct OGLES3Context *ctx);        /* complete; else GL_INVALID_FRAMEBUFFER_OPERATION */
@@ -1149,6 +1158,9 @@ BOOL ogles2_image_compile_variants(struct OGLES3Context *ctx, struct OGLES3Image
                                    ULONG keys_len);
 /* One shader through the front end: 1 compiled, 0 GLSL errors (in log),
  * -1 the compiler could not be run. */
+BOOL ogles2_nvidia_compile_shader(struct OGLES3Context *ctx, const struct OGLES3Shader *shader, char **info);
+BOOL ogles2_nvidia_compile_linked(struct OGLES3Context *ctx, struct OGLES3Program *program,
+                                void **bundle, ULONG *size, char **info);
 int ogles2_compile_shader(BOOL fragment, const char *src, char *log, ULONG log_size);
 /* ES 3.1's compute programs and shaders (V3DGLSL_LINK_COMPUTE, _COMPILE_COMPUTE). */
 BOOL ogles2_compile_compute(const char *cs, const char *path, char *log, ULONG log_size);
@@ -1242,6 +1254,10 @@ void ogles2_query_pause(struct OGLES3Context *ctx, BOOL pause);
 void ogles2_queries_free(struct OGLES3Context *ctx);
 GLuint ogles2_buffer_name(const struct OGLES3Buffer *b);
 ULONG ogles2_buffer_size(const struct OGLES3Buffer *b);
+const UBYTE *ogles2_buffer_shadow(struct OGLES3Context *ctx, struct OGLES3Buffer *buffer);
+void ogles2_nvidia_clear(struct OGLES3Context *ctx, GLbitfield mask, const GLfloat color[4], GLfloat depth);
+void ogles2_nvidia_draw(struct OGLES3Context *ctx, struct OGLES3Program *program, GLenum mode,
+    ULONG first, ULONG count, GLenum type, const void *indices, LONG base, ULONG instances);
 const void *ogles2_buffer_indices(struct OGLES3Context *ctx, ULONG offset, ULONG bytes, BOOL *bad);
 const UBYTE *ogles2_buffer_stream(const struct OGLES3Buffer *b);
 /* Its data's serial (changes with every change) and *uid, the buffer's own
@@ -1292,7 +1308,7 @@ void ogles2_draw_clear(struct OGLES3Context *ctx, GLbitfield mask, UBYTE rts, co
  * jobs that draw into it have rendered (fbo.c, texture.c). */
 BOOL ogles2_fbo_fill(struct OGLES3Context *ctx, int rt, int x, int y, int w, int h, const ULONG *v, BOOL is_int,
                      const GLboolean *mask);
-BOOL ogles2_texture_fill(struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const ULONG *v,
+BOOL ogles2_texture_fill(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const ULONG *v,
                          BOOL is_int, const GLboolean *mask);
 /* TRUE once the open job has a draw (its tile-buffer clear would come too early). */
 BOOL ogles2_job_has_draws(struct OGLES3Context *ctx);

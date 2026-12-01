@@ -3512,6 +3512,10 @@ static void draw_instances(struct OGLES3Context *ctx, GLenum mode, GLint first, 
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
+    if (ctx->nvidia.board) {
+        ogles2_nvidia_draw(ctx, p, mode, first, count, 0, NULL, 0, instances);
+        return;
+    }
     if (!p || !ctx->v3d || count == 0 || instances == 0) /* no program: undefined; nothing is drawn */
         return;
     if (!arrays_ok(ctx, p, (ULONG)first + (ULONG)count, instances, "glDrawArrays"))
@@ -3649,9 +3653,9 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
-    if (!p || !ctx->v3d || count == 0)
+    if (!p || (!ctx->v3d && !ctx->nvidia.board) || count == 0)
         return;
-    if (ogles2_gpu_writes_seen && type == GL_UNSIGNED_INT &&
+    if (!ctx->nvidia.board && ogles2_gpu_writes_seen && type == GL_UNSIGNED_INT &&
         gpu_elements(ctx, p, mode, count, indices, basevertex, instances, restart, fn))
         return;
     {
@@ -3680,6 +3684,10 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         lo = ir->lo;
         hi = ir->hi;
         goto range_known;
+    }
+    if (ctx->nvidia.board) {
+        ogles2_nvidia_draw(ctx, p, mode, 0, count, type, indices, basevertex, instances);
+        return;
     }
 scan:
     ctx->n_scans++;

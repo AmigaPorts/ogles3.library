@@ -75,6 +75,7 @@ struct OGLES3Face
 
 struct OGLES3Texture
 {
+    struct NvidiaImage *nvidia_images;   /* lazily allocated for attached color levels */
     GLuint name;
     GLenum target;                  /* 0 until first bound */
     struct OGLES3SamplerParams s;   /* what a sampler object bound to its unit replaces */
@@ -308,6 +309,7 @@ static void free_view(struct OGLES3Texture *t)
 
 static void free_levels(struct OGLES3Texture *t)
 {
+    freeNvidiaImages(SysBase, &t->nvidia_images);
     int k, l;
     free_view(t);
     for (k = 0; k < t->nf; k++) {
@@ -380,6 +382,22 @@ void ogles2_textures_free(struct OGLES3Context *ctx)
     ctx->tex = 0;
 }
 
+/* CPU writers must preserve the untouched texels of every GPU image.
+ * The old backing stays live if any readback fails. */
+static BOOL releaseRenderedImages(struct OGLES3Texture *t)
+{
+    for (struct NvidiaImage *image = t->nvidia_images; image; image = image->next) {
+        struct OGLES3Face *f = &t->f[image->face];
+        unsigned level = image->level;
+        if (!readNvidiaImage(image, 0, 0, f->w[level], f->h[level], f->shadow[level],
+                             (ULONG)f->w[level] * 4))
+            return FALSE;
+        f->blank &= ~(1UL << level);
+    }
+    freeNvidiaImages(SysBase, &t->nvidia_images);
+    return TRUE;
+}
+
 /* A texture is about to change while a draw of the open job uses it (plan
  * 7.7 hazard 3): that draw must still read the old contents. Renaming, as
  * Mesa does: the GPU copy goes to the job (freed when the frame has
@@ -387,14 +405,20 @@ void ogles2_textures_free(struct OGLES3Context *ctx)
  * from the RAM copies at its next upload or draw. Only when the job's
  * retire list is nearly full is the job rendered first instead, which
  * costs a wait and the frame's depth and stencil (plan 7.2). */
-static void before_change(struct OGLES3Context *ctx, struct OGLES3TexState *ts,
+static BOOL before_change(struct OGLES3Context *ctx, struct OGLES3TexState *ts,
                           struct OGLES3Texture *t)
 {
     struct OGLES3Context *m, *user;
     V3DContext *v;
+
+    if (!releaseRenderedImages(t)) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return FALSE;
+    }
     /* Its base level's view is made again at its next draw. */
     if (t->view) {
-        before_change(ctx, ts, t->view);
+        if (!before_change(ctx, ts, t->view))
+            return FALSE;
         free_view(t);
     }
     /* Its records are made again at the next draw: a new level can change
@@ -411,7 +435,7 @@ static void before_change(struct OGLES3Context *ctx, struct OGLES3TexState *ts,
      * still running (M6 overlap), of any member: the old copy goes with
      * that job (share.c: serials are unique across contexts). */
     if (!t->used_serial || !(user = ogles2_job_user(ctx, t->used_serial)) || !(v = user->v3d))
-        return;
+        return TRUE;
     if (t->gpu && v->frame.retire_count < V3D_RETIRE_MAX - 8) {
         if (t->gpu->texture_mem.hostptr)
             v3d_frame_defer_free(&v->frame, &t->gpu->texture_mem);
@@ -429,12 +453,13 @@ static void before_change(struct OGLES3Context *ctx, struct OGLES3TexState *ts,
             ogles2_log("texture %ld changed after a draw used it in the same frame: renamed "
                        "(logged once)", (ULONG)t->name);
         }
-        return;
+        return TRUE;
     }
     ogles2_log("texture %ld changed after a draw used it: the frame is rendered first "
                "(too many renamed blocks in this frame)", (ULONG)t->name);
     ogles2_job_flush(user, FALSE);
     ogles2_job_finish(user);
+    return TRUE;
 }
 
 /* ---- names and binding ---- */
@@ -514,6 +539,7 @@ static void destroy(struct OGLES3Context *ctx, struct OGLES3TexState *ts, struct
     int u;
     for (u = 0; u < t->nf; u++)
         t->f[u].rendered = 0; /* going: nothing to read back (SDL's render targets: 38 ms) */
+    freeNvidiaImages(SysBase, &t->nvidia_images);
     before_change(ctx, ts, t); /* a queued draw must not read it; a job drawing into it rendered */
     free_levels(t);
     FreeVec(t);
@@ -3574,11 +3600,44 @@ static BOOL read_float(struct OGLES3Texture *t, int k, int l, int x, int y, int 
     return TRUE;
 }
 
+BOOL ogles2_texture_nvidia_renderable(struct OGLES3Texture *t, unsigned face, unsigned level)
+{
+    if (face >= t->nf || level >= MAX_LEVELS)
+        return FALSE;
+    struct OGLES3Face *f = &t->f[face];
+    if (!(f->defined & (1UL << level)) || f->format[level] != GL_RGBA ||
+        f->type[level] != GL_UNSIGNED_BYTE || !f->shadow[level] || t->samples ||
+        (f->sized[level] && f->sized[level] != GL_RGBA8))
+        return FALSE;
+    return TRUE;
+}
+
+struct NvidiaTarget *ogles2_nvidia_texture_target(struct OGLES3Context *ctx, struct OGLES3Texture *t,
+                                                   unsigned face, unsigned level)
+{
+    struct NvidiaImage *image = findNvidiaImage(t->nvidia_images, face, level);
+    if (image)
+        return image->target.board == ctx->nvidia.board ? &image->target : NULL;
+
+    if (!ogles2_texture_nvidia_renderable(t, face, level))
+        return NULL;
+    struct OGLES3Face *f = &t->f[face];
+    image = newNvidiaImage(SysBase, &ctx->nvidia, face, level, f->w[level], f->h[level], f->shadow[level]);
+    if (!image)
+        return NULL;
+    image->next = t->nvidia_images;
+    t->nvidia_images = image;
+    return &image->target;
+}
+
 BOOL ogles2_texture_read(struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h,
                          UBYTE *rgba, ULONG stride)
 {
     const struct OGLES3Face *f = &t->f[k];
     int j;
+    struct NvidiaImage *image = findNvidiaImage(t->nvidia_images, k, l);
+    if (image)
+        return readNvidiaImage(image, x, y, w, h, rgba, stride);
     if (level_class(f, l) == CLASS_FLOAT)
         return !int_components(f->format[l]) && read_float(t, k, l, x, y, w, h, rgba, stride);
     if (level_class(f, l) != CLASS_RGBA8)
@@ -3624,7 +3683,7 @@ static UBYTE srgb_byte(GLfloat v)
 
 /* The same for an RGBA8-class level (its copy RGBA bytes; an sRGB one
  * encoded from the linear value). */
-static BOOL fill_bytes(struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const ULONG *v,
+static BOOL fill_bytes(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const ULONG *v,
                        BOOL is_int, const GLboolean *mask)
 {
     struct OGLES3Face *f = &t->f[k];
@@ -3637,6 +3696,8 @@ static BOOL fill_bytes(struct OGLES3Texture *t, int k, int l, int x, int y, int 
         fv = fv < 0.0f ? 0.0f : fv > 1.0f ? 1.0f : fv;
         b[c] = srgb && c < 3 ? srgb_byte(fv) : (UBYTE)(fv * 255.0f + 0.5f);
     }
+    if (!releaseRenderedImages(t))
+        return FALSE;
     sync(t);
     if (!(box = AllocVec(row * (ULONG)h, MEMF_ANY)))
         return FALSE;
@@ -3651,7 +3712,7 @@ static BOOL fill_bytes(struct OGLES3Texture *t, int k, int l, int x, int y, int 
     f->blank &= ~(1UL << l);
     if (t->gpu && l < t->gpu->num_levels && consistent(f, l))
         store_box(t, k, l, box, x, y, w, h);
-    else
+    else if (ctx->v3d)
         upload_all(t);
     FreeVec(box);
     return TRUE;
@@ -3661,7 +3722,7 @@ static BOOL fill_bytes(struct OGLES3Texture *t, int k, int l, int x, int y, int 
  * 16-byte texels `stride` bytes a row (RGBA floats, or 32-bit integers for
  * an integer level), those `mask` marks (0: all), into the RAM copy (an
  * 8-bit one clamped and rounded, sRGB encoded), stored again. */
-BOOL ogles2_texture_write(struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const UBYTE *src,
+BOOL ogles2_texture_write(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const UBYTE *src,
                           ULONG stride, const UBYTE *mask)
 {
     struct OGLES3Face *f;
@@ -3677,6 +3738,8 @@ BOOL ogles2_texture_write(struct OGLES3Texture *t, int k, int l, int x, int y, i
         return FALSE;
     srgb = f->sized[l] == GL_SRGB8_ALPHA8;
     cb = copy_bytes(cls);
+    if (!releaseRenderedImages(t))
+        return FALSE;
     sync(t);
     if (!(box = AllocVec((ULONG)w * h * cb, MEMF_ANY)))
         return FALSE;
@@ -3700,13 +3763,13 @@ BOOL ogles2_texture_write(struct OGLES3Texture *t, int k, int l, int x, int y, i
     f->blank &= ~(1UL << l);
     if (t->gpu && l < t->gpu->num_levels && consistent(f, l))
         store_box(t, k, l, box, x, y, w, h);
-    else
+    else if (ctx->v3d)
         upload_all(t);
     FreeVec(box);
     return TRUE;
 }
 
-BOOL ogles2_texture_fill(struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const ULONG *v,
+BOOL ogles2_texture_fill(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l, int x, int y, int w, int h, const ULONG *v,
                          BOOL is_int, const GLboolean *mask)
 {
     struct OGLES3Face *f = &t->f[k];
@@ -3715,7 +3778,7 @@ BOOL ogles2_texture_fill(struct OGLES3Texture *t, int k, int l, int x, int y, in
     UBYTE *box;
     int i, j, c;
     if (level_class(f, l) == CLASS_RGBA8 && f->shadow[l] && w > 0 && h > 0)
-        return fill_bytes(t, k, l, x, y, w, h, v, is_int, mask);
+        return fill_bytes(ctx, t, k, l, x, y, w, h, v, is_int, mask);
     if (level_class(f, l) != CLASS_FLOAT || !f->shadow[l] || w <= 0 || h <= 0)
         return FALSE;
     for (c = 0; c < 4; c++)
@@ -3734,7 +3797,7 @@ BOOL ogles2_texture_fill(struct OGLES3Texture *t, int k, int l, int x, int y, in
     f->blank &= ~(1UL << l);
     if (t->gpu && l < t->gpu->num_levels && consistent(f, l))
         store_box(t, k, l, box, x, y, w, h);
-    else
+    else if (ctx->v3d)
         upload_all(t);
     FreeVec(box);
     return TRUE;
@@ -4068,7 +4131,8 @@ static void tex_image(struct OGLES3Context *ctx, GLenum target, GLint level, GLi
     if (!unpack_source(ctx, &pixels, unpack_bytes(ctx, format, type, width, height, 1),
                        datum_bytes(type)))
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     t->es3_rules = ogles2_es3(ctx);
     cb = copy_bytes(class_of(format, type));
     img = width && height ? AllocVec((ULONG)width * height * cb, MEMF_ANY | MEMF_CLEAR) : 0;
@@ -4211,7 +4275,8 @@ static void tex_sub_image(struct OGLES3Context *ctx, GLenum target, GLint level,
         return;
     if (!width || !height || !pixels)
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     cb = copy_bytes(level_class(f, level));
     if (!(sub = AllocVec((ULONG)width * height * cb, MEMF_ANY))) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -4351,7 +4416,8 @@ void ogles2_glTexImage3D(struct OGLES3Context *ctx, GLenum target, GLint level, 
     if (!unpack_source(ctx, &pixels, unpack_bytes(ctx, format, type, width, height, depth),
                        datum_bytes(type)))
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     t->es3_rules = TRUE;
     if (!faces_room(t, depth)) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -4435,7 +4501,8 @@ void ogles2_glTexSubImage3D(struct OGLES3Context *ctx, GLenum target, GLint leve
         return;
     if (!width || !height || !depth || !pixels)
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     cb = copy_bytes(level_class(f, level));
     src = unpack_image(ctx, pixels, format, type, width, height, &row, &in);
     if (!(sub = AllocVec((ULONG)width * height * cb, MEMF_ANY))) {
@@ -4565,7 +4632,8 @@ static void tex_storage(struct OGLES3Context *ctx, GLenum target, GLsizei levels
         ogles2_error(ctx, GL_INVALID_VALUE);
         return;
     }
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     free_levels(t);
     if (layers && !faces_room(t, depth)) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -4663,7 +4731,8 @@ void ogles2_glTexStorage2DMultisample(struct OGLES3Context *ctx, GLenum target, 
     s = 4;
     sw = 2 * width;
     sh = 2 * height;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     free_levels(t);
     if (!(img = AllocVec((ULONG)sw * sh * copy_bytes(class_of(format, type)), MEMF_ANY | MEMF_CLEAR))) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -4720,7 +4789,8 @@ void ogles2_glCompressedTexImage3D(struct OGLES3Context *ctx, GLenum target, GLi
     }
     if (!unpack_source(ctx, &data, (ULONG)imageSize, 1))
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     t->es3_rules = TRUE;
     if (!faces_room(t, depth)) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -4790,7 +4860,8 @@ void ogles2_glCompressedTexSubImage3D(struct OGLES3Context *ctx, GLenum target, 
         return;
     if (!width || !height || !depth || !data)
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     row = blocks4(f->w[level]) * bs;
     stored = t->gpu && level < t->gpu->num_levels && consistent(f, level) && depth_ok(t, level);
     for (k = zoffset; k < zoffset + depth; k++) {
@@ -5060,7 +5131,8 @@ static void dxt_image(struct OGLES3Context *ctx, struct OGLES3TexState *ts, GLen
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     img = bytes ? AllocVec(bytes, MEMF_ANY | MEMF_CLEAR) : 0;
     if (bytes && !img) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -5150,7 +5222,8 @@ void ogles2_glCompressedTexSubImage2D(struct OGLES3Context *ctx, GLenum target, 
         return;
     if (!width || !height || !data)
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     row = blocks4(f->w[level]) * bs;
     for (j = 0; j < bh; j++)
         CopyMem((UBYTE *)data + j * bw * bs, f->shadow[level] + ((ULONG)yoffset / 4 + j) * row + (ULONG)xoffset / 4 * bs,
@@ -5375,7 +5448,8 @@ void ogles2_glGenerateMipmap(struct OGLES3Context *ctx, GLenum target)
         return;
     if (b == 0 && generate_tfu(ctx, ts, t, e + 1))
         return;
-    before_change(ctx, ts, t);
+    if (!before_change(ctx, ts, t))
+        return;
     if (t->target == GL_TEXTURE_3D) {
         if (!generate_volume(ctx, t, b, e, cls))
             ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -5848,7 +5922,8 @@ static __attribute__((noinline)) struct OGLES3Texture *based_view_now(struct OGL
     struct OGLES3Texture *v = t->view;
     int b = chain_base(t), n, k, l;
     if (v && t->view_base != b) {
-        before_change(ctx, ts, v);
+        if (!before_change(ctx, ts, v))
+            return t;
         free_view(t);
         v = 0;
     }

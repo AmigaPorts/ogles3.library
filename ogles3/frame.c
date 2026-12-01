@@ -4,6 +4,7 @@
  * 7.2, 7.7).
  */
 #include <exec/memory.h>
+#include <intuition/screens.h>
 #include <utility/tagitem.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
@@ -13,7 +14,7 @@
 /* A state-only (test) context has no surface: frame entries do nothing. */
 static BOOL has_surface(struct OGLES3Context *ctx)
 {
-    return ogles2_context_valid(ctx) && ctx->v3d;
+    return ogles2_context_valid(ctx) && (ctx->v3d || ctx->nvidia.board);
 }
 
 void ogles2_aglSwapBuffers(struct OGLES3Context *ctx)
@@ -25,6 +26,15 @@ void ogles2_aglSwapBuffers(struct OGLES3Context *ctx)
      * frame goes out at the refresh (display.c). */
     if (ctx->display.vsync && (ctx->display.own_screen || ctx->display.direct))
         ogles2_display_wait_refresh(&ctx->display);
+    if (ctx->nvidia.board) {
+        BOOL stored = ogles2_job_flush(ctx, TRUE);
+        ogles2_display_wait_done(&ctx->display);
+        if (stored) {
+            ogles2_display_present(&ctx->display);
+            ctx->frames++;
+        }
+        return;
+    }
     ogles2_job_flush(ctx, TRUE);
     ogles2_display_wait_done(&ctx->display);
     t0 = ogles2_clock_us();
@@ -222,7 +232,8 @@ static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei wid
     y1 = y + height > (LONG)ctx->fb_h ? (LONG)ctx->fb_h : y + height;
     if (x0 >= x1 || y0 >= y1)
         return;
-    ogles2_job_flush(ctx, FALSE);
+    if ((!ctx->nvidia.board || !ctx->draw_fb) && !ogles2_job_flush(ctx, FALSE))
+        return;
     ogles2_job_finish(ctx);
     first = (UBYTE *)pixels + (ULONG)(y0 - y + ctx->pack.skip_rows) * stride +
             (ULONG)(x0 - x + ctx->pack.skip_pixels) * bpp;
@@ -268,7 +279,7 @@ static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei wid
     if (ctx->draw_fb)
         ok = ogles2_fbo_read(ctx, (int)x0, (int)y0, (int)(x1 - x0), (int)(y1 - y0), rgba, rgba_stride);
     else
-        ogles2_display_read(&ctx->display, (UWORD)x0, (UWORD)y0, (UWORD)(x1 - x0), (UWORD)(y1 - y0),
+        ok = ogles2_display_read(&ctx->display, (UWORD)x0, (UWORD)y0, (UWORD)(x1 - x0), (UWORD)(y1 - y0),
                             rgba, rgba_stride);
     if (!ok)
         ogles2_error(ctx, GL_INVALID_OPERATION); /* an object without a colour image */
@@ -351,6 +362,23 @@ static void clear(struct OGLES3Context *ctx, GLbitfield mask, UBYTE rts, const U
     GLfloat color[4];
     UBYTE cpu = 0;
     int k;
+    if (ctx->nvidia.board) {
+        if (!ogles2_fb_ready(ctx))
+            return;
+        if ((mask & GL_COLOR_BUFFER_BIT) && (rts & ctx->fb_draw_mask) && is_int) {
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return;
+        }
+        for (k = 0; k < 4; ++k) {
+            union { ULONG u; GLfloat f; } component;
+            component.u = cv ? cv[k] : 0;
+            color[k] = component.f;
+        }
+        if (!(rts & ctx->fb_draw_mask))
+            mask &= ~(GLbitfield)GL_COLOR_BUFFER_BIT;
+        ogles2_nvidia_clear(ctx, mask, color, depth);
+        return;
+    }
     if (!ctx->v3d || !ogles2_fb_ready(ctx))
         return;
     /* GL_RASTERIZER_DISCARD (ES 3.0 4.2.3) discards clears too, as Mesa does
@@ -521,12 +549,28 @@ void ogles2_aglSetBitmap(struct OGLES3Context *ctx, struct BitMap *bitmap)
         return;
     if (bitmap == ctx->display.bitmap)
         return;
-    ogles2_job_flush(ctx, TRUE);
-    ogles2_job_finish(ctx);
+    if (ctx->v3d) {
+        ogles2_job_flush(ctx, TRUE);
+        ogles2_job_finish(ctx);
+    }
     old = ctx->display;
     if (!ogles2_display_set_bitmap(&ctx->display, bitmap))
         return;
-    if (ctx->display.width != old.width || ctx->display.height != old.height) {
+    if (ctx->nvidia.board) {
+        if (!resizeNvidiaTarget(&ctx->nvidia, ctx->display.bitmap, ctx->display.width,
+                                ctx->display.height, ctx->depth_bits)) {
+            ctx->display = old;
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return;
+        }
+        ctx->width = ctx->display.width;
+        ctx->height = ctx->display.height;
+    } else if (nvidiaOwnsDrawable(SysBase, ctx->display.screen ?
+                                  ctx->display.screen->RastPort.BitMap : ctx->display.bitmap)) {
+        ctx->display = old;
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return;
+    } else if (ctx->display.width != old.width || ctx->display.height != old.height) {
         ogles2_job_free(ctx); /* the depth/stencil save is the old size */
         if (!ogles2_device_context_resize(ctx->v3d, ctx->display.width, ctx->display.height)) {
             ctx->display = old; /* keep rendering into the old bitmap */
@@ -546,8 +590,10 @@ static void set_window(struct OGLES3Context *ctx, struct Window *w)
     struct OGLES3Display old;
     if (!has_surface(ctx))
         return;
-    ogles2_job_flush(ctx, TRUE);
-    ogles2_job_finish(ctx);
+    if (ctx->v3d) {
+        ogles2_job_flush(ctx, TRUE);
+        ogles2_job_finish(ctx);
+    }
     old = ctx->display;
     if (!ogles2_display_set_window(&ctx->display, w))
         return;
@@ -555,7 +601,27 @@ static void set_window(struct OGLES3Context *ctx, struct Window *w)
         ctx->display.width == old.width && ctx->display.height == old.height)
         return; /* the same window at the same size (a screen's bitmap, unlike
                  * an offscreen one, can be the same for another window) */
-    if (ctx->display.width != old.width || ctx->display.height != old.height) {
+    if (ctx->nvidia.board) {
+        struct BitMap *front = ctx->display.screen->RastPort.BitMap;
+        BOOL sized = ctx->display.private_window ?
+            resizeNvidiaWindow(&ctx->nvidia, front, ctx->display.width, ctx->display.height, ctx->depth_bits) :
+            ownsNvidiaBitmap(&ctx->nvidia, front) && resizeNvidiaTarget(&ctx->nvidia, ctx->display.bitmap,
+                ctx->display.width, ctx->display.height, ctx->depth_bits);
+        if (!sized) {
+            ogles2_display_drop(&ctx->display);
+            ctx->display = old;
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return;
+        }
+        ctx->width = ctx->display.width;
+        ctx->height = ctx->display.height;
+    } else if (nvidiaOwnsDrawable(SysBase, ctx->display.screen ?
+                                  ctx->display.screen->RastPort.BitMap : ctx->display.bitmap)) {
+        ogles2_display_drop(&ctx->display);
+        ctx->display = old;
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return;
+    } else if (ctx->display.width != old.width || ctx->display.height != old.height) {
         ogles2_job_free(ctx); /* the depth/stencil save is the old size */
         if (!ogles2_device_context_resize(ctx->v3d, ctx->display.width, ctx->display.height)) {
             ogles2_display_drop(&ctx->display); /* the new bitmap; the old display stays */

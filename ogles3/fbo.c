@@ -71,6 +71,7 @@
 
 struct OGLES3Renderbuffer
 {
+    APTR nvidia_depth_raw, nvidia_depth;
     GLuint name;
     BOOL bound_once;
     GLenum format;              /* GL_RGBA4 until storage is given (GLES 2.0 table 6.23) */
@@ -193,6 +194,10 @@ static struct OGLES3Renderbuffer *rb_by_name(struct OGLES3FboState *fs, GLuint n
 
 static void rb_free_storage(struct OGLES3Context *ctx, struct OGLES3Renderbuffer *rb)
 {
+    if (rb->nvidia_depth_raw) {
+        freeNvidiaPlane(&ctx->nvidia, rb->nvidia_depth_raw);
+        rb->nvidia_depth_raw = rb->nvidia_depth = NULL;
+    }
     if (rb->color)
         ogles2_texture_hidden_free(ctx, rb->color);
     rb->color = 0;
@@ -732,6 +737,11 @@ static void rb_storage(struct OGLES3Context *ctx, GLenum target, GLenum internal
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
+    if (ctx->nvidia.board && (samples || (internalformat != GL_RGBA8_OES && internalformat != GL_DEPTH_COMPONENT16 &&
+         internalformat != GL_DEPTH_COMPONENT32F))) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return;
+    }
     {
         struct OGLES3Context *m; /* any member's job that uses it, first */
         for (m = ctx->share->first; m; m = m->share_next)
@@ -742,7 +752,16 @@ static void rb_storage(struct OGLES3Context *ctx, GLenum target, GLenum internal
     rb->w = (UWORD)width;
     rb->h = (UWORD)height;
     rb->samples = samples ? 4 : 0;
-    if (width && height && ctx->v3d) {
+    if (width && height && ctx->nvidia.board) {
+        if (internalformat == GL_RGBA8_OES) {
+            rb->color = ogles2_texture_hidden(ctx, width, height, GL_RGBA, GL_UNSIGNED_BYTE);
+            ok = rb->color != NULL;
+        } else {
+            ok = allocateNvidiaPlane(&ctx->nvidia, width, height,
+                                     internalformat == GL_DEPTH_COMPONENT16 ? 2 : 4,
+                                     &rb->nvidia_depth_raw, &rb->nvidia_depth);
+        }
+    } else if (width && height && ctx->v3d) {
         if ((ogles2_es3(ctx) || internalformat == GL_R8 || internalformat == GL_RG8) && es3_color(internalformat)) {
             ok = (rb->color = ogles2_texture_hidden_sized(ctx, RB_SW(rb), RB_SH(rb), internalformat)) != 0;
         } else if (is_color(internalformat)) {
@@ -1322,12 +1341,24 @@ static GLenum status_of(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb)
     /* ES 3.1 9.4.2: without attachments, complete when its default size
      * (glFramebufferParameteri) is not 0 */
     if (!n)
-        return ogles2_es31(ctx) && fb->default_w && fb->default_h ? GL_FRAMEBUFFER_COMPLETE
-                                                                  : GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT;
+        return !ogles2_es31(ctx) || !fb->default_w || !fb->default_h
+            ? GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT
+            : ctx->nvidia.board ? GL_FRAMEBUFFER_UNSUPPORTED : GL_FRAMEBUFFER_COMPLETE;
     /* Depth and stencil: one packed image for both, or apart without a
      * packed one (D16 or a depth texture, and S8); ES 3.0: one image. */
     if (d->type != GL_NONE && s->type != GL_NONE && (es3 || packed(d) || packed(s)) && !same_image(d, s))
         return GL_FRAMEBUFFER_UNSUPPORTED;
+    if (ctx->nvidia.board) {
+        const struct OGLES3Attachment *color = &fb->att[ATT_COLOR];
+        struct OGLES3Texture *texture = color->type == GL_RENDERBUFFER ? color->rb->color : color->tex;
+        if (!texture || !ogles2_texture_nvidia_renderable(texture, color->face, color->level) ||
+            s->type != GL_NONE || (d->type != GL_NONE &&
+            (d->type != GL_RENDERBUFFER || !d->rb->nvidia_depth || d->rb->w != w0 || d->rb->h != h0)))
+            return GL_FRAMEBUFFER_UNSUPPORTED;
+        for (a = 1; a < OGLES3_MAX_DRAW_BUFFERS; a++)
+            if (fb->att[ATT_COLOR + a].type != GL_NONE)
+                return GL_FRAMEBUFFER_UNSUPPORTED;
+    }
     return GL_FRAMEBUFFER_COMPLETE;
 }
 
@@ -1359,6 +1390,27 @@ static BOOL no_attachments(const struct OGLES3Framebuffer *fb)
         if (fb->att[a].type != GL_NONE)
             return FALSE;
     return TRUE;
+}
+
+struct NvidiaTarget *ogles2_nvidia_draw_target(struct OGLES3Context *ctx)
+{
+    struct OGLES3Framebuffer *fb = ctx->draw_fb;
+    if (!fb)
+        return &ctx->nvidia;
+    if (!ogles2_fb_ready(ctx))
+        return NULL;
+
+    const struct OGLES3Attachment *color = &fb->att[ATT_COLOR];
+    const struct OGLES3Attachment *depth = &fb->att[ATT_DEPTH];
+    struct OGLES3Texture *texture = color->type == GL_RENDERBUFFER ? color->rb->color : color->tex;
+    struct NvidiaTarget *target = ogles2_nvidia_texture_target(ctx, texture, color->face, color->level);
+    if (!target) {
+        ogles2_error(ctx, GL_OUT_OF_MEMORY);
+        return NULL;
+    }
+    target->render.depth = depth->type == GL_NONE ? NULL : depth->rb->nvidia_depth;
+    target->render.depth_bits = depth->type == GL_NONE ? 0 : depth->rb->format == GL_DEPTH_COMPONENT16 ? 16 : 32;
+    return target;
 }
 
 /* The fb_* fields: the default framebuffer's, or the bound object's. */
@@ -1704,9 +1756,9 @@ BOOL ogles2_fbo_fill(struct OGLES3Context *ctx, int rt, int x, int y, int w, int
         return FALSE;
     c = &ctx->draw_fb->att[ATT_COLOR + rt];
     if (c->type == GL_TEXTURE)
-        return ogles2_texture_fill(c->tex, c->face, c->level, x, y, w, h, v, is_int, mask);
+        return ogles2_texture_fill(ctx, c->tex, c->face, c->level, x, y, w, h, v, is_int, mask);
     return c->type == GL_RENDERBUFFER && c->rb->color &&
-           ogles2_texture_fill(c->rb->color, 0, 0, x, y, w, h, v, is_int, mask);
+           ogles2_texture_fill(ctx, c->rb->color, 0, 0, x, y, w, h, v, is_int, mask);
 }
 
 struct OGLES3Framebuffer *ogles2_fbo_read_begin(struct OGLES3Context *ctx)
@@ -1741,7 +1793,10 @@ BOOL ogles2_fbo_write(struct OGLES3Context *ctx, int rt, int x, int y, int w, in
         int i, j, k;
         if (rt || !(rgba = AllocVec(row * (ULONG)h, MEMF_ANY)))
             return FALSE;
-        ogles2_display_read(&ctx->display, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h, rgba, row);
+        if (mask && !ogles2_display_read(&ctx->display, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h, rgba, row)) {
+            FreeVec(rgba);
+            return FALSE;
+        }
         for (j = 0; j < h; j++)
             for (i = 0; i < w; i++)
                 if (!mask || mask[(ULONG)j * w + i])
@@ -1750,17 +1805,17 @@ BOOL ogles2_fbo_write(struct OGLES3Context *ctx, int rt, int x, int y, int w, in
                         rgba[(ULONG)j * row + (ULONG)i * 4 + k] =
                             v <= 0.0f ? 0 : v >= 1.0f ? 255 : (UBYTE)(v * 255.0f + 0.5f);
                     }
-        ogles2_display_write(&ctx->display, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h, rgba, row);
+        BOOL ok = ogles2_display_write(&ctx->display, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h, rgba, row);
         FreeVec(rgba);
-        return TRUE;
+        return ok;
     }
     if (rt < 0 || rt >= OGLES3_MAX_DRAW_BUFFERS)
         return FALSE;
     c = &ctx->draw_fb->att[ATT_COLOR + rt];
     if (c->type == GL_TEXTURE)
-        return ogles2_texture_write(c->tex, c->face, c->level, x, y, w, h, src, stride, mask);
+        return ogles2_texture_write(ctx, c->tex, c->face, c->level, x, y, w, h, src, stride, mask);
     return c->type == GL_RENDERBUFFER && c->rb->color &&
-           ogles2_texture_write(c->rb->color, 0, 0, x, y, w, h, src, stride, mask);
+           ogles2_texture_write(ctx, c->rb->color, 0, 0, x, y, w, h, src, stride, mask);
 }
 
 /* ---- glBlitFramebuffer's depth and stencil (blit.c) ----
@@ -2235,6 +2290,11 @@ void ogles2_glGetFramebufferAttachmentParameteriv(struct OGLES3Context *ctx, GLe
             return;
         }
         bits[0] = bits[1] = bits[2] = bits[3] = attachment == GL_BACK ? 8 : 0;
+        if (attachment == GL_BACK && ctx->nvidia.format == RGBFB_R5G6B5PC) {
+            bits[0] = bits[2] = 5;
+            bits[1] = 6;
+            bits[3] = 0;
+        }
         bits[4] = attachment == 0x1801 ? ctx->depth_bits : 0;
         bits[5] = attachment == 0x1802 ? ctx->stencil_bits : 0;
         dflt = attachment == GL_BACK ? &bits[0] : attachment == 0x1801 ? &bits[4] : &bits[5];

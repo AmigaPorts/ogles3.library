@@ -12,6 +12,7 @@ CC     := $(CROSS)gcc
 AR     := $(CROSS)ar
 STRIP  := $(CROSS)strip
 PYTHON ?= python3
+NVIDIA_PROGRAM_LIB ?= -lnvidia_program
 
 # -fbbb=...: bebbo's optimiser without "e" (eliminate dead assignments +
 # redundant loads), which deletes the fintrz of every float->integer
@@ -36,7 +37,7 @@ CFLAGS += -DOGLES3_ES3_CONTEXTS
 else
 CFLAGS += -DOGLES3_ES3_CONTEXTS -DOGLES3_ES31_CONTEXTS
 endif
-INC    := -Iinclude -I$(B)/gen/include -Iogles3 -I$(B)/gen/ogles3
+INC    := $(if $(NVIDIA_SDK_INCLUDE_DIR),-I$(NVIDIA_SDK_INCLUDE_DIR)) -Iinclude -I$(B)/gen/include -Iogles3 -I$(B)/gen/ogles3
 # Library objects must not pull C library or startup code.
 LIBLINK := $(CPU) -mcrt=clib2 -nostdlib -nostartfiles -nodefaultlibs -noixemul
 
@@ -50,7 +51,7 @@ V3D_OBJ   := $(V3D_SRC:%=$(B)/obj/v3dcore/%.o)
 V3D_HDR   := $(wildcard v3dcore/include/*.h v3dcore/hw/*.h)
 
 GEN_STAMP := $(B)/gen/.stamp
-LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/device.c ogles3/runtime.c \
+LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/nvidia_target.c ogles3/nvidia_draw.c ogles3/nvidia_compiler.c ogles3/device.c ogles3/runtime.c \
              ogles3/state.c ogles3/display.c ogles3/job.c ogles3/frame.c ogles3/program.c \
              ogles3/draw.c ogles3/v3dp.c ogles3/blake3.c ogles3/texture.c \
              ogles3/buffer.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
@@ -125,7 +126,7 @@ $(B)/obj/gen/%.o: $(B)/gen/ogles3/%.c $(GEN_STAMP) Makefile
 
 # start.o first: the file's first code is "return -1" (start.s).
 $(B)/ogles3.library.debug: $(LIB_OBJ) $(B)/libv3dcore.a
-	$(CC) $(LIBLINK) -Wl,-Map,$(B)/ogles3.library.map -o $@ $(LIB_OBJ) $(B)/libv3dcore.a -lgcc
+	$(CC) $(LIBLINK) -Wl,-Map,$(B)/ogles3.library.map -o $@ $(LIB_OBJ) $(B)/libv3dcore.a $(NVIDIA_PROGRAM_LIB) -lgcc
 # The linked table, checked slot by slot against abi_order.txt before stripping.
 $(B)/ogles3.library: $(B)/ogles3.library.debug gen/verify_table.py gen/abi_order.txt
 	$(PYTHON) gen/verify_table.py $< gen/abi_order.txt

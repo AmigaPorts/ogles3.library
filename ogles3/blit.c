@@ -65,8 +65,8 @@ static BOOL read_raw(struct OGLES3Context *ctx, int x, int y, int w, int h, UBYT
     if (ctx->draw_fb) {
         if (!ogles2_fbo_read(ctx, x, y, w, h, bytes, (ULONG)w * 4))
             return FALSE;
-    } else {
-        ogles2_display_read(&ctx->display, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h, bytes, (ULONG)w * 4);
+    } else if (!ogles2_display_read(&ctx->display, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h, bytes, (ULONG)w * 4)) {
+        return FALSE;
     }
     for (j = 0; j < h; j++)
         for (i = 0; i < w * 4; i++) {
