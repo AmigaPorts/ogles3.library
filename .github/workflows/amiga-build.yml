@@ -1,0 +1,31 @@
+name: AmigaOS build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: amigadev/crosstools:m68k-amigaos
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure the 68k library and client tests
+        run: >-
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DM68K_CPU=custom -DM68K_FPU=custom -DM68K_CRT=custom
+          -DOGLES3_BUILD_TESTS=ON -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install"
+
+      - name: Build, check the dispatch table and install
+        run: cmake --build build --parallel --target install
+
+      - name: Link an application against the installed SDK
+        run: >-
+          m68k-amigaos-gcc -m68020 -m68881 -mcrt=clib2 -O2
+          -Iinstall/SDK/include tests/abi_probe/abi_probe.c
+          -Linstall/SDK/lib -logles3 -o build/installed_abi_probe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogles3-amigaos
+          path: install/

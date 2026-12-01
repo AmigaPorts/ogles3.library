@@ -30,6 +30,20 @@ static int feq(GLfloat a, GLfloat b)
     return a == b; /* exact: every value below is exactly representable */
 }
 
+static int has_version(const char *prefix)
+{
+    const GLubyte *version = glGetString(GL_VERSION);
+    return version && !strncmp((const char *)version, prefix, strlen(prefix));
+}
+
+static void check_clear_color(GLfloat red, GLfloat green, const char *what)
+{
+    GLfloat f[4];
+    glClearColor(-1.0f, 2.0f, 0.0f, 0.5f);
+    glGetFloatv(GL_COLOR_CLEAR_VALUE, f);
+    check(feq(f[0], red) && feq(f[1], green) && feq(f[2], 0.0f) && feq(f[3], 0.5f), what);
+}
+
 int main(int argc, char **argv)
 {
     ULONG err = 99;
@@ -54,7 +68,7 @@ int main(int argc, char **argv)
         printf("FAIL: OGLES3Open\n");
         return 20;
     }
-    /* varargs: five tags must arrive intact */
+    /* No version tag: exercise the library's default context. */
     ctx = aglCreateContextTags2(&err, OGLES3_CCT_DEPTH, 16UL, OGLES3_CCT_STENCIL, 8UL,
                                 OGLES3_CCT_VSYNC, 0UL, OGLES3_CCT_PISTORM_STATE_ONLY, TRUE,
                                 TAG_DONE);
@@ -64,6 +78,11 @@ int main(int argc, char **argv)
         return 20;
     }
     aglMakeCurrent(ctx);
+#if defined(OGLES3_ES3_CONTEXTS) && !defined(OGLES3_ES31_CONTEXTS)
+    check(has_version("OpenGL ES 3.0 "), "default ES 3.0 context in the ES3-only test build");
+#else
+    check(has_version("OpenGL ES 3.1 "), "default ES 3.1 context");
+#endif
 
     /* GLboolean return value */
     check(glIsEnabled(GL_DITHER) == GL_TRUE, "glIsEnabled(DITHER) == GL_TRUE (initial)");
@@ -105,9 +124,7 @@ int main(int argc, char **argv)
           "glClearColor(0.25, 0.5, 0.75, 1)");
     glGetIntegerv(GL_COLOR_CLEAR_VALUE, i);
     check(i[3] == 2147483647 && i[1] == 1073741824, "glGetIntegerv of normalised colours");
-    glClearColor(-1.0f, 2.0f, 0.0f, 0.5f);
-    glGetFloatv(GL_COLOR_CLEAR_VALUE, f);
-    check(feq(f[0], 0.0f) && feq(f[1], 1.0f) && feq(f[3], 0.5f), "glClearColor clamps to [0,1]");
+    check_clear_color(-1.0f, 2.0f, "ES 3.x preserves out-of-range clear colour state");
     glLineWidth(2.5f);
     glGetFloatv(GL_LINE_WIDTH, f);
     check(feq(f[0], 2.5f), "glLineWidth(2.5)");
@@ -165,6 +182,18 @@ int main(int argc, char **argv)
 
     check(glGetError() == GL_NO_ERROR, "no stray error at the end");
     aglDestroyContext(ctx);
+
+    ctx = aglCreateContextTags2(&err, OGLES3_CCT_PISTORM_ES_VERSION, 20UL,
+                                OGLES3_CCT_PISTORM_STATE_ONLY, TRUE, TAG_DONE);
+    check(ctx != 0 && err == OGLES3_CCE_OK, "create explicit ES 2.0 context");
+    if (ctx) {
+        aglMakeCurrent(ctx);
+        check(has_version("OpenGL ES 2.0 "), "explicit ES 2.0 context");
+        check_clear_color(0.0f, 1.0f, "ES 2.0 clamps clear colour state to [0,1]");
+        check(glGetError() == GL_NO_ERROR, "no ES 2.0 error after clear colour readback");
+        aglDestroyContext(ctx);
+    }
+
     OGLES3Close();
     printf("%s: %d of %d checks passed\n", failures ? "FAILED" : "ALL PASSED", checks - failures,
            checks);

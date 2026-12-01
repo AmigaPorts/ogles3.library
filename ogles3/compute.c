@@ -336,7 +336,8 @@ static void dispatch(struct OGLES3Context *ctx, const ULONG *groups)
     const struct OGLES3Image *own;
     struct OGLES3Compute *c;
     struct SignalSemaphore *gpu = ogles2_device_gpu_lock();
-    ULONG cfg[7], wg_size, batches, stream;
+    v3d_u32 cfg[7];
+    ULONG wg_size, batches, stream;
     int k, r;
 
     if (!p || !p->image || !p->image->compute) { /* ES 3.1 17: no program for the compute stage */
