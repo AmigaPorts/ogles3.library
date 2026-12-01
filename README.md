@@ -164,7 +164,7 @@ The full reference, with every call, tag, extension, limit and the deviations, i
 ## Building from source
 
 With `amigadev/crosstools:m68k-amigaos`, run these commands from the repository root.
-The install includes the 68k library, client SDK and the release's Pi shader compiler.
+The install includes the 68k library, client SDK, and shader compilers for both the Pi and the GTX 960.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \

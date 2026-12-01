@@ -126,7 +126,9 @@ add_custom_command(OUTPUT "${compiler}" "${mesa_licences}/ReadMe"
 )
 add_custom_target(ogles3_shader_compiler ALL DEPENDS "${compiler}" "${mesa_licences}/ReadMe")
 
-install(PROGRAMS "${ogles3_binary}" "${compiler}" DESTINATION Libs)
+CPMGetPackage(GM206Compiler)
+install(PROGRAMS "${ogles3_binary}" "${compiler}" "${GM206Compiler_SOURCE_DIR}/Libs/gm206glslc" DESTINATION Libs)
+install(DIRECTORY "${GM206Compiler_SOURCE_DIR}/licences/" DESTINATION Developer/ogles3/licences/gm206glslc)
 install(DIRECTORY "${mesa_licences}" DESTINATION Developer/ogles3/licences)
 install(TARGETS OGLES3Log RUNTIME DESTINATION C)
 install(TARGETS ogles3_client ARCHIVE DESTINATION SDK/lib)
