@@ -376,7 +376,7 @@ static void clear(struct OGLES3Context *ctx, GLbitfield mask, UBYTE rts, const U
         }
         if (!(rts & ctx->fb_draw_mask))
             mask &= ~(GLbitfield)GL_COLOR_BUFFER_BIT;
-        ogles2_nvidia_clear(ctx, mask, color, depth);
+        ogles2_nvidia_clear(ctx, mask, color, depth, stencil);
         return;
     }
     if (!ctx->v3d || !ogles2_fb_ready(ctx))

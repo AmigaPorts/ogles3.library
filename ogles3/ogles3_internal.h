@@ -1256,7 +1256,7 @@ void ogles2_queries_free(struct OGLES3Context *ctx);
 GLuint ogles2_buffer_name(const struct OGLES3Buffer *b);
 ULONG ogles2_buffer_size(const struct OGLES3Buffer *b);
 const UBYTE *ogles2_buffer_shadow(struct OGLES3Context *ctx, struct OGLES3Buffer *buffer);
-void ogles2_nvidia_clear(struct OGLES3Context *ctx, GLbitfield mask, const GLfloat color[4], GLfloat depth);
+void ogles2_nvidia_clear(struct OGLES3Context *ctx, GLbitfield mask, const GLfloat color[4], GLfloat depth, GLint stencil);
 void ogles2_nvidia_draw(struct OGLES3Context *ctx, struct OGLES3Program *program, GLenum mode,
     ULONG first, ULONG count, GLenum type, const void *indices, LONG base, ULONG instances);
 const void *ogles2_buffer_indices(struct OGLES3Context *ctx, ULONG offset, ULONG bytes, BOOL *bad);
