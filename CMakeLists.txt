@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.14)
-project(ogles3.library VERSION 1.0 LANGUAGES C ASM)
+project(ogles3.library VERSION 1.0.1 LANGUAGES C ASM)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(CPM-init)
@@ -100,7 +100,7 @@ target_link_options(OGLES3Log PRIVATE ${cpu})
 target_link_libraries(OGLES3Log PRIVATE ogles3_client)
 
 if(OGLES3_BUILD_TESTS)
-    foreach(test IN ITEMS abi_layout abi_probe smoke async)
+    foreach(test IN ITEMS abi_layout abi_probe smoke async clear raster)
         if(test STREQUAL "abi_layout")
             add_executable(ogles3_${test} "${gen}/tests/abi_layout.c")
         else()
