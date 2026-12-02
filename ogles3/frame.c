@@ -553,6 +553,8 @@ void ogles2_aglSetBitmap(struct OGLES3Context *ctx, struct BitMap *bitmap)
         ogles2_job_flush(ctx, TRUE);
         ogles2_job_finish(ctx);
     }
+    if (ctx->nvidia.board && !ogles2_job_flush(ctx, TRUE))
+        return;
     old = ctx->display;
     if (!ogles2_display_set_bitmap(&ctx->display, bitmap))
         return;
@@ -594,6 +596,8 @@ static void set_window(struct OGLES3Context *ctx, struct Window *w)
         ogles2_job_flush(ctx, TRUE);
         ogles2_job_finish(ctx);
     }
+    if (ctx->nvidia.board && !ogles2_job_flush(ctx, TRUE))
+        return;
     old = ctx->display;
     if (!ogles2_display_set_window(&ctx->display, w))
         return;

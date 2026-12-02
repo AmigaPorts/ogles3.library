@@ -49,6 +49,8 @@ GLsync ogles2_glFenceSync(struct OGLES3Context *ctx, GLenum condition, GLbitfiel
         ogles2_error(ctx, GL_INVALID_VALUE);
         return 0;
     }
+    if (!ogles2_nvidia_flush_draws(ctx))
+        return 0;
     if (!(s = AllocVec(sizeof(*s), MEMF_ANY | MEMF_CLEAR))) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return 0;

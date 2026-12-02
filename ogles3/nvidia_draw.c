@@ -1,10 +1,20 @@
 /* SPDX-License-Identifier: MIT */
 #include "ogles3_internal.h"
+#include "nvidia_batch.h"
 #include <boardinfo.h>
 #include <exec/memory.h>
 #include <proto/exec.h>
 #include <nvidia/programmable.h>
 #include <string.h>
+
+BOOL ogles2_nvidia_flush_draws(struct OGLES3Context *ctx)
+{
+    if (ctx && ctx->nvidia_batch && !flushNvidiaDraws(ctx->nvidia_batch)) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return FALSE;
+    }
+    return TRUE;
+}
 
 static unsigned clipped(LONG position, LONG extent, unsigned limit)
 {
@@ -85,7 +95,7 @@ void ogles2_nvidia_clear(struct OGLES3Context* ctx, GLbitfield mask, const GLflo
         ogles2_error(ctx, GL_INVALID_FRAMEBUFFER_OPERATION);
         return;
     }
-    if (!mask)
+    if (!mask || !ogles2_nvidia_flush_draws(ctx))
         return;
     struct RenderInfo surface;
     LONG key = lockNvidiaTarget(target, &surface);
@@ -138,83 +148,295 @@ static unsigned componentBytes(GLenum type)
     }
 }
 
+/* 68k vertex arrays allow unaligned components. Read only the declared width. */
+static UWORD vertexWord(const UBYTE* p)
+{
+    UWORD word;
+    memcpy(&word, p, sizeof(word));
+#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    word = __builtin_bswap16(word);
+#endif
+    return word;
+}
+
+static ULONG vertexLong(const UBYTE* p)
+{
+    ULONG value;
+    memcpy(&value, p, sizeof(value));
+#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    value = __builtin_bswap32(value);
+#endif
+    return value;
+}
+
 static GLfloat component(const UBYTE* p, GLenum type, BOOL normalized)
 {
-    union {
-        ULONG u;
-        LONG i;
-        GLfloat f;
-    } v;
-    unsigned size = componentBytes(type);
-    v.u = p[0];
-    for (unsigned i = 1; i < size; ++i)
-        v.u = (v.u << 8) | p[i];
     switch (type) {
         case GL_BYTE: {
-            LONG x = (BYTE)v.u;
+            LONG x = (BYTE)*p;
             return normalized ? (x == -128 ? -1.f : x / 127.f) : (GLfloat)x;
         }
         case GL_UNSIGNED_BYTE:
-            return normalized ? v.u / 255.f : (GLfloat)v.u;
+            return normalized ? *p / 255.f : (GLfloat)*p;
         case GL_SHORT: {
-            LONG x = (WORD)v.u;
+            LONG x = (WORD)vertexWord(p);
             return normalized ? (x == -32768 ? -1.f : x / 32767.f) : (GLfloat)x;
         }
-        case GL_UNSIGNED_SHORT:
-            return normalized ? v.u / 65535.f : (GLfloat)v.u;
-        case GL_INT:
-            return normalized ? (v.i == (-2147483647L - 1) ? -1.f : v.i / 2147483647.f) : (GLfloat)v.i;
-        case GL_UNSIGNED_INT:
-            return normalized ? v.u / 4294967295.f : (GLfloat)v.u;
+        case GL_UNSIGNED_SHORT: {
+            ULONG x = vertexWord(p);
+            return normalized ? x / 65535.f : (GLfloat)x;
+        }
+        case GL_INT: {
+            LONG x = (LONG)vertexLong(p);
+            return normalized ? (x == (-2147483647L - 1) ? -1.f : x / 2147483647.f) : (GLfloat)x;
+        }
+        case GL_UNSIGNED_INT: {
+            ULONG x = vertexLong(p);
+            return normalized ? x / 4294967295.f : (GLfloat)x;
+        }
         case GL_FIXED:
-            return v.i / 65536.f;
-        default:
-            return v.f;
+            return (LONG)vertexLong(p) / 65536.f;
+        default: {
+            union { ULONG u; GLfloat f; } value = {.u = vertexLong(p)};
+            return value.f;
+        }
     }
 }
-static BOOL gather(
-    struct OGLES3Context* ctx, const UBYTE* locations, unsigned slots, ULONG index, ULONG instance, GLfloat* dst)
+
+struct VertexArray {
+    const UBYTE* data;
+    const GLfloat* current;
+    ULONG stride, last_index;
+    GLenum type;
+    UBYTE size, component_bytes;
+    GLboolean normalized;
+    ULONG divisor;
+};
+
+/* Stride and the last addressable element are shared by every vertex in this draw. */
+static BOOL prepareArrays(struct OGLES3Context* ctx, const UBYTE* locations, unsigned slots,
+    struct VertexArray* arrays)
 {
-    (void)instance;
-    for (unsigned i = 0; i < slots; ++i, dst += 4) {
+    for (unsigned i = 0; i < slots; ++i) {
+        struct VertexArray* array = &arrays[i];
         unsigned attr = locations[i];
+
+        array->data = NULL;
+        array->current = NULL;
         if (attr >= OGLES3_MAX_VERTEX_ATTRIBS)
             continue;
+
         const struct OGLES3Array* a = &ctx->array[attr];
         if (!a->enabled) {
-            for (unsigned k = 0; k < 4; ++k)
-                dst[k] = ctx->state.attrib[attr][k];
+            array->current = ctx->state.attrib[attr];
             continue;
         }
-        unsigned es = componentBytes(a->type);
-        if (!es || a->size < 1 || a->size > 4)
+
+        unsigned width = componentBytes(a->type);
+        if (!width || a->size < 1 || a->size > 4 || a->integer)
             return FALSE;
-        ULONG element = index;
-        ULONG stride = a->stride ? a->stride : (ULONG)a->size * es;
-        if (a->integer)
-            return FALSE;
-        if (a->divisor)
-            element = instance / a->divisor;
+
+        ULONG bytes = a->size * width;
+        ULONG stride = a->stride ? a->stride : bytes;
         if (a->zero_stride)
             stride = 0;
-        const UBYTE* p = a->pointer;
-        ULONG bytes = a->size * es;
+
+        const UBYTE* data = a->pointer;
+        ULONG last = ~0UL;
         if (a->buffer) {
-            ULONG size = ogles2_buffer_size(a->buffer), offset = (ULONG)p;
-            if (offset > size || bytes > size - offset || (stride && element > (size - offset - bytes) / stride))
+            ULONG size = ogles2_buffer_size(a->buffer), offset = (ULONG)data;
+            if (offset > size || bytes > size - offset)
                 return FALSE;
+            if (stride)
+                last = (size - offset - bytes) / stride;
+
             const UBYTE* shadow = ogles2_buffer_shadow(ctx, a->buffer);
             if (!shadow)
                 return FALSE;
-            p = shadow + offset;
+            data = shadow + offset;
         }
-        if (!p || (stride && element > (~0UL - (ULONG)p) / stride))
+        if (!data)
             return FALSE;
-        p += element * stride;
-        for (unsigned k = 0; k < 4; ++k)
-            dst[k] = k < (unsigned)a->size ? component(p + k * es, a->type, a->normalized) : (k == 3 ? 1.f : 0.f);
+
+        if (stride) {
+            ULONG address_last = (~0UL - (ULONG)data) / stride;
+            if (address_last < last)
+                last = address_last;
+        }
+
+        array->data = data;
+        array->stride = stride;
+        array->last_index = last;
+        array->type = a->type;
+        array->size = a->size;
+        array->component_bytes = width;
+        array->normalized = a->normalized;
+        array->divisor = a->divisor;
     }
     return TRUE;
+}
+
+static BOOL gatherArrays(const struct VertexArray* arrays, unsigned slots, ULONG index, ULONG instance, GLfloat* dst)
+{
+    for (unsigned i = 0; i < slots; ++i, dst += 4) {
+        const struct VertexArray* a = &arrays[i];
+        if (a->current) {
+            for (unsigned k = 0; k < 4; ++k)
+                dst[k] = a->current[k];
+        } else if (a->data) {
+            ULONG element = a->divisor ? instance / a->divisor : index;
+            if (element > a->last_index)
+                return FALSE;
+            const UBYTE* p = a->data + element * a->stride;
+            for (unsigned k = 0; k < 4; ++k)
+                dst[k] = k < a->size ? component(p + k * a->component_bytes, a->type, a->normalized) :
+                    (k == 3 ? 1.f : 0.f);
+        }
+    }
+    return TRUE;
+}
+
+static ULONG indexAt(const void* indices, GLenum type, ULONG i)
+{
+    if (type == GL_UNSIGNED_INT)
+        return vertexLong((const UBYTE *)indices + 4 * i);
+    if (type == GL_UNSIGNED_SHORT)
+        return vertexWord((const UBYTE *)indices + 2 * i);
+    return ((const UBYTE*)indices)[i];
+}
+
+/* Size the staging buffer for the longest run and check all source bounds before drawing. */
+static ULONG restartCapacity(const void* indices, GLenum type, ULONG count, ULONG marker, ULONG* low, ULONG* high)
+{
+    ULONG capacity = 0;
+    ULONG length = 0;
+    for (ULONG i = 0; i < count; ++i) {
+        ULONG index = indexAt(indices, type, i);
+        if (index == marker) {
+            length = 0;
+            continue;
+        }
+        if (++length > capacity)
+            capacity = length;
+        if (index < *low)
+            *low = index;
+        if (index > *high)
+            *high = index;
+    }
+    return capacity;
+}
+
+/* Keep the index cache off the stack while the card submits the completed draw. */
+static __attribute__((noinline)) BOOL gatherIndexed(const struct VertexArray* arrays, unsigned slots, ULONG count,
+    GLenum type, const void* indices, LONG base, ULONG instance, GLfloat* dst)
+{
+    struct {
+        const GLfloat* packed;
+        ULONG index;
+    } recent[16] = {0};
+
+    for (ULONG i = 0; i < count; ++i, dst += slots * 4) {
+        ULONG index = indexAt(indices, type, i);
+        if ((base < 0 && index < 0u - (ULONG)base) || (base > 0 && index > ~0UL - (ULONG)base))
+            return FALSE;
+
+        unsigned slot = index % (sizeof(recent) / sizeof(*recent));
+        if (recent[slot].packed && recent[slot].index == index) {
+            for (unsigned j = 0; j < slots; ++j)
+                memcpy(dst + 4 * j, recent[slot].packed + 4 * j, 4 * sizeof(GLfloat));
+        } else {
+            if (!gatherArrays(arrays, slots, index + (ULONG)base, instance, dst))
+                return FALSE;
+            recent[slot].index = index;
+            recent[slot].packed = dst;
+        }
+    }
+    return TRUE;
+}
+
+/* Prefer a native U16 stream when the referenced interval packs fewer
+ * vertex rows. Only gather referenced entries, including on client arrays. */
+static ULONG denseRows(GLenum type, const void *indices, ULONG count, ULONG *first)
+{
+    ULONG low = ~0UL, high = 0;
+    for (ULONG i = 0; i < count; ++i) {
+        ULONG index = indexAt(indices, type, i);
+        if (index < low)
+            low = index;
+        if (index > high)
+            high = index;
+    }
+    ULONG span = high - low;
+    *first = low;
+    return span < 65536 && span < count - 1 ? span + 1 : 0;
+}
+
+static BOOL gatherDense(const struct VertexArray *arrays, unsigned slots, ULONG count,
+    GLenum type, const void *indices, LONG base, ULONG first, ULONG instance, UWORD *out, UBYTE *seen, GLfloat *vertices)
+{
+    for (ULONG i = 0; i < count; ++i) {
+        ULONG index = indexAt(indices, type, i);
+        if ((base < 0 && index < 0u - (ULONG)base) || (base > 0 && index > ~0UL - (ULONG)base))
+            return FALSE;
+
+        ULONG row = index - first;
+        out[i] = row;
+        UBYTE bit = 1u << (row & 7);
+        if (!(seen[row >> 3] & bit)) {
+            seen[row >> 3] |= bit;
+            if (!gatherArrays(arrays, slots, index + (ULONG)base, instance, vertices + row * slots * 4))
+                return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+/* Restart runs and instances are separate GPU draws. Each queued run owns
+ * its packed attributes and indices until the group reaches the card. */
+static BOOL queueRun(struct OGLES3Context *ctx, struct NvidiaTarget *target, struct NvidiaProgramDraw *draw,
+    const struct NvidiaProgramSamplers *samplers, const struct NvidiaStencilState *stencil,
+    const struct VertexArray *arrays, ULONG first, ULONG count, GLenum type, const void *input,
+    LONG base, ULONG instance)
+{
+    ULONG low = 0, stride = draw->slots * 16;
+    ULONG rows = input && stride ? denseRows(type, input, count, &low) : 0;
+    ULONG extra = rows ? count * sizeof(UWORD) + (rows + 7) / 8 : 0;
+    if (rows && extra >= (count - rows) * stride) {
+        rows = 0;
+        extra = 0;
+    }
+
+    /* The caller checked the expanded size; indexed packing only reduces it. */
+    ULONG bytes = (rows ? rows : count) * stride;
+    GLfloat *vertices = stride ? AllocVec(bytes + extra, MEMF_PUBLIC | MEMF_CLEAR) : NULL;
+    if (stride && !vertices) {
+        ogles2_error(ctx, GL_OUT_OF_MEMORY);
+        return FALSE;
+    }
+
+    UWORD *packed = rows ? (UWORD *)((UBYTE *)vertices + bytes) : NULL;
+    BOOL ok = TRUE;
+    if (rows) {
+        ok = gatherDense(arrays, draw->slots, count, type, input, base, low, instance, packed,
+            (UBYTE *)(packed + count), vertices);
+    } else if (input && stride) {
+        ok = gatherIndexed(arrays, draw->slots, count, type, input, base, instance, vertices);
+    } else {
+        for (ULONG i = 0; stride && ok && i < count; ++i)
+            ok = gatherArrays(arrays, draw->slots, first + i, instance, vertices + i * draw->slots * 4);
+    }
+    if (!ok) {
+        if (vertices)
+            FreeVec(vertices);
+        return FALSE;
+    }
+
+    draw->vertices = rows ? rows : count;
+    draw->attributes = vertices;
+    struct NvidiaProgramBatchDraw command = {.draw = draw, .samplers = samplers, .stencil = stencil,
+        .indices = packed, .index_count = rows ? count : 0};
+    return queueNvidiaDraw(&ctx->nvidia_batch, target, &command, vertices,
+        target == &ctx->nvidia && !ctx->share_lock);
 }
 
 void ogles2_nvidia_draw(struct OGLES3Context* ctx, struct OGLES3Program* p, GLenum mode, ULONG first, ULONG count,
@@ -286,57 +508,102 @@ void ogles2_nvidia_draw(struct OGLES3Context* ctx, struct OGLES3Program* p, GLen
         if (a->slot + columns > slots)
             slots = a->slot + columns;
     }
-    if (slots && count > 0x7fffffffUL / (slots * 16)) {
+    ULONG marker = 0, capacity = count, low = ~0UL, high = 0;
+    if (indices && (ctx->state.caps & OGLES3_CAP_PRIMITIVE_RESTART)) {
+        marker = type == GL_UNSIGNED_INT ? ~0UL : type == GL_UNSIGNED_SHORT ? 0xffffUL : 0xffUL;
+        capacity = restartCapacity(indices, type, count, marker, &low, &high);
+        if (!capacity)
+            return;
+        if ((base < 0 && low < 0u - (ULONG)base) || (base > 0 && high > ~0UL - (ULONG)base)) {
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return;
+        }
+    }
+
+    ULONG array_bytes = slots * sizeof(struct VertexArray);
+    if (slots && capacity > (0x7fffffffUL - array_bytes) / (slots * 16)) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return;
     }
-    GLfloat* vertices = slots ? AllocVec(count * slots * 16, MEMF_PUBLIC | MEMF_CLEAR) : NULL;
+    BOOL batch = nvidiaHasBatchInterface(target->card);
+    ULONG vertex_bytes = batch ? 0 : capacity * slots * 16;
+    GLfloat* vertices = slots ? AllocVec(vertex_bytes + array_bytes, MEMF_PUBLIC | MEMF_CLEAR) : NULL;
     if (slots && !vertices) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return;
     }
+    /* Each packed vertex slot occupies 16 bytes, leaving the following array records aligned. */
+    struct VertexArray* arrays = vertices ? (struct VertexArray*)((UBYTE*)vertices + vertex_bytes) : NULL;
     struct RenderInfo surface;
-    LONG key = lockNvidiaTarget(target, &surface);
-    BOOL ok = key != 0;
-    if (ok)
+    LONG key = batch ? 0 : lockNvidiaTarget(target, &surface);
+    BOOL ok = batch || key != 0;
+    if (ok) {
         targetState(ctx, target);
-    for (ULONG instance = 0; ok && instance < instances; ++instance) {
-        for (ULONG i = 0; slots && ok && i < count; ++i) {
-            ULONG idx = indices ? type == GL_UNSIGNED_INT ? ((const ULONG*)indices)[i]
-                    : type == GL_UNSIGNED_SHORT           ? ((const UWORD*)indices)[i]
-                                                          : ((const UBYTE*)indices)[i]
-                                : first + i;
-            if ((base < 0 && idx < 0u - (ULONG)base) || (base > 0 && idx > ~0UL - (ULONG)base)) {
+        ok = prepareArrays(ctx, loc, slots, arrays);
+    }
+    /* Validate every run and instance before submitting the first primitive. */
+    if (ok && marker) {
+        for (unsigned i = 0; i < slots; ++i) {
+            const struct VertexArray* a = &arrays[i];
+            if (a->data && (a->divisor ? (instances - 1) / a->divisor : high + (ULONG)base) > a->last_index) {
                 ok = FALSE;
                 break;
             }
-            ok = gather(ctx, loc, slots, idx + (ULONG)base, instance, vertices + i * slots * 4);
         }
-        struct NvidiaProgramDraw draw = {.program = p->image->nvidia_program,
-            .state = &target->render,
-            .attributes = vertices,
-            .vertices = count,
-            .slots = slots,
-            .primitive = mode,
-            .vertex_uniforms = p->cbuf[0],
-            .fragment_uniforms = p->cbuf[1],
-            .vertex_uniform_bytes = p->image->cbuf_words[0] * 4UL,
-            .fragment_uniform_bytes = p->image->cbuf_words[1] * 4UL};
-        if (ok) {
-            const struct NvidiaProgramSamplers* sampled = samplers.vertex_count || samplers.fragment_count ?
-                &samplers : NULL;
-            if (target->render.depth_bits == 24) {
-                struct NvidiaStencilState stencil = stencilState(ctx);
-                ok = nvidiaDrawStencilProgram(target->card, &draw, sampled, &stencil);
+    }
+
+    struct NvidiaProgramDraw draw = {.program = p->image->nvidia_program,
+        .state = &target->render,
+        .attributes = vertices,
+        .slots = slots,
+        .primitive = mode,
+        .vertex_uniforms = p->cbuf[0],
+        .fragment_uniforms = p->cbuf[1],
+        .vertex_uniform_bytes = p->image->cbuf_words[0] * 4UL,
+        .fragment_uniform_bytes = p->image->cbuf_words[1] * 4UL};
+    for (ULONG instance = 0; ok && instance < instances; ++instance) {
+        for (ULONG end = 0; ok && end < count;) {
+            ULONG start = end;
+            const void* input = indices;
+            if (capacity < count) {
+                while (start < count && indexAt(indices, type, start) == marker)
+                    ++start;
+                if (start == count)
+                    break;
+                end = start + 1;
+                while (end < count && indexAt(indices, type, end) != marker)
+                    ++end;
+                input = (const UBYTE*)indices + start * componentBytes(type);
             } else {
-                ok = sampled ? nvidiaDrawSampledProgram(target->card, &draw, sampled) :
-                    nvidiaDrawProgram(target->card, &draw);
+                end = count;
             }
-        }
-        if (ok) {
-            target->dirty = TRUE;
-            target->sample_current = FALSE;
-            target->mip_current = FALSE;
+            draw.vertices = end - start;
+            const struct NvidiaProgramSamplers *sampled = samplers.vertex_count || samplers.fragment_count ?
+                &samplers : NULL;
+            if (batch) {
+                struct NvidiaStencilState stencil = stencilState(ctx);
+                ok = queueRun(ctx, target, &draw, sampled, target->render.depth_bits == 24 ? &stencil : NULL,
+                    arrays, first, draw.vertices, type, input, base, instance);
+            } else if (slots && input) {
+                ok = gatherIndexed(arrays, slots, draw.vertices, type, input, base, instance, vertices);
+            } else {
+                for (ULONG i = 0; slots && ok && i < draw.vertices; ++i)
+                    ok = gatherArrays(arrays, slots, first + i, instance, vertices + i * slots * 4);
+            }
+            if (ok && !batch) {
+                if (target->render.depth_bits == 24) {
+                    struct NvidiaStencilState stencil = stencilState(ctx);
+                    ok = nvidiaDrawStencilProgram(target->card, &draw, sampled, &stencil);
+                } else {
+                    ok = sampled ? nvidiaDrawSampledProgram(target->card, &draw, sampled) :
+                        nvidiaDrawProgram(target->card, &draw);
+                }
+            }
+            if (ok) {
+                target->dirty = TRUE;
+                target->sample_current = FALSE;
+                target->mip_current = FALSE;
+            }
         }
     }
     if (key)

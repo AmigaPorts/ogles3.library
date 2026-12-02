@@ -247,6 +247,7 @@ static void unlink_program(struct OGLES3Context *ctx, struct OGLES3Program *p)
     p->var_ok = FALSE;
     p->nsamplers = 0xff;
     if (p->image && p->image->nvidia_program) {
+        ogles2_nvidia_flush_draws(ctx);
         struct NvidiaLinkedProgram *linked = (struct NvidiaLinkedProgram *)p->image;
         nvidiaDeleteProgram(linked->card, linked->image.nvidia_program);
         FreeVec(linked);

@@ -37,6 +37,7 @@ struct OGLES3Library
     BPTR segList;
     struct SignalSemaphore lock; /* library-wide state: context list, log */
     struct SignalSemaphore compiler_lock; /* starting the shader compiler (compiler.c) */
+    struct OGLES3Context *nvidia_current; /* contexts bound by tasks using the batch interface */
     ULONG contexts;                       /* with a GPU, in every program */
     /* Under `lock`: */
     ULONG serial;                         /* the last job serial handed out (job.c): unique across contexts */
@@ -763,6 +764,9 @@ struct OGLES3Context
     struct OGLES3State state;
     struct OGLES3Display display;   /* zeroed for a state-only (test) context */
     struct V3DContext *v3d;         /* Pi GPU pools and control lists */
+    struct NvidiaDrawBatch *nvidia_batch;
+    struct Task *nvidia_task;
+    struct OGLES3Context *nvidia_next;
     struct NvidiaTarget nvidia;     /* active only when this board owns the drawable */
     UBYTE depth_bits, stencil_bits; /* of the default framebuffer */
     UBYTE depth_format;             /* OGLES3_DEPTH_*: the tile buffer's depth type */
@@ -1100,6 +1104,7 @@ struct OGLES3Framebuffer *ogles2_fbo_read_begin(struct OGLES3Context *ctx);
 void ogles2_fbo_read_end(struct OGLES3Context *ctx, struct OGLES3Framebuffer *saved);
 BOOL ogles2_fbo_read_format(struct OGLES3Context *ctx, struct OGLES3RtFormat *rf); /* the read buffer's */
 BOOL ogles2_fbo_read_wide(struct OGLES3Context *ctx, int x, int y, int w, int h, UBYTE *out, ULONG stride);
+BOOL ogles2_nvidia_flush_draws(struct OGLES3Context *ctx);
 struct NvidiaTarget *ogles2_nvidia_draw_target(struct OGLES3Context *ctx);
 GLenum ogles2_nvidia_sampler(struct OGLES3Context *, unsigned unit, struct NvidiaSampler2D *);
 BOOL ogles2_texture_nvidia_renderable(struct OGLES3Texture *, unsigned face, unsigned level);

@@ -13,6 +13,7 @@
 #include <string.h>
 #include <libraries/ogles3.h>
 #include "ogles3_internal.h"
+#include "nvidia_batch.h"
 
 void ogles2_error(struct OGLES3Context *ctx, GLenum error)
 {
@@ -265,6 +266,21 @@ fail:
     return 0;
 }
 
+/* Old clients pass only the new context to aglMakeCurrent. Remember which
+ * NVIDIA context this task releases so its pending writes become visible. */
+static void unbindNvidia(struct OGLES3Context *ctx)
+{
+    struct OGLES3Context **link = &OGLES3LibBase->nvidia_current;
+    while (*link && *link != ctx)
+        link = &(*link)->nvidia_next;
+    if (*link) {
+        *link = ctx->nvidia_next;
+        ctx->nvidia_next = NULL;
+        ctx->nvidia_task = NULL;
+        ogles2_job_flush(ctx, FALSE);
+    }
+}
+
 void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
 {
     struct SignalSemaphore *group;
@@ -275,6 +291,14 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
     if ((group = ctx->share_lock))
         ObtainSemaphore(group);
     ogles2_log("aglDestroyContext: context 0x%08lx: freeing", (ULONG)ctx);
+    if (ctx->nvidia_task) {
+        ObtainSemaphore(&OGLES3LibBase->lock);
+        unbindNvidia(ctx);
+        ReleaseSemaphore(&OGLES3LibBase->lock);
+    }
+    ogles2_nvidia_flush_draws(ctx);
+    freeNvidiaDrawBatch(ctx->nvidia_batch);
+    ctx->nvidia_batch = NULL;
     ogles2_job_discard(ctx);
     ogles2_trace(ctx, "aglDestroyContext: the job finished", -1, 0);
     ogles2_draw_free(ctx);
@@ -363,8 +387,27 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
 
 void ogles2_aglMakeCurrent(struct OGLES3Context *ctx)
 {
-    /* The current context lives in the client (plan section 6.2). */
-    (void)ctx;
+    BOOL track = ogles2_context_valid(ctx) && nvidiaHasBatchInterface(ctx->nvidia.card);
+    if (!track && !OGLES3LibBase->nvidia_current)
+        return;
+
+    struct Task *task = FindTask(NULL);
+    ObtainSemaphore(&OGLES3LibBase->lock);
+    struct OGLES3Context *old = OGLES3LibBase->nvidia_current;
+    while (old && old->nvidia_task != task)
+        old = old->nvidia_next;
+    if (old != ctx) {
+        if (old)
+            unbindNvidia(old);
+        if (track) {
+            if (ctx->nvidia_task)
+                unbindNvidia(ctx);
+            ctx->nvidia_next = OGLES3LibBase->nvidia_current;
+            ctx->nvidia_task = task;
+            OGLES3LibBase->nvidia_current = ctx;
+        }
+    }
+    ReleaseSemaphore(&OGLES3LibBase->lock);
 }
 
 GLenum ogles2_glGetError(struct OGLES3Context *ctx)
@@ -372,6 +415,7 @@ GLenum ogles2_glGetError(struct OGLES3Context *ctx)
     GLenum e;
     if (!ogles2_context_valid(ctx))
         return GL_NO_ERROR;
+    ogles2_nvidia_flush_draws(ctx);
     e = ctx->error;
     ctx->error = GL_NO_ERROR;
     return e;

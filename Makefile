@@ -51,7 +51,7 @@ V3D_OBJ   := $(V3D_SRC:%=$(B)/obj/v3dcore/%.o)
 V3D_HDR   := $(wildcard v3dcore/include/*.h v3dcore/hw/*.h)
 
 GEN_STAMP := $(B)/gen/.stamp
-LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/nvidia_target.c ogles3/nvidia_draw.c ogles3/nvidia_compiler.c ogles3/device.c ogles3/runtime.c \
+LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/nvidia_target.c ogles3/nvidia_draw.c ogles3/nvidia_batch.c ogles3/nvidia_compiler.c ogles3/device.c ogles3/runtime.c \
              ogles3/state.c ogles3/display.c ogles3/job.c ogles3/frame.c ogles3/program.c \
              ogles3/draw.c ogles3/v3dp.c ogles3/blake3.c ogles3/texture.c \
              ogles3/buffer.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \

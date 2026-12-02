@@ -3655,6 +3655,13 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
     }
     if (!p || (!ctx->v3d && !ctx->nvidia.board) || count == 0)
         return;
+    if (ctx->nvidia.board && restart) {
+        ULONG width = index_size(type);
+        if ((ULONG)count > ~0UL / width || (ULONG)indices > ~0UL - ((ULONG)count * width - 1)) {
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return;
+        }
+    }
     if (!ctx->nvidia.board && ogles2_gpu_writes_seen && type == GL_UNSIGNED_INT &&
         gpu_elements(ctx, p, mode, count, indices, basevertex, instances, restart, fn))
         return;
@@ -3675,6 +3682,10 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         } else if (!indices)
             return;
     }
+    if (ctx->nvidia.board) {
+        ogles2_nvidia_draw(ctx, p, mode, 0, count, type, indices, basevertex, instances);
+        return;
+    }
     /* The same indices of the same element buffer data as the last draw
      * from a buffer: their range again, unscanned. */
     d = uid ? draw_state(ctx) : 0;
@@ -3684,10 +3695,6 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         lo = ir->lo;
         hi = ir->hi;
         goto range_known;
-    }
-    if (ctx->nvidia.board) {
-        ogles2_nvidia_draw(ctx, p, mode, 0, count, type, indices, basevertex, instances);
-        return;
     }
 scan:
     ctx->n_scans++;
