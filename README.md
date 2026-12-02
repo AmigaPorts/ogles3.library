@@ -6,9 +6,10 @@ gives 68k programs real OpenGL ES 3.1, with compute shaders and GLSL ES 3.10, dr
 VideoCore GPU (Broadcom V3D 4.2) under [Emu68](https://github.com/michalsc/Emu68).
 
 **GeForce GTX 960.** The source build can also render to a Picasso96 window or
-framebuffer object using `nvidia.card` 1.3 and the 68k shader compiler
-`LIBS:gm206glslc`. Vertex and fragment shaders, uniforms and pixel readback
-work on this backend. Texture sampling and compute shaders are still in development.
+framebuffer object. With `nvidia.card` 1.4 and `LIBS:gm206glslc` 1.1.0,
+vertex and fragment shaders can sample single-level RGBA8 textures, including
+textures drawn by an earlier pass. Uniforms, fragment discard and pixel readback
+are supported. Compute shaders remain in development.
 The conformance and performance figures below refer to the Pi.
 
 It is the same API that phones, browsers and game engines use, and the same `agl*` context calls
