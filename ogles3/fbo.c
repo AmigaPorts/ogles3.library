@@ -195,6 +195,7 @@ static struct OGLES3Renderbuffer *rb_by_name(struct OGLES3FboState *fs, GLuint n
 static void rb_free_storage(struct OGLES3Context *ctx, struct OGLES3Renderbuffer *rb)
 {
     if (rb->nvidia_depth_raw) {
+        ogles2_nvidia_finish_shared(ctx);
         freeNvidiaPlane(&ctx->nvidia, rb->nvidia_depth_raw);
         rb->nvidia_depth_raw = rb->nvidia_depth = NULL;
     }

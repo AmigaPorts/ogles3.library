@@ -415,7 +415,7 @@ GLenum ogles2_glGetError(struct OGLES3Context *ctx)
     GLenum e;
     if (!ogles2_context_valid(ctx))
         return GL_NO_ERROR;
-    ogles2_nvidia_flush_draws(ctx);
+    ogles2_nvidia_enqueue(ctx);
     e = ctx->error;
     ctx->error = GL_NO_ERROR;
     return e;

@@ -12,10 +12,15 @@
 #include <proto/exec.h>
 #include "ogles3_internal.h"
 #include "v3d_context.h"
+#include "nvidia_batch.h"
+#include <devices/timer.h>
+#include <proto/timer.h>
 
 struct OGLES3Sync
 {
     struct OGLES3Sync *next;
+    struct Library *card;
+    struct NvidiaBatchFence fence;
     ULONG serial;   /* the job it waits for; 0: signalled */
 };
 
@@ -31,6 +36,9 @@ static struct OGLES3Sync *find(struct OGLES3Context *ctx, GLsync sync)
 
 static BOOL signalled(struct OGLES3Context *ctx, struct OGLES3Sync *s)
 {
+    if (s->card)
+        return nvidiaPollBatchFence(s->card, &s->fence) == NVIDIA_FENCE_COMPLETE;
+
     if (s->serial && !ogles2_job_uses(ctx, s->serial))
         s->serial = 0;
     return !s->serial;
@@ -49,12 +57,23 @@ GLsync ogles2_glFenceSync(struct OGLES3Context *ctx, GLenum condition, GLbitfiel
         ogles2_error(ctx, GL_INVALID_VALUE);
         return 0;
     }
-    if (!ogles2_nvidia_flush_draws(ctx))
+    if (!ogles2_nvidia_enqueue(ctx))
         return 0;
     if (!(s = AllocVec(sizeof(*s), MEMF_ANY | MEMF_CLEAR))) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return 0;
     }
+    if (getNvidiaDrawFence(ctx->nvidia_batch, &s->fence)) {
+        s->card = OpenLibrary("nvidia.card", 1);
+        if (s->card != ctx->nvidia.card || !s->card) {
+            if (s->card)
+                CloseLibrary(s->card);
+            FreeVec(s);
+            ogles2_error(ctx, GL_OUT_OF_MEMORY);
+            return NULL;
+        }
+    }
+
     /* the commands so far: the open job's, else the render still running */
     s->serial = ctx->v3d && ctx->v3d->frame_active ? ctx->job_serial : ctx->pend ? ctx->pend_serial : 0;
     s->next = ctx->share->syncs;
@@ -79,6 +98,8 @@ void ogles2_glDeleteSync(struct OGLES3Context *ctx, GLsync sync)
     for (p = &ctx->share->syncs; (s = *p); p = &s->next)
         if ((GLsync)s == sync) {
             *p = s->next;
+            if (s->card)
+                CloseLibrary(s->card);
             FreeVec(s);
             return;
         }
@@ -103,6 +124,46 @@ static BOOL wait_for(struct OGLES3Context *ctx, struct OGLES3Sync *s)
     return signalled(ctx, s);
 }
 
+/* A finite wait uses the public monotonic E-clock. Polling with timeout zero
+ * neither opens the timer nor waits for a submission to retire. */
+static GLenum clientWaitNvidia(struct OGLES3Sync *s, GLuint64 timeout)
+{
+    LONG result = nvidiaPollBatchFence(s->card, &s->fence);
+    if (result != NVIDIA_FENCE_PENDING)
+        return result == NVIDIA_FENCE_COMPLETE ? GL_ALREADY_SIGNALED : GL_WAIT_FAILED;
+    if (!timeout)
+        return GL_TIMEOUT_EXPIRED;
+    if (timeout == GL_TIMEOUT_IGNORED)
+        return nvidiaWaitBatchFence(s->card, &s->fence) == NVIDIA_FENCE_COMPLETE ?
+            GL_CONDITION_SATISFIED : GL_WAIT_FAILED;
+
+    struct timerequest timer = {0};
+    timer.tr_node.io_Message.mn_Length = sizeof(timer);
+    if (OpenDevice(TIMERNAME, UNIT_MICROHZ, &timer.tr_node, 0))
+        return GL_WAIT_FAILED;
+
+    struct Device *TimerBase = timer.tr_node.io_Device;
+    struct EClockVal start, now;
+    ULONG hz = ReadEClock(&start);
+    GLuint64 seconds = timeout / 1000000000UL;
+    GLuint64 fraction = ((timeout % 1000000000UL) * hz + 999999999UL) / 1000000000UL;
+    GLuint64 limit = ~(GLuint64)0;
+    if (hz && seconds <= (limit - fraction) / hz)
+        limit = seconds * hz + fraction;
+
+    GLuint64 begin = ((GLuint64)start.ev_hi << 32) | start.ev_lo;
+    while (hz && (result = nvidiaPollBatchFence(s->card, &s->fence)) == NVIDIA_FENCE_PENDING) {
+        ReadEClock(&now);
+        GLuint64 ticks = ((GLuint64)now.ev_hi << 32) | now.ev_lo;
+        if (ticks - begin >= limit)
+            break;
+    }
+    CloseDevice(&timer.tr_node);
+    if (!hz || result == NVIDIA_FENCE_FAILED)
+        return GL_WAIT_FAILED;
+    return result == NVIDIA_FENCE_COMPLETE ? GL_CONDITION_SATISFIED : GL_TIMEOUT_EXPIRED;
+}
+
 GLenum ogles2_glClientWaitSync(struct OGLES3Context *ctx, GLsync sync, GLbitfield flags, GLuint64 timeout)
 {
     struct OGLES3Sync *s;
@@ -116,6 +177,8 @@ GLenum ogles2_glClientWaitSync(struct OGLES3Context *ctx, GLsync sync, GLbitfiel
         ogles2_error(ctx, GL_INVALID_VALUE);
         return GL_WAIT_FAILED;
     }
+    if (s->card)
+        return clientWaitNvidia(s, timeout);
     if (signalled(ctx, s))
         return GL_ALREADY_SIGNALED;
     if (!timeout) {
@@ -134,8 +197,14 @@ void ogles2_glWaitSync(struct OGLES3Context *ctx, GLsync sync, GLbitfield flags,
 {
     if (!ogles2_es3_entry(ctx))
         return;
-    if (!find(ctx, sync) || flags || timeout != GL_TIMEOUT_IGNORED)
+    struct OGLES3Sync *s = find(ctx, sync);
+    if (!s || flags || timeout != GL_TIMEOUT_IGNORED) {
         ogles2_error(ctx, GL_INVALID_VALUE);
+        return;
+    }
+    if (s->card && s->fence.board != ctx->nvidia.board &&
+        nvidiaWaitBatchFence(s->card, &s->fence) != NVIDIA_FENCE_COMPLETE)
+        ogles2_error(ctx, GL_INVALID_OPERATION);
 }
 
 void ogles2_glGetSynciv(struct OGLES3Context *ctx, GLsync sync, GLenum pname, GLsizei bufSize, GLsizei *length,
@@ -177,6 +246,8 @@ void ogles2_syncs_free(struct OGLES3Context *ctx)
         return;
     while ((s = sh->syncs)) {
         sh->syncs = s->next;
+        if (s->card)
+            CloseLibrary(s->card);
         FreeVec(s);
     }
 }

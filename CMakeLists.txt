@@ -100,7 +100,7 @@ target_link_options(OGLES3Log PRIVATE ${cpu})
 target_link_libraries(OGLES3Log PRIVATE ogles3_client)
 
 if(OGLES3_BUILD_TESTS)
-    foreach(test IN ITEMS abi_layout abi_probe smoke)
+    foreach(test IN ITEMS abi_layout abi_probe smoke async)
         if(test STREQUAL "abi_layout")
             add_executable(ogles3_${test} "${gen}/tests/abi_layout.c")
         else()

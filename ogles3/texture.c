@@ -294,7 +294,7 @@ static void free_gpu(struct OGLES3Texture *t)
  * may still be referenced by draws waiting for submission. */
 static BOOL finishNvidiaTexture(struct OGLES3Texture *t)
 {
-    return !t->nvidia_share || ogles2_nvidia_flush_draws(t->nvidia_share->first);
+    return !t->nvidia_share || ogles2_nvidia_finish_shared(t->nvidia_share->first);
 }
 
 static void free_levels(struct OGLES3Texture *t);
