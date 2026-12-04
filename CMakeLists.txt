@@ -5,6 +5,10 @@ project(ogles3.library VERSION 1.0.1 LANGUAGES C ASM)
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(CPM-init)
 
+if(NOT TARGET rtg3d)
+    CPMGetPackage(rtg3d.library)
+endif()
+
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/install" CACHE PATH "Install path" FORCE)
 endif()
@@ -67,7 +71,7 @@ target_compile_options(ogles3_resident PRIVATE ${cpu} "$<$<COMPILE_LANGUAGE:C>:-
 target_include_directories(ogles3_resident PRIVATE include "${gen}/include" ogles3 "${gen}/ogles3" v3dcore/hw)
 target_link_options(ogles3_resident PRIVATE ${cpu} -nostdlib -nostartfiles -nodefaultlibs
     "-Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/ogles3.library.map")
-target_link_libraries(ogles3_resident PRIVATE ogles3 ogles3_v3dcore ogles_nvidia_program gcc)
+target_link_libraries(ogles3_resident PRIVATE rtg3d ogles3 ogles3_v3dcore ogles_nvidia_program gcc)
 
 # Verify the unstripped Hunk's relocations before producing the installed binary.
 set_target_properties(ogles3_resident PROPERTIES OUTPUT_NAME ogles3.library.debug)
