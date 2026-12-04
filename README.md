@@ -1,28 +1,20 @@
 # ogles3.library: OpenGL ES 3.1 for the classic Amiga
 
-**Modern GPU graphics for AmigaOS 3.x.** On an Amiga with a
-[PiStorm](https://github.com/captain-amygdala/pistorm) and a Raspberry Pi 4, `ogles3.library`
-gives 68k programs real OpenGL ES 3.1, with compute shaders and GLSL ES 3.10, drawn by the Pi's
-VideoCore GPU (Broadcom V3D 4.2) under [Emu68](https://github.com/michalsc/Emu68).
+An OpenGL ES library for 68k applications on AmigaOS 3.x. It offers GLES 3.1 on V3D
+and a programmable rendering backend on the GTX 960.
 
-**GeForce GTX 960.** The source build supports Picasso96 windows and framebuffer
-objects. Use `nvidia.card` 1.6 and `LIBS:gm206glslc` 1.2.0 for programmable
-rendering with 24-bit depth and two-sided 8-bit stencil. RGBA8 textures support
-mipmaps, trilinear filtering and sampling a previous pass’s output.
-Uniforms, fragment discard and pixel readback are supported. Compute shaders
-remain in development.
-Release 1.0.1 queues clears with `nvidia.card` 1.10. Version 1.11 of the driver also supports
-face culling, front-face winding and two-sided stencil across queued draws.
-The conformance and performance figures below refer to the Pi.
+## Hardware support
 
-It is the same API that phones, browsers and game engines use, and the same `agl*` context calls
-AmigaOS 4's ogles2.library has: OpenGL ES 2.0, 3.0 and 3.1 code from Linux, Android, the web or
-OS4 compiles and runs on the classic Amiga.
+| GPU | Platform | Status and requirements |
+|---|---|---|
+| Broadcom V3D 4.2 (Raspberry Pi 4B and CM4) | PiStorm with Emu68 | GLES 3.1 including compute shaders. Use `LIBS:v3dglslc3` and a 32-bit RTG screen. |
+| GeForce GTX 960 (GM206) | x86ume with Picasso96 | Programmable rendering in windows and framebuffer objects. Use `nvidia.card` 1.11 or later and `LIBS:gm206glslc` 1.2.0. Compute and GLES 3.1 conformance are pending. |
+| Intel UHD Graphics 620 (Gen9) | x86ume with Picasso96 | In development. Prototype shader compilation and GPU rendering are verified. Application integration is pending. |
 
-**Version 1.0, release 1.0.** The complete conformance runs of OpenGL ES 2.0, 3.0 and 3.1 are
-made (dEQP-GLES31: none failed; see below). Known issue: twice in those runs the whole Amiga
-stopped hours in, on a case that passes when run again; that is still being looked at. Please
-report what goes wrong.
+GTX 960 rendering supports uniforms, fragment discard, RGBA8 mipmaps with trilinear filtering,
+pixel readback, 24-bit depth and two-sided 8-bit stencil. The driver supports queued draws
+and clears, face culling and front-face winding.
+[NVIDIA driver](https://github.com/AmigaPorts/nvidia.card#readme) · [Shader compiler](https://github.com/AmigaPorts/ogles2.library/releases/tag/gm206glslc-1.2.0)
 
 Upgrading from 1.0-beta1: ogles3's shader compiler now has its own message port (beta1's shared
 ogles2's, so with both libraries in use one sent its shaders to the other's compiler). Install
@@ -33,7 +25,10 @@ ogles3.library is the successor of [ogles2.library](https://github.com/ladislawv
 (OpenGL ES 2.0), built from the same source, as a library of its own: both can be installed at
 once, and programs written for ogles2 keep using it.
 
-## Why it matters
+## Raspberry Pi backend
+
+The performance and conformance figures below were measured on PiStorm with V3D 4.2.
+Two long conformance runs stopped on cases that passed when rerun individually.
 
 - **OpenGL ES 3.1.** Compute shaders, shader storage buffers, image load/store, atomic
   counters, indirect draws, separate shader programs, multisample textures; and all of OpenGL
@@ -65,7 +60,7 @@ once, and programs written for ogles2 keep using it.
 - **Easy to ship.** No installation needed: a program can carry `ogles3.library` and the shader
   compiler in its own drawer. Or install them once with the included installer.
 
-## The demos
+## Raspberry Pi demos
 
 Four demos made for OpenGL ES 3 come with the library (and in `ogles3-1.0-demos.zip`):
 
@@ -83,15 +78,6 @@ Compute shaders are what make them possible: general programs on the GPU, not on
 pixels. Physics, particles, animation and ray tracing run on the V3D in parallel, leaving the 68k
 free. Each demo also has its ES 2.0 way (key E) to compare.
 
-## What it opens up
-
-Most graphics software written in the last fifteen years targets OpenGL ES or something it maps
-onto: game engines, emulators with shader-based video, SDL games, and the GPU paths of large
-applications such as web-browser engines. OpenGL ES 3.x adds what newer engines expect: instanced
-drawing, uniform buffers, multiple render targets for deferred shading, and compute. With ogles3
-the graphics side of such a port to the classic Amiga is solved; what remains is the CPU and OS
-code.
-
 ## Getting it
 
 `release/build_release.sh` builds the archives (`sdl` adds the SDL archive):
@@ -103,16 +89,9 @@ code.
 | `ogles3-1.0-sdk.zip` | cross-development on a PC | the SDK alone |
 | `ogles3-1.0-sdl.lha` / `.zip` | SDL programmers | SDL2 and SDL3 with the ogles3 backend, the MiniGL SDK SDL links, two examples; unpacks over the SDK |
 
-The current archives are in [`release/dist/`](release/dist/). ogles2.library 1.3's are in [its repository](https://github.com/ladislawv/ogles2).
+The earlier Pi archives above are in [`release/dist/`](release/dist/).
 
-### Requirements
-
-| | |
-|---|---|
-| Hardware | An Amiga with a PiStorm and a Raspberry Pi 4B or CM4 |
-| CPU emulation | Emu68 (tested: 1.1.0-beta.1) |
-| OS | AmigaOS 3.x with Picasso96 or CyberGraphX (tested on 3.2) |
-| Display | A 32-bit RTG screen |
+See [GitHub Releases](https://github.com/AmigaPorts/ogles3.library/releases) for current builds.
 
 ### Beside ogles2.library
 
@@ -146,7 +125,7 @@ differ). With clib2 and `-m68881`, link maths with `-lm881`, not `-lm`
 full screen, resizing, shaders, performance, shipping and moving from ogles2, and includes a
 prompt for working with an AI assistant.
 
-**Shaders.** With the compiler installed (`LIBS:v3dglslc3`, or in the program's drawer) nothing
+**V3D shaders.** With the compiler installed (`LIBS:v3dglslc3`, or in the program's drawer) nothing
 is needed: programs compile when they link (about 0.2 s, once), into `OGLES3Cache:` if that
 assign exists, else `T:`; `glCompileShader` reports GLSL errors with the compiler's messages. A
 draw that needs another variant of a program (for float or integer targets, for instance) gets it
@@ -197,12 +176,12 @@ OUT=$V bash tools/v3dglslc/test/compare_v3dp.sh   # x86-64 and 68k .v3dp files m
 bash release/build_release.sh sdl          # the release archives, into ~/ogles3-build/release
 ```
 
-The library is built with GCC 6.5.0b (the compiler PiStorm3D is built with), the shader compiler
-with GCC 16.2 and software floating point. GCC 16.1 miscompiles and must not be used.
+The legacy Make build uses GCC 6.5.0b for the Pi library and GCC 16.2 with software floating
+point for the Pi shader compiler. For current builds, use the Docker CMake setup above.
 
 ## Testing
 
-Every change is tested on a real A1200, either by hand (copy a package from `tests/a1200/out/`,
+The Pi backend is tested on a real A1200, either by hand (copy a package from `tests/a1200/out/`,
 run its `Run-*` script, send back `results/`) or remotely through the test station in
 `tools/amictl` (a small server on the Amiga, reached over the LAN with a token and an address
 allow list). Each package's `ReadMe.txt` says what it does and what to look for; the results of
