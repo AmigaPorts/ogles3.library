@@ -26,6 +26,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "ogles3_internal.h"
+#include "rtg_draw.h"
 #include "v3d_context.h"
 #include "v3d_commands.h"
 #include "v3d_clbuf.h"
@@ -3512,6 +3513,10 @@ static void draw_instances(struct OGLES3Context *ctx, GLenum mode, GLint first, 
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
+    if (ctx->rtg_draw) {
+        ogles2_rtg_draw(ctx, mode, first, count, 0, NULL, 0, instances);
+        return;
+    }
     if (ctx->nvidia.board) {
         ogles2_nvidia_draw(ctx, p, mode, first, count, 0, NULL, 0, instances);
         return;
@@ -3653,7 +3658,7 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
-    if (!p || (!ctx->v3d && !ctx->nvidia.board) || count == 0)
+    if (!p || (!ctx->v3d && !ctx->nvidia.board && !ctx->rtg_draw) || count == 0)
         return;
     if (ctx->nvidia.board && restart) {
         ULONG width = index_size(type);
@@ -3661,6 +3666,10 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
             ogles2_error(ctx, GL_INVALID_OPERATION);
             return;
         }
+    }
+    if (ctx->rtg_draw) {
+        ogles2_rtg_draw(ctx, mode, 0, count, type, indices, basevertex, instances);
+        return;
     }
     if (!ctx->nvidia.board && ogles2_gpu_writes_seen && type == GL_UNSIGNED_INT &&
         gpu_elements(ctx, p, mode, count, indices, basevertex, instances, restart, fn))

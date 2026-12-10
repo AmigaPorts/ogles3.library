@@ -29,6 +29,7 @@
 #include <proto/exec.h>
 #include <string.h>
 #include "ogles3_internal.h"
+#include "rtg_draw.h"
 #include "v3d_context.h"
 #include "v3d_clbuf.h"
 #include "v3d_hw.h"
@@ -73,8 +74,19 @@ struct OGLES3Face
     GLenum ifmt[MAX_LEVELS];        /* the internal format as given (ES 3.1's GL_TEXTURE_INTERNAL_FORMAT) */
 };
 
+struct OGLES3RTGImage
+{
+    struct OGLES3RTGImage *nextTexture, *nextOwner;
+    struct OGLES3Texture *texture;
+    struct OGLES3RTGDraw *owner;
+    RTG3DHandle handle;
+    GLint first, last;
+    BOOL gpuModified;
+};
+
 struct OGLES3Texture
 {
+    struct OGLES3RTGImage *rtgImages;
     struct OGLES3Share *nvidia_share;
     struct NvidiaSample *nvidia_sample;
     struct NvidiaMipSample nvidia_mip;
@@ -317,8 +329,39 @@ static void free_view(struct OGLES3Texture *t)
     FreeVec(v);
 }
 
+static void releaseRTGImage(struct OGLES3RTGImage *image)
+{
+    struct OGLES3RTGImage **texture = &image->texture->rtgImages;
+    while (*texture != image)
+        texture = &(*texture)->nextTexture;
+    *texture = image->nextTexture;
+
+    struct OGLES3RTGImage **owner = &image->owner->images;
+    while (*owner != image)
+        owner = &(*owner)->nextOwner;
+    *owner = image->nextOwner;
+
+    struct RTG3DBinding *bind = &image->owner->binding;
+    ogles2_rtg_flush_resource(image->owner, image->handle, OGLES3_RTG_FLUSH_TEXTURE_RETIRE);
+    bind->operations->destroyResource(bind->context, image->handle);
+    FreeVec(image);
+}
+
+void ogles2_rtg_drop_images(struct OGLES3RTGDraw *owner)
+{
+    while (owner->images)
+        releaseRTGImage(owner->images);
+}
+
+static void releaseRTGTexture(struct OGLES3Texture *t)
+{
+    while (t->rtgImages)
+        releaseRTGImage(t->rtgImages);
+}
+
 static void free_levels(struct OGLES3Texture *t)
 {
+    releaseRTGTexture(t);
     finishNvidiaTexture(t);
     freeNvidiaSample(SysBase, &t->nvidia_sample);
     freeNvidiaMipSample(SysBase, &t->nvidia_mip);
@@ -397,8 +440,33 @@ void ogles2_textures_free(struct OGLES3Context *ctx)
 
 /* CPU writers must preserve the untouched texels of every GPU image.
  * The old backing stays live if any readback fails. */
+static BOOL syncRTGImage(struct OGLES3RTGImage *image)
+{
+    if (!image->gpuModified)
+        return TRUE;
+
+    struct OGLES3Face *face = &image->texture->f[0];
+    struct RTG3DBinding *bind = &image->owner->binding;
+    ULONG width = face->w[0], height = face->h[0];
+    const struct RTG3DTransfer transfer = {.size = sizeof(transfer), .resource = image->handle,
+        .width = width, .height = height, .rowBytes = width * 4, .byteCount = width * height * 4,
+        .data = face->shadow[0]};
+    if (!transfer.data || ogles2_rtg_enqueue(image->owner) != RTG3D_OK ||
+        bind->operations->readback(bind->context, &transfer) != RTG3D_OK)
+        return FALSE;
+
+    face->blank &= ~1UL;
+    image->gpuModified = FALSE;
+    return TRUE;
+}
+
 static BOOL releaseRenderedImages(struct OGLES3Texture *t)
 {
+    for (struct OGLES3RTGImage *image = t->rtgImages; image; image = image->nextTexture) {
+        if (!syncRTGImage(image))
+            return FALSE;
+    }
+    releaseRTGTexture(t);
     if (!finishNvidiaTexture(t))
         return FALSE;
     freeNvidiaSample(SysBase, &t->nvidia_sample);
@@ -3676,6 +3744,175 @@ static GLenum mipSampler(struct OGLES3Context *ctx, struct OGLES3Texture *t, int
     return result;
 }
 
+static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t, int first, int last,
+    struct OGLES3RTGImage **result)
+{
+    static const UBYTE black[] = {0, 0, 0, 255};
+    const struct OGLES3Face *face = &t->f[0];
+    ULONG w = first < 0 ? 1 : face->w[first];
+    ULONG h = first < 0 ? 1 : face->h[first];
+    struct RTG3DResourceInfo info = {.size = sizeof(info), .kind = RTG3D_IMAGE,
+        .format = GL_RGBA8_OES, .levels = last - first + 1, .width = w, .height = h, .byteSize = w * h * 4};
+    struct OGLES3RTGImage *image = AllocVec(sizeof(*image), MEMF_ANY);
+    if (!image)
+        return RTG3D_NO_MEMORY;
+
+    struct RTG3DBinding *bind = &owner->binding;
+    LONG rc = bind->operations->createResource(bind->context, &info, &image->handle);
+    if (rc != RTG3D_OK) {
+        FreeVec(image);
+        return rc;
+    }
+
+    for (int l = first; l <= last && rc == RTG3D_OK; ++l) {
+        w = l < 0 ? 1 : face->w[l];
+        h = l < 0 ? 1 : face->h[l];
+        struct RTG3DTransfer transfer = {.size = sizeof(transfer), .resource = image->handle,
+            .level = l - first, .width = w, .height = h, .rowBytes = w * 4, .byteCount = w * h * 4,
+            .data = l < 0 ? (APTR)black : face->shadow[l]};
+        rc = bind->operations->upload(bind->context, &transfer);
+    }
+    if (rc != RTG3D_OK) {
+        bind->operations->destroyResource(bind->context, image->handle);
+        FreeVec(image);
+        return rc;
+    }
+
+    image->texture = t;
+    image->owner = owner;
+    image->first = first;
+    image->last = last;
+    image->gpuModified = FALSE;
+    image->nextTexture = t->rtgImages;
+    image->nextOwner = owner->images;
+    t->rtgImages = image;
+    owner->images = image;
+    *result = image;
+    return RTG3D_OK;
+}
+
+BOOL ogles2_rtg_renderable_texture(const struct OGLES3Texture *t)
+{
+    const struct OGLES3Face *face = &t->f[0];
+    GLenum format = face->ifmt[0] ? face->ifmt[0] : face->format[0];
+    return t->target == GL_TEXTURE_2D && (face->defined & 1) && face->w[0] && face->h[0] &&
+        face->shadow[0] && face->format[0] == GL_RGBA && face->type[0] == GL_UNSIGNED_BYTE &&
+        (format == GL_RGBA8 || format == GL_RGBA);
+}
+
+static struct OGLES3RTGImage *findRTGImage(struct OGLES3Texture *texture, struct OGLES3RTGDraw *owner)
+{
+    struct OGLES3RTGImage *image = texture->rtgImages;
+    while (image && image->owner != owner)
+        image = image->nextTexture;
+    return image;
+}
+
+LONG ogles2_rtg_color_image(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture, RTG3DHandle *handle)
+{
+    struct OGLES3RTGImage *image = findRTGImage(texture, owner);
+    if (image && (image->first != 0 || image->last != 0)) {
+        if (!syncRTGImage(image))
+            return RTG3D_DEVICE_LOST;
+        releaseRTGImage(image);
+        image = NULL;
+    }
+    if (!image) {
+        LONG status = createRTGImage(owner, texture, 0, 0, &image);
+        if (status != RTG3D_OK)
+            return status;
+    }
+    *handle = image->handle;
+    return RTG3D_OK;
+}
+
+void ogles2_rtg_color_written(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture)
+{
+    struct OGLES3RTGImage *image = findRTGImage(texture, owner);
+    image->gpuModified = TRUE;
+    texture->f[0].blank &= ~1UL;
+}
+
+LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, struct RTG3DTextureBinding *sampler)
+{
+    struct OGLES3TexState *ts = ts_get(ctx);
+    if (!ts)
+        return RTG3D_NO_MEMORY;
+    if (unit >= OGLES3_MAX_TEXTURE_UNITS)
+        return RTG3D_INVALID;
+
+    struct OGLES3Texture *t = ts->unit2d[unit];
+    const struct OGLES3SamplerParams *sp = ts->unitsmp[unit] ? &ts->unitsmp[unit]->s : &t->s;
+    GLenum min = sp->min_filter, mag = sp->mag_filter;
+    GLenum wrap_s = sp->wrap_s, wrap_t = sp->wrap_t;
+    struct OGLES3Face *f = &t->f[0];
+    int b = t->base_level;
+    if (t->immutable_levels && b >= t->immutable_levels)
+        b = t->immutable_levels - 1;
+    BOOL valid = b >= 0 && b < MAX_LEVELS && (f->defined & (1UL << b)) && f->w[b] && f->h[b];
+    int e = b;
+    if (valid && mipmapped(min)) {
+        e = b + level_count(f->w[b], f->h[b]) - 1;
+        if (e > t->max_level)
+            e = t->max_level;
+        if (t->immutable_levels && e >= t->immutable_levels)
+            e = t->immutable_levels - 1;
+        if (t->immutable_levels && e < b)
+            e = b;
+        valid = e >= b;
+        unsigned w = f->w[b], h = f->h[b];
+        for (int l = b + 1; valid && l <= e; ++l) {
+            w = w > 1 ? w / 2 : 1;
+            h = h > 1 ? h / 2 : 1;
+            valid = l < MAX_LEVELS && (f->defined & (1UL << l)) && f->w[l] == w && f->h[l] == h &&
+                f->format[l] == f->format[b] && level_class(f, l) == level_class(f, b) && f->sized[l] == f->sized[b];
+        }
+    }
+
+    if (!valid) {
+        t = &ts->fallback;
+        b = e = -1;
+        min = mag = GL_NEAREST;
+        wrap_s = wrap_t = GL_CLAMP_TO_EDGE;
+    } else {
+        if (level_class(f, b) != CLASS_RGBA8 || !f->shadow[b] ||
+            (wrap_s != GL_REPEAT && wrap_s != GL_MIRRORED_REPEAT && wrap_s != GL_CLAMP_TO_EDGE) ||
+            (wrap_t != GL_REPEAT && wrap_t != GL_MIRRORED_REPEAT && wrap_t != GL_CLAMP_TO_EDGE) ||
+            sp->max_aniso > 1.0f || t->lod_bias != 0.0f || sp->compare_mode != GL_NONE ||
+            sp->min_lod != -1000.0f || sp->max_lod != 1000.0f ||
+            t->gl_swizzle[0] != GL_RED || t->gl_swizzle[1] != GL_GREEN ||
+            t->gl_swizzle[2] != GL_BLUE || t->gl_swizzle[3] != GL_ALPHA ||
+            f->sized[b] == GL_SRGB8 || f->sized[b] == GL_SRGB8_ALPHA8 || int_components(f->format[b]))
+            return RTG3D_UNSUPPORTED;
+        for (int level = b; level <= e; ++level) {
+            if (!f->shadow[level] || (f->rendered & (1UL << level))) {
+                return RTG3D_UNSUPPORTED;
+            }
+        }
+        if (b == e && mipmapped(min)) {
+            min = min == GL_NEAREST_MIPMAP_NEAREST || min == GL_NEAREST_MIPMAP_LINEAR ? GL_NEAREST : GL_LINEAR;
+        }
+    }
+
+    struct OGLES3RTGDraw *owner = ctx->rtg_draw;
+    struct OGLES3RTGImage *image = findRTGImage(t, owner);
+    if (image && (image->first != b || image->last != e)) {
+        if (!syncRTGImage(image))
+            return RTG3D_DEVICE_LOST;
+        releaseRTGImage(image);
+        image = NULL;
+    }
+    if (!image) {
+        LONG rc = createRTGImage(owner, t, b, e, &image);
+        if (rc != RTG3D_OK) {
+            return rc;
+        }
+    }
+
+    *sampler = (struct RTG3DTextureBinding){image->handle, unit, min, mag, wrap_s, wrap_t};
+    return RTG3D_OK;
+}
+
 /* A pitch-linear RGBA8 sampler in board memory. Ordinary texture images
  * remain there until redefinition. A rendered attachment refreshes the
  * snapshot only after its color changes. */
@@ -3819,6 +4056,12 @@ BOOL ogles2_texture_read(struct OGLES3Texture *t, int k, int l, int x, int y, in
         return FALSE;
     if (load_box(t, k, l, x, y, w, h, rgba, stride))
         return TRUE;
+    if (!k && !l) {
+        for (struct OGLES3RTGImage *image = t->rtgImages; image; image = image->nextTexture) {
+            if (!syncRTGImage(image))
+                return FALSE;
+        }
+    }
     if (!f->shadow[l]) /* no GPU copy (a state-only context): the RAM copy */
         return FALSE;
     for (j = 0; j < h; j++)

@@ -32,6 +32,7 @@
 #include <proto/exec.h>
 #include <string.h>
 #include "ogles3_internal.h"
+#include "rtg_draw.h"
 #include "v3d_context.h"
 #include "v3d_frame.h"
 #include "v3d_hw.h"
@@ -763,6 +764,9 @@ static void rb_storage(struct OGLES3Context *ctx, GLenum target, GLenum internal
                                      internalformat == GL_DEPTH_COMPONENT16 ? 2 : 4,
                                      &rb->nvidia_depth_raw, &rb->nvidia_depth);
         }
+    } else if (width && height && ctx->rtg_draw && internalformat == GL_RGBA8_OES) {
+        rb->color = ogles2_texture_hidden(ctx, width, height, GL_RGBA, GL_UNSIGNED_BYTE);
+        ok = rb->color != NULL;
     } else if (width && height && ctx->v3d) {
         if ((ogles2_es3(ctx) || internalformat == GL_R8 || internalformat == GL_RG8) && es3_color(internalformat)) {
             ok = (rb->color = ogles2_texture_hidden_sized(ctx, RB_SW(rb), RB_SH(rb), internalformat)) != 0;
@@ -1345,11 +1349,23 @@ static GLenum status_of(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb)
     if (!n)
         return !ogles2_es31(ctx) || !fb->default_w || !fb->default_h
             ? GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT
-            : ctx->nvidia.board ? GL_FRAMEBUFFER_UNSUPPORTED : GL_FRAMEBUFFER_COMPLETE;
+            : (ctx->nvidia.board || ctx->rtg_draw) ? GL_FRAMEBUFFER_UNSUPPORTED : GL_FRAMEBUFFER_COMPLETE;
     /* Depth and stencil: one packed image for both, or apart without a
      * packed one (D16 or a depth texture, and S8); ES 3.0: one image. */
     if (d->type != GL_NONE && s->type != GL_NONE && (es3 || packed(d) || packed(s)) && !same_image(d, s))
         return GL_FRAMEBUFFER_UNSUPPORTED;
+    if (ctx->rtg_draw) {
+        const struct OGLES3Attachment *color = &fb->att[ATT_COLOR];
+        const struct RTG3DCaps *caps = &ctx->rtg_draw->caps;
+        const struct OGLES3Texture *texture = color->type == GL_RENDERBUFFER ? color->rb->color : color->tex;
+        if (!(caps->features & RTG3D_CAP_IMAGE_TARGET) || ctx->share_lock ||
+            n != 1 || samples || w0 > caps->maxImageWidth || h0 > caps->maxImageHeight ||
+            (color->type == GL_TEXTURE && (color->face || color->level)) ||
+            (color->type == GL_RENDERBUFFER && color->rb->format != GL_RGBA8_OES) ||
+            !texture || !ogles2_rtg_renderable_texture(texture))
+            return GL_FRAMEBUFFER_UNSUPPORTED;
+    }
+
     if (ctx->nvidia.board) {
         const struct OGLES3Attachment *color = &fb->att[ATT_COLOR];
         struct OGLES3Texture *texture = color->type == GL_RENDERBUFFER ? color->rb->color : color->tex;
@@ -1394,6 +1410,20 @@ static BOOL no_attachments(const struct OGLES3Framebuffer *fb)
         if (fb->att[a].type != GL_NONE)
             return FALSE;
     return TRUE;
+}
+
+LONG ogles2_rtg_fbo_color(struct OGLES3Context *ctx, BOOL reading, struct OGLES3Texture **texture, RTG3DHandle *handle)
+{
+    struct OGLES3Framebuffer *framebuffer = ctx->draw_fb;
+    if (!framebuffer || status_of(ctx, framebuffer) != GL_FRAMEBUFFER_COMPLETE)
+        return RTG3D_UNSUPPORTED;
+
+    if (reading && ogles2_es3(ctx) && framebuffer->read_buf != GL_COLOR_ATTACHMENT0)
+        return RTG3D_INVALID;
+
+    const struct OGLES3Attachment *color = &framebuffer->att[ATT_COLOR];
+    *texture = color->type == GL_RENDERBUFFER ? color->rb->color : color->tex;
+    return ogles2_rtg_color_image(ctx->rtg_draw, *texture, handle);
 }
 
 struct NvidiaTarget *ogles2_nvidia_draw_target(struct OGLES3Context *ctx)

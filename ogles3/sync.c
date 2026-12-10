@@ -13,6 +13,7 @@
 #include "ogles3_internal.h"
 #include "v3d_context.h"
 #include "nvidia_batch.h"
+#include "rtg_draw.h"
 #include <devices/timer.h>
 #include <proto/timer.h>
 
@@ -21,6 +22,9 @@ struct OGLES3Sync
     struct OGLES3Sync *next;
     struct Library *card;
     struct NvidiaBatchFence fence;
+    struct OGLES3RTGDraw *owner;
+    RTG3DFence rtgFence;
+    BOOL failed;
     ULONG serial;   /* the job it waits for; 0: signalled */
 };
 
@@ -34,10 +38,33 @@ static struct OGLES3Sync *find(struct OGLES3Context *ctx, GLsync sync)
     return 0;
 }
 
+/* Both backends submit a marker for all preceding draws on this context. */
+static LONG gpuFenceStatus(struct OGLES3Sync *s, BOOL wait)
+{
+    if (s->owner) {
+        const struct RTG3DBinding *b = &s->owner->binding;
+        LONG status = wait ? b->operations->wait(b->context, s->rtgFence)
+                           : b->operations->poll(b->context, s->rtgFence);
+        if (status != RTG3D_BUSY) {
+            s->owner = NULL;
+            s->failed = status != RTG3D_OK;
+        }
+        return status;
+    }
+
+    LONG status = wait ? nvidiaWaitBatchFence(s->card, &s->fence)
+                       : nvidiaPollBatchFence(s->card, &s->fence);
+    if (status == NVIDIA_FENCE_COMPLETE)
+        return RTG3D_OK;
+    return status == NVIDIA_FENCE_PENDING ? RTG3D_BUSY : RTG3D_DEVICE_LOST;
+}
+
 static BOOL signalled(struct OGLES3Context *ctx, struct OGLES3Sync *s)
 {
-    if (s->card)
-        return nvidiaPollBatchFence(s->card, &s->fence) == NVIDIA_FENCE_COMPLETE;
+    if (s->failed)
+        return FALSE;
+    if (s->owner || s->card)
+        return gpuFenceStatus(s, FALSE) == RTG3D_OK;
 
     if (s->serial && !ogles2_job_uses(ctx, s->serial))
         s->serial = 0;
@@ -57,13 +84,22 @@ GLsync ogles2_glFenceSync(struct OGLES3Context *ctx, GLenum condition, GLbitfiel
         ogles2_error(ctx, GL_INVALID_VALUE);
         return 0;
     }
-    if (!ogles2_nvidia_enqueue(ctx))
-        return 0;
+    if (ctx->rtg_draw) {
+        if (ogles2_rtg_enqueue(ctx->rtg_draw) != RTG3D_OK) {
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return NULL;
+        }
+    } else if (!ogles2_nvidia_enqueue(ctx)) {
+        return NULL;
+    }
     if (!(s = AllocVec(sizeof(*s), MEMF_ANY | MEMF_CLEAR))) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return 0;
     }
-    if (getNvidiaDrawFence(ctx->nvidia_batch, &s->fence)) {
+    if (ctx->rtg_draw && ctx->rtg_draw->lastFence) {
+        s->owner = ctx->rtg_draw;
+        s->rtgFence = s->owner->lastFence;
+    } else if (getNvidiaDrawFence(ctx->nvidia_batch, &s->fence)) {
         s->card = OpenLibrary("nvidia.card", 1);
         if (s->card != ctx->nvidia.card || !s->card) {
             if (s->card)
@@ -126,15 +162,15 @@ static BOOL wait_for(struct OGLES3Context *ctx, struct OGLES3Sync *s)
 
 /* A finite wait uses the public monotonic E-clock. Polling with timeout zero
  * neither opens the timer nor waits for a submission to retire. */
-static GLenum clientWaitNvidia(struct OGLES3Sync *s, GLuint64 timeout)
+static GLenum clientWaitGPU(struct OGLES3Sync *s, GLuint64 timeout)
 {
-    LONG result = nvidiaPollBatchFence(s->card, &s->fence);
-    if (result != NVIDIA_FENCE_PENDING)
-        return result == NVIDIA_FENCE_COMPLETE ? GL_ALREADY_SIGNALED : GL_WAIT_FAILED;
+    LONG result = gpuFenceStatus(s, FALSE);
+    if (result != RTG3D_BUSY)
+        return result == RTG3D_OK ? GL_ALREADY_SIGNALED : GL_WAIT_FAILED;
     if (!timeout)
         return GL_TIMEOUT_EXPIRED;
     if (timeout == GL_TIMEOUT_IGNORED)
-        return nvidiaWaitBatchFence(s->card, &s->fence) == NVIDIA_FENCE_COMPLETE ?
+        return gpuFenceStatus(s, TRUE) == RTG3D_OK ?
             GL_CONDITION_SATISFIED : GL_WAIT_FAILED;
 
     struct timerequest timer = {0};
@@ -152,16 +188,16 @@ static GLenum clientWaitNvidia(struct OGLES3Sync *s, GLuint64 timeout)
         limit = seconds * hz + fraction;
 
     GLuint64 begin = ((GLuint64)start.ev_hi << 32) | start.ev_lo;
-    while (hz && (result = nvidiaPollBatchFence(s->card, &s->fence)) == NVIDIA_FENCE_PENDING) {
+    while (hz && (result = gpuFenceStatus(s, FALSE)) == RTG3D_BUSY) {
         ReadEClock(&now);
         GLuint64 ticks = ((GLuint64)now.ev_hi << 32) | now.ev_lo;
         if (ticks - begin >= limit)
             break;
     }
     CloseDevice(&timer.tr_node);
-    if (!hz || result == NVIDIA_FENCE_FAILED)
+    if (!hz || (result != RTG3D_OK && result != RTG3D_BUSY))
         return GL_WAIT_FAILED;
-    return result == NVIDIA_FENCE_COMPLETE ? GL_CONDITION_SATISFIED : GL_TIMEOUT_EXPIRED;
+    return result == RTG3D_OK ? GL_CONDITION_SATISFIED : GL_TIMEOUT_EXPIRED;
 }
 
 GLenum ogles2_glClientWaitSync(struct OGLES3Context *ctx, GLsync sync, GLbitfield flags, GLuint64 timeout)
@@ -177,8 +213,10 @@ GLenum ogles2_glClientWaitSync(struct OGLES3Context *ctx, GLsync sync, GLbitfiel
         ogles2_error(ctx, GL_INVALID_VALUE);
         return GL_WAIT_FAILED;
     }
-    if (s->card)
-        return clientWaitNvidia(s, timeout);
+    if (s->failed)
+        return GL_WAIT_FAILED;
+    if (s->owner || s->card)
+        return clientWaitGPU(s, timeout);
     if (signalled(ctx, s))
         return GL_ALREADY_SIGNALED;
     if (!timeout) {
@@ -202,8 +240,9 @@ void ogles2_glWaitSync(struct OGLES3Context *ctx, GLsync sync, GLbitfield flags,
         ogles2_error(ctx, GL_INVALID_VALUE);
         return;
     }
-    if (s->card && s->fence.board != ctx->nvidia.board &&
-        nvidiaWaitBatchFence(s->card, &s->fence) != NVIDIA_FENCE_COMPLETE)
+    if (s->failed || ((s->owner && s->owner != ctx->rtg_draw) ||
+        (s->card && s->fence.board != ctx->nvidia.board)) &&
+        gpuFenceStatus(s, TRUE) != RTG3D_OK)
         ogles2_error(ctx, GL_INVALID_OPERATION);
 }
 
@@ -242,7 +281,18 @@ void ogles2_syncs_free(struct OGLES3Context *ctx)
 {
     struct OGLES3Share *sh = ctx->share;
     struct OGLES3Sync *s;
-    if (!sh || sh->members != 1)
+    if (!sh)
+        return;
+    if (ctx->rtg_draw) {
+        /* A shared GLsync can outlive the context whose provider owns its fence. */
+        for (s = sh->syncs; s; s = s->next) {
+            if (s->owner == ctx->rtg_draw) {
+                s->failed = gpuFenceStatus(s, TRUE) != RTG3D_OK;
+                s->owner = NULL;
+            }
+        }
+    }
+    if (sh->members != 1)
         return;
     while ((s = sh->syncs)) {
         sh->syncs = s->next;

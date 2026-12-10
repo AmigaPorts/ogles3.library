@@ -14,6 +14,7 @@
 #include <libraries/ogles3.h>
 #include "ogles3_internal.h"
 #include "nvidia_batch.h"
+#include "rtg_draw.h"
 
 void ogles2_error(struct OGLES3Context *ctx, GLenum error)
 {
@@ -187,12 +188,22 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
         /* Choose the renderer by the owner of the actual display. Window
          * drawables must also keep their offscreen bitmap on that board. */
         struct BitMap *front = ctx->display.screen ? ctx->display.screen->RastPort.BitMap : ctx->display.bitmap;
-        enum NvidiaOwner owner = acquireNvidiaTarget(SysBase, front, &ctx->nvidia);
+        LONG rtg = ogles2_open_rtg(ctx);
+        if (rtg != RTG3D_OK && rtg != RTG3D_NO_PROVIDER) {
+            why = rtg == RTG3D_NO_MEMORY ? OGLES3_CCE_NOMEM : OGLES3_CCE_UNSUPPORTED;
+            goto fail_ctx;
+        }
+        enum NvidiaOwner owner = ctx->rtg_draw ? NVIDIA_FOREIGN : acquireNvidiaTarget(SysBase, front, &ctx->nvidia);
         if (owner == NVIDIA_UNSUPPORTED) {
             why = OGLES3_CCE_UNSUPPORTED;
             goto fail_ctx;
         }
-        if (owner == NVIDIA_PROGRAMMABLE) {
+        if (ctx->rtg_draw) {
+            if (ctx->msaa || ((depth || stencil) && !(ctx->rtg_draw->caps.features & RTG3D_CAP_DEPTH_STENCIL))) {
+                why = OGLES3_CCE_UNSUPPORTED;
+                goto fail_ctx;
+            }
+        } else if (owner == NVIDIA_PROGRAMMABLE) {
             if (ctx->msaa || (stencil && !nvidiaHasStencilInterface(ctx->nvidia.card))) {
                 why = OGLES3_CCE_UNSUPPORTED;
                 goto fail_ctx;
@@ -206,6 +217,10 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
                 goto fail_ctx;
             }
         } else {
+            if (ctx->display.rgb565) {
+                why = OGLES3_CCE_UNSUPPORTED;
+                goto fail_ctx;
+            }
             if (!ogles2_device_open()) {
                 why = OGLES3_CCE_NO_GPU;
                 goto fail_ctx;
@@ -217,7 +232,7 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
             }
         }
     }
-    if (with && with->nvidia.board != ctx->nvidia.board) {
+    if (with && (with->nvidia.board != ctx->nvidia.board || with->rtg_draw || ctx->rtg_draw)) {
         why = OGLES3_CCE_BAD_TAGS;
         goto fail_ctx;
     }
@@ -254,6 +269,7 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
     return ctx;
 
 fail_ctx:
+    ogles2_close_rtg(ctx);
     releaseNvidiaTarget(SysBase, &ctx->nvidia);
     ogles2_device_context_free(ctx->v3d);
     ogles2_display_close(&ctx->display);
@@ -277,7 +293,11 @@ static void unbindNvidia(struct OGLES3Context *ctx)
         *link = ctx->nvidia_next;
         ctx->nvidia_next = NULL;
         ctx->nvidia_task = NULL;
-        ogles2_job_flush(ctx, FALSE);
+        if (ctx->rtg_draw) {
+            ogles2_rtg_enqueue(ctx->rtg_draw);
+        } else {
+            ogles2_job_flush(ctx, FALSE);
+        }
     }
 }
 
@@ -295,6 +315,9 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
         ObtainSemaphore(&OGLES3LibBase->lock);
         unbindNvidia(ctx);
         ReleaseSemaphore(&OGLES3LibBase->lock);
+    }
+    if (ctx->rtg_draw) {
+        ogles2_rtg_finish(ctx);
     }
     ogles2_nvidia_flush_draws(ctx);
     freeNvidiaDrawBatch(ctx->nvidia_batch);
@@ -323,13 +346,14 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
     ogles2_share_leave(ctx);
     if (group)
         ReleaseSemaphore(group);
-    if (ctx->v3d || ctx->nvidia.board) {
+    if (ctx->v3d || ctx->nvidia.board || ctx->rtg_draw) {
         ObtainSemaphore(&OGLES3LibBase->lock);
         OGLES3LibBase->contexts--;
         if (OGLES3LibBase->pend_ctx == ctx) /* ogles2_job_discard waited for it */
             OGLES3LibBase->pend_ctx = 0;
         ReleaseSemaphore(&OGLES3LibBase->lock);
     }
+    ogles2_close_rtg(ctx);
     if (ctx->nvidia.board) {
         if (!storeNvidiaTarget(&ctx->nvidia))
             ogles2_log("aglDestroyContext: could not resolve the NVIDIA drawable");
@@ -387,7 +411,7 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
 
 void ogles2_aglMakeCurrent(struct OGLES3Context *ctx)
 {
-    BOOL track = ogles2_context_valid(ctx) && nvidiaHasBatchInterface(ctx->nvidia.card);
+    BOOL track = ogles2_context_valid(ctx) && (ctx->rtg_draw || nvidiaHasBatchInterface(ctx->nvidia.card));
     if (!track && !OGLES3LibBase->nvidia_current)
         return;
 
@@ -415,7 +439,11 @@ GLenum ogles2_glGetError(struct OGLES3Context *ctx)
     GLenum e;
     if (!ogles2_context_valid(ctx))
         return GL_NO_ERROR;
-    ogles2_nvidia_enqueue(ctx);
+    if (ctx->rtg_draw) {
+        ogles2_rtg_enqueue(ctx->rtg_draw);
+    } else {
+        ogles2_nvidia_enqueue(ctx);
+    }
     e = ctx->error;
     ctx->error = GL_NO_ERROR;
     return e;
@@ -530,6 +558,9 @@ const GLubyte *ogles2_glGetString(struct OGLES3Context *ctx, GLenum name)
     case GL_VENDOR:
         return (const GLubyte *)"ogles3.library";
     case GL_RENDERER:
+        if (ctx->rtg_draw) {
+            return (const GLubyte *)"Picasso96 RTG3D";
+        }
         return (const GLubyte *)(ctx->nvidia.board ? "NVIDIA GM206" : ogles2_device_renderer());
     case GL_VERSION: /* must begin "OpenGL ES 2.0", "3.0" or "3.1" (plan section 7.10) */
         return (const GLubyte *)(ogles2_es31(ctx) ? "OpenGL ES 3.1 " LIB_VERSION_TEXT

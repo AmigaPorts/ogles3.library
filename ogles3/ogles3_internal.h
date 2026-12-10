@@ -4,6 +4,7 @@
  * ogles3.library internals shared by the library's own files.
  */
 #include <exec/types.h>
+#include "nvidia_cache.h"
 #include "nvidia_target.h"
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
@@ -93,6 +94,8 @@ struct OGLES3Share
     void **objects;                   /* program.c: shaders and programs, by name (0 never used) */
     GLuint nobjects;
     struct OGLES3Image *images;       /* program.c: the program cache, by hash (plan 7.8) */
+    struct NvidiaCompilerWorker *nvidia_worker;
+    struct NvidiaCompileCache nvidia_cache;
     struct OGLES3Renderbuffer **rbs;  /* fbo.c */
     GLuint nrbs;
     struct OGLES3FarName *far_tex, *far_buf, *far_rb; /* their tables' names past OGLES3_NEAR_NAMES */
@@ -399,6 +402,7 @@ struct OGLES3ImageUniform
     WORD block;
     UBYTE row_major;
     LONG offset, array_stride, matrix_stride;
+    ULONG provider_location;
 };
 
 /* A state variable (STAGE_PARAMS kind 2): four values the runtime computes. */
@@ -521,6 +525,7 @@ struct OGLES3Image
      * structure it is a member of (0 none; NULL: not in the file) */
     const ULONG *interface_types;
     struct NvidiaProgramHandle *nvidia_program;
+    BOOL rtg_program;
 };
 #define OGLES3_LOC_NONE     0xFFFF /* a location of no uniform (GL_INVALID_OPERATION) */
 #define OGLES3_LOC_INACTIVE 0xFFFE /* an inactive uniform's explicit location (ignored) */
@@ -683,6 +688,7 @@ struct OGLES3Display
     struct NvidiaTarget *private_target;
     BOOL direct;                    /* window mode, the window its private screen's whole size:
                                      * bitmap is the screen's, no copy (display.c) */
+    BOOL rgb565;                    /* hardware provider required for a 16-bit target */
     int rb_swap;                    /* 1: BGRA32 target, 0: RGBA32 */
     APTR lock;                      /* cybergraphics bitmap lock, one frame long */
     ULONG bprow, base;              /* valid while locked */
@@ -763,6 +769,7 @@ struct OGLES3Context
     ULONG width, height; /* default framebuffer size; 0 without a display */
     struct OGLES3State state;
     struct OGLES3Display display;   /* zeroed for a state-only (test) context */
+    struct OGLES3RTGDraw *rtg_draw;
     struct V3DContext *v3d;         /* Pi GPU pools and control lists */
     struct NvidiaDrawBatch *nvidia_batch;
     struct Task *nvidia_task;
@@ -1166,6 +1173,7 @@ BOOL ogles2_image_compile_variants(struct OGLES3Context *ctx, struct OGLES3Image
                                    ULONG keys_len);
 /* One shader through the front end: 1 compiled, 0 GLSL errors (in log),
  * -1 the compiler could not be run. */
+void ogles2_nvidia_compiler_stop(struct OGLES3Share *share);
 BOOL ogles2_nvidia_compile_shader(struct OGLES3Context *ctx, const struct OGLES3Shader *shader, char **info);
 BOOL ogles2_nvidia_compile_linked(struct OGLES3Context *ctx, struct OGLES3Program *program,
                                 void **bundle, ULONG *size, char **info);
