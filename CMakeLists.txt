@@ -27,6 +27,7 @@ set(frontend_sources
     ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c ogles3/debug.c
     ogles3/debug_khr.c ogles3/gles2_ext.c ogles3/variant_key.c ogles3/vao.c
     ogles3/sync.c ogles3/query.c ogles3/blit.c ogles3/xfb.c ogles3/compute.c
+    ogles3/rtg_owner.c ogles3/rtg_draw.c ogles3/rtg_program.c
 )
 set(gen "${CMAKE_CURRENT_BINARY_DIR}/gen")
 set(generated
@@ -143,3 +144,18 @@ install(DIRECTORY include/ "${gen}/include/" DESTINATION SDK/include)
 install(FILES release/ogles3.doc release/GettingStarted.txt DESTINATION SDK/doc)
 install(FILES LICENSE DESTINATION Developer/ogles3)
 install(DIRECTORY licences/ DESTINATION Developer/ogles3/licences)
+
+add_executable(RTGGLES3Check tests/rtg_owner.c)
+target_compile_options(RTGGLES3Check PRIVATE ${cpu})
+target_link_options(RTGGLES3Check PRIVATE ${cpu})
+target_link_libraries(RTGGLES3Check PRIVATE rtg3d ogles3_client)
+
+add_executable(RTGGLES3Pixels tests/rtg_pixels.c)
+target_compile_options(RTGGLES3Pixels PRIVATE ${cpu})
+target_link_options(RTGGLES3Pixels PRIVATE ${cpu})
+target_link_libraries(RTGGLES3Pixels PRIVATE ogles3_client)
+
+add_executable(RTGGLES3NamedPixels EXCLUDE_FROM_ALL tests/rtg_named_pixels.c)
+target_compile_options(RTGGLES3NamedPixels PRIVATE ${cpu})
+target_link_options(RTGGLES3NamedPixels PRIVATE ${cpu})
+target_link_libraries(RTGGLES3NamedPixels PRIVATE ogles3_client)

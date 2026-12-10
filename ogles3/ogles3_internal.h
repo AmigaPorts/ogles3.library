@@ -402,6 +402,7 @@ struct OGLES3ImageUniform
     WORD block;
     UBYTE row_major;
     LONG offset, array_stride, matrix_stride;
+    ULONG provider_location;
 };
 
 /* A state variable (STAGE_PARAMS kind 2): four values the runtime computes. */
@@ -524,6 +525,7 @@ struct OGLES3Image
      * structure it is a member of (0 none; NULL: not in the file) */
     const ULONG *interface_types;
     struct NvidiaProgramHandle *nvidia_program;
+    BOOL rtg_program;
 };
 #define OGLES3_LOC_NONE     0xFFFF /* a location of no uniform (GL_INVALID_OPERATION) */
 #define OGLES3_LOC_INACTIVE 0xFFFE /* an inactive uniform's explicit location (ignored) */
@@ -686,6 +688,7 @@ struct OGLES3Display
     struct NvidiaTarget *private_target;
     BOOL direct;                    /* window mode, the window its private screen's whole size:
                                      * bitmap is the screen's, no copy (display.c) */
+    BOOL rgb565;                    /* hardware provider required for a 16-bit target */
     int rb_swap;                    /* 1: BGRA32 target, 0: RGBA32 */
     APTR lock;                      /* cybergraphics bitmap lock, one frame long */
     ULONG bprow, base;              /* valid while locked */
@@ -766,6 +769,7 @@ struct OGLES3Context
     ULONG width, height; /* default framebuffer size; 0 without a display */
     struct OGLES3State state;
     struct OGLES3Display display;   /* zeroed for a state-only (test) context */
+    struct OGLES3RTGDraw *rtg_draw;
     struct V3DContext *v3d;         /* Pi GPU pools and control lists */
     struct NvidiaDrawBatch *nvidia_batch;
     struct Task *nvidia_task;

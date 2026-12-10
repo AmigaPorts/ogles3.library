@@ -32,6 +32,8 @@ struct OGLES3NativeReflection {
 struct OGLES3NativeImage {
     struct OGLES3Image image;
     struct Library *card;
+    struct OGLES3RTGDraw *rtg_owner;
+    ULONG rtg_handle;
 };
 
 struct OGLES3NativeImage *ogles3_reflect_native(const struct OGLES3NativeReflection *reflection);

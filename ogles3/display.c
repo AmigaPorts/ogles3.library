@@ -109,7 +109,7 @@ static BOOL programmable_bitmap(struct BitMap *bitmap)
 }
 
 /* Probe the render bitmap once. V3D stores 32-bit BGRA or RGBA; a
- * programmable NVIDIA board also supports its own RGB565PC bitmaps. */
+ * hardware provider can also support RGB565PC. */
 static BOOL probe_bitmap(struct OGLES3Display *d)
 {
     ULONG pixfmt = 0, bprow = 0, base = 0;
@@ -120,7 +120,8 @@ static BOOL probe_bitmap(struct OGLES3Display *d)
         return FALSE;
     }
     UnLockBitMap(lock);
-    if (pixfmt == PIXFMT_RGB16PC && bprow >= (ULONG)d->width * 2 && programmable_bitmap(d->bitmap)) {
+    d->rgb565 = pixfmt == PIXFMT_RGB16PC;
+    if (d->rgb565 && bprow >= (ULONG)d->width * 2) {
         d->rb_swap = 0;
         return TRUE;
     }

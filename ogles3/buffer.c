@@ -23,6 +23,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "ogles3_internal.h"
+#include "rtg_draw.h"
 #include "v3d_context.h"
 #include "v3d_frame.h"
 #include "v3d_hw.h"
@@ -206,6 +207,7 @@ static void drop_copies(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
 
 static void free_buffer(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
 {
+    ogles2_rtg_drop_buffer(ctx, b);
     drop_copies(ctx, b);
     if (b->data)
         FreeVec(b->data);
@@ -216,6 +218,7 @@ static void free_buffer(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
  * share group's last member. */
 void ogles2_buffers_free(struct OGLES3Context *ctx)
 {
+    ogles2_rtg_drop_buffers(ctx);
     struct OGLES3BufState *bs = ctx->buf;
     struct OGLES3Share *sh = ctx->share;
     GLuint i;

@@ -31,6 +31,7 @@
 #include <string.h>
 #include "ogles3_internal.h"
 #include "native_program.h"
+#include "rtg_draw.h"
 #include "builtin_shaders.h"
 #include <nvidia/program.h>
 #include "blake3.h"
@@ -238,7 +239,9 @@ static void unlink_program(struct OGLES3Context *ctx, struct OGLES3Program *p)
     p->rec_tmpl = 0;
     p->var_ok = FALSE;
     p->nsamplers = 0xff;
-    if (p->image && p->image->nvidia_program) {
+    if (p->image && p->image->rtg_program) {
+        ogles3_release_rtg_program((struct OGLES3NativeImage *)p->image);
+    } else if (p->image && p->image->nvidia_program) {
         ogles2_nvidia_flush_draws(ctx);
         struct OGLES3NativeImage *linked = (struct OGLES3NativeImage *)p->image;
         nvidiaDeleteProgram(linked->card, linked->image.nvidia_program);
@@ -479,6 +482,50 @@ static ULONG glsl_version(const char *p)
     return v;
 }
 
+static void compileRtgShader(struct OGLES3Context *ctx, struct OGLES3Shader *shader, ULONG version)
+{
+    struct OGLES3RTGDraw *owner = ctx->rtg_draw;
+    if (!(owner->caps.features & RTG3D_CAP_SHADER_VALIDATION)) {
+        /* Older providers compile and link the stages together. */
+        shader->compiled = GL_TRUE;
+        return;
+    }
+
+    const struct RTG3DOperations *base = owner->binding.operations;
+    const struct RTG3DShaderOperations *ops = (const struct RTG3DShaderOperations *)base;
+    if (base->size < sizeof(*ops) || !ops->validateShader) {
+        static const char message[] = "The RTG3D provider did not supply its shader validator.\n";
+        shader->info_log = dup_text(message, sizeof(message) - 1);
+        return;
+    }
+
+    enum { LOG_SIZE = 4096 };
+    char *log = AllocVec(LOG_SIZE, MEMF_ANY);
+    if (!log) {
+        ogles2_error(ctx, GL_OUT_OF_MEMORY);
+        return;
+    }
+
+    ULONG stage = shader->type == GL_VERTEX_SHADER ? RTG3D_VERTEX_SHADER
+        : shader->type == GL_FRAGMENT_SHADER ? RTG3D_FRAGMENT_SHADER : RTG3D_COMPUTE_SHADER;
+    struct RTG3DShaderSource source = {stage, str_len(shader->source), shader->source};
+    log[0] = 0;
+    LONG rc = ops->validateShader(owner->binding.context, &source, version, log, LOG_SIZE);
+    log[LOG_SIZE - 1] = 0;
+
+    if (*log) {
+        shader->info_log = dup_text(log, str_len(log));
+    }
+    FreeVec(log);
+    shader->compiled = rc == RTG3D_OK;
+
+    if (rc == RTG3D_NO_MEMORY) {
+        ogles2_error(ctx, GL_OUT_OF_MEMORY);
+    } else if (rc == RTG3D_DEVICE_LOST) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+    }
+}
+
 /* With the on-target compiler (plan 8.4) a shader is compiled here, for
  * its GL_COMPILE_STATUS and info log; its record in the disk cache
  * (shader_record) answers for it next time without the compiler. Without
@@ -515,6 +562,10 @@ void ogles2_glCompileShader(struct OGLES3Context *ctx, GLuint shader)
     }
     if (ctx->nvidia.board) {
         s->compiled = ogles2_nvidia_compile_shader(ctx, s, &s->info_log) ? GL_TRUE : GL_FALSE;
+        return;
+    }
+    if (ctx->rtg_draw) {
+        compileRtgShader(ctx, s, version);
         return;
     }
     if (!(compiler = ogles2_compiler_id())) {
@@ -1687,6 +1738,7 @@ struct OGLES3NativeImage *ogles3_reflect_native(const struct OGLES3NativeReflect
             u->places = places;
             u->block = -1;
             u->offset = u->array_stride = u->matrix_stride = -1;
+            u->provider_location = symbol.location;
             for (ULONG e = 0; e < symbol.array_size; ++e) {
                 ULONG loc = symbol.location + e;
                 if (remap[loc] != OGLES3_LOC_NONE)
@@ -1865,6 +1917,26 @@ static void link_program(struct OGLES3Context *ctx, struct OGLES3Program *p, con
             set_log(p, "the fragment shader did not compile:\n", p->fs->info_log);
         else
             set_log(p, "a compiled vertex shader and fragment shader must be attached", 0);
+        return;
+    }
+    if (ctx->rtg_draw) {
+        if (p->cs || p->separable || p->nxfb || state) {
+            set_log(p, "The RTG3D path requires paired vertex and fragment shaders", 0);
+            return;
+        }
+
+        ULONG version = glsl_version(p->vs->source);
+        if (version != glsl_version(p->fs->source)) {
+            set_log(p, "Shader language versions do not match", 0);
+            return;
+        }
+
+        if (!ogles3_link_rtg_program(ctx, p, version)) {
+            unlink_program(ctx, p);
+            set_log(p, "The selected RTG3D provider could not link the program", 0);
+        } else {
+            set_log(p, "", 0);
+        }
         return;
     }
     if (ctx->nvidia.board) {
@@ -4738,4 +4810,72 @@ void ogles2_glProgramUniformMatrix4x3fv(struct OGLES3Context *ctx, GLuint progra
         return;
     ogles2_glUniformMatrix4x3fv(ctx, location, count, transpose, value);
     uniform_target_end(ctx, saved);
+}
+
+/* The card's reflection locations identify the values in the command. The GL
+ * name space can assign different locations to the application's setters. */
+LONG ogles2_rtg_uniforms(struct OGLES3RTGDraw *owner, const struct OGLES3Program *p, struct RTG3DBindings *bind)
+{
+    const struct OGLES3Image *image = p->image;
+    ULONG words = 0, visible = 0;
+    for (unsigned i = 0; i < image->nuniforms; ++i) {
+        const struct OGLES3ImageUniform *u = &image->uniforms[i];
+        if (p->uniform_loc[i] == 0xffff)
+            continue;
+        int kind, components, columns;
+        if (!type_shape(u->type, &kind, &components, &columns) || (kind != K_SAMPLER && !u->nplaces))
+            return RTG3D_UNSUPPORTED;
+        words += (ULONG)components * columns * (u->array ? u->array : 1);
+        ++visible;
+    }
+    if (!visible)
+        return RTG3D_OK;
+    ULONG bytes = visible * sizeof(struct RTG3DUniform) + 4 * words;
+    if (bytes > owner->uniformCapacity) {
+        void *storage = AllocVec(bytes, MEMF_ANY);
+        if (!storage)
+            return RTG3D_NO_MEMORY;
+        if (owner->uniformStorage)
+            FreeVec(owner->uniformStorage);
+        owner->uniformStorage = storage;
+        owner->uniformCapacity = bytes;
+    }
+    struct RTG3DUniform *out = owner->uniformStorage;
+    ULONG *packed = (void *)(out + visible);
+    bind->uniforms = out;
+    for (unsigned i = 0; i < image->nuniforms; ++i) {
+        const struct OGLES3ImageUniform *u = &image->uniforms[i];
+        if (p->uniform_loc[i] == 0xffff)
+            continue;
+        int kind, components, columns;
+        type_shape(u->type, &kind, &components, &columns);
+        unsigned n = u->array ? u->array : 1;
+        if (kind == K_SAMPLER) {
+            out[bind->uniformCount++] = (struct RTG3DUniform){u->provider_location, n, 4UL * n, packed};
+            for (unsigned e = 0; e < n; ++e)
+                *packed++ = p->sampler_unit[p->uniform_loc[i] + e];
+            continue;
+        }
+        const struct OGLES3Place *place = &u->places[0];
+        out[bind->uniformCount++] = (struct RTG3DUniform){u->provider_location, n,
+            4UL * components * columns * n, packed};
+        for (unsigned e = 0; e < n; ++e) {
+            for (int c = 0; c < columns; ++c) {
+                ULONG at = place->offset + (ULONG)e * place->elem_stride + (ULONG)c * place->vec_stride;
+                if (at + components > image->cbuf_words[place->stage])
+                    return RTG3D_INVALID;
+                for (int j = 0; j < components; ++j) {
+                    ULONG w = p->cbuf[place->stage][at + j];
+                    if (kind == K_BOOL) {
+                        w = w != 0;
+                    } else if (place->int_as_float && kind == K_INT) {
+                        union { ULONG u; FLOAT f; } cv = {.u = w};
+                        w = (ULONG)(LONG)cv.f;
+                    }
+                    *packed++ = w;
+                }
+            }
+        }
+    }
+    return RTG3D_OK;
 }
