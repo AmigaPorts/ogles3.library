@@ -135,6 +135,47 @@ static int pixel_is(int x, int y, int r, int g, int b, int a, int tol)
     return 1;
 }
 
+/* Two disjoint triangle strips. Joining them would paint the guard pixel between them. */
+static void test_restart_widths(GLuint program, GLuint colour)
+{
+    static const GLfloat positions[] = {
+        -.9f, -.5f, -.3f, -.5f, -.9f, .5f,
+         .3f, -.5f,  .9f, -.5f,  .3f, .5f
+    };
+    static const GLubyte bytes[] = {255, 0,1,2, 255,255, 3,4,5, 255};
+    static const GLushort words[] = {65535, 0,1,2, 65535,65535, 3,4,5, 65535};
+    static const GLuint longs[] = {~0U, 0,1,2, ~0U,~0U, 3,4,5, ~0U};
+    static const GLenum types[] = {GL_UNSIGNED_BYTE, GL_UNSIGNED_SHORT, GL_UNSIGNED_INT};
+    const void *indices[] = {bytes, words, longs};
+    GLuint position = (GLuint)glGetAttribLocation(program, "pos"), buffer;
+    GLfloat previous[4];
+    unsigned i;
+
+    glGetVertexAttribfv(colour, GL_CURRENT_VERTEX_ATTRIB, previous);
+    glVertexAttrib4f(colour, 1, 1, 1, 1);
+    glGenBuffers(1, &buffer);
+    glBindBuffer(GL_ARRAY_BUFFER, buffer);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(positions), positions, GL_STATIC_DRAW);
+    glVertexAttribPointer(position, 2, GL_FLOAT, GL_FALSE, 0, 0);
+    glEnableVertexAttribArray(position);
+    glEnable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+
+    for (i = 0; i < 3; ++i) {
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDrawElements(GL_TRIANGLE_STRIP, sizeof(bytes), types[i], indices[i]);
+        check(pixel_is(8, 20, 255, 255, 255, 255, 0) && pixel_is(45, 20, 255, 255, 255, 255, 0) &&
+              pixel_is(32, 20, 0, 0, 0, 0, 0) && glGetError() == GL_NO_ERROR,
+              i == 0 ? "restart strips: byte indices" : i == 1 ? "restart strips: word indices" :
+              "restart strips: long indices");
+    }
+
+    glDisable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+    glDisableVertexAttribArray(position);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glDeleteBuffers(1, &buffer);
+    glVertexAttrib4fv(colour, previous);
+}
+
 static void test_flat(void)
 {
     static const GLfloat col[12] = { 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1 }; /* red, green, blue */
@@ -165,6 +206,7 @@ static void test_flat(void)
     glClearColor(0, 0, 0, 0);
     check(pixel_is(32, 32, 0, 0, 255, 255, 0) && glGetError() == GL_NO_ERROR,
           "rasterizer discard: a clear and a draw leave the picture as it was");
+    test_restart_widths(p, (GLuint)c);
     glDeleteProgram(p);
 }
 

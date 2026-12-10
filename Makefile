@@ -51,7 +51,7 @@ V3D_OBJ   := $(V3D_SRC:%=$(B)/obj/v3dcore/%.o)
 V3D_HDR   := $(wildcard v3dcore/include/*.h v3dcore/hw/*.h)
 
 GEN_STAMP := $(B)/gen/.stamp
-LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/nvidia_target.c ogles3/nvidia_draw.c ogles3/nvidia_batch.c ogles3/nvidia_compiler.c ogles3/device.c ogles3/runtime.c \
+LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/nvidia_target.c ogles3/nvidia_draw.c ogles3/nvidia_batch.c ogles3/nvidia_compiler.c ogles3/nvidia_cache.c ogles3/device.c ogles3/runtime.c \
              ogles3/state.c ogles3/display.c ogles3/job.c ogles3/frame.c ogles3/program.c \
              ogles3/draw.c ogles3/v3dp.c ogles3/blake3.c ogles3/texture.c \
              ogles3/buffer.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
@@ -76,7 +76,7 @@ all: $(B)/fpcheck.ok $(B)/libv3dcore.a $(B)/ogles3.library $(B)/libogles3.a $(B)
 
 # ---- generated code (plan section 6.6). Re-run when the inputs or the set of
 # implemented ogles2_* functions change.
-$(GEN_STAMP): gen/gen_ogles2.py gen/api.txt gen/agl.txt gen/abi_order.txt gen/khronos/gl.xml $(LIB_SRC)
+$(GEN_STAMP): gen/gen_ogles2.py gen/api.txt gen/agl.txt gen/abi_order.txt gen/khronos/gl.xml $(LIB_SRC) ogles3/nvidia_cache.h
 	$(PYTHON) gen/gen_ogles2.py --out $(B)/gen --impl-dir ogles3
 	@touch $@
 $(GEN_LIB) $(GEN_CLIENT) $(B)/gen/tests/abi_layout.c: $(GEN_STAMP)
@@ -87,9 +87,10 @@ gen: $(GEN_STAMP)
 # multiply followed by a shift by a register count (Emu68 runs that pair
 # wrongly; tools/check_mulshift.py).
 $(B)/fpcheck.ok: $(LIB_SRC) $(V3D_SRC:%=v3dcore/hw/%.c) $(V3D_HDR) tools/check_fpconv.py tools/check_mulshift.py \
-                 $(GEN_STAMP) Makefile
+                 $(GEN_STAMP) ogles3/gm206_compiler_port.h Makefile
 	@mkdir -p $(B)/asm
-	@for f in $(LIB_SRC); do \
+	$(CC) $(CFLAGS) -ffreestanding -S ogles3/runtime.c -o $(B)/asm/runtime.s
+	@for f in $(filter-out ogles3/runtime.c,$(LIB_SRC)); do \
 	  $(CC) $(CFLAGS) $(INC) -Iv3dcore/include -Iv3dcore/hw -S $$f -o $(B)/asm/$$(basename $$f .c).s || exit 1; \
 	done
 	@for f in $(V3D_SRC); do \
@@ -117,6 +118,9 @@ $(V3D_USERS:%=$(B)/obj/ogles3/%.o): $(B)/obj/ogles3/%.o: ogles3/%.c ogles3/ogles
 $(B)/obj/ogles3/start.o: ogles3/start.s
 	@mkdir -p $(dir $@)
 	$(CC) $(CPU) -c $< -o $@
+# The implementations of libc functions must not be optimized into calls to themselves.
+$(B)/obj/ogles3/runtime.o: CFLAGS += -ffreestanding
+$(B)/obj/ogles3/nvidia_compiler.o: ogles3/gm206_compiler_port.h
 $(B)/obj/ogles3/%.o: ogles3/%.c ogles3/ogles3_internal.h $(GEN_STAMP) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -c $< -o $@

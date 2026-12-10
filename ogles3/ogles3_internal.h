@@ -4,6 +4,7 @@
  * ogles3.library internals shared by the library's own files.
  */
 #include <exec/types.h>
+#include "nvidia_cache.h"
 #include "nvidia_target.h"
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
@@ -93,6 +94,8 @@ struct OGLES3Share
     void **objects;                   /* program.c: shaders and programs, by name (0 never used) */
     GLuint nobjects;
     struct OGLES3Image *images;       /* program.c: the program cache, by hash (plan 7.8) */
+    struct NvidiaCompilerWorker *nvidia_worker;
+    struct NvidiaCompileCache nvidia_cache;
     struct OGLES3Renderbuffer **rbs;  /* fbo.c */
     GLuint nrbs;
     struct OGLES3FarName *far_tex, *far_buf, *far_rb; /* their tables' names past OGLES3_NEAR_NAMES */
@@ -1164,6 +1167,7 @@ BOOL ogles2_image_compile_variants(struct OGLES3Context *ctx, struct OGLES3Image
                                    ULONG keys_len);
 /* One shader through the front end: 1 compiled, 0 GLSL errors (in log),
  * -1 the compiler could not be run. */
+void ogles2_nvidia_compiler_stop(struct OGLES3Share *share);
 BOOL ogles2_nvidia_compile_shader(struct OGLES3Context *ctx, const struct OGLES3Shader *shader, char **info);
 BOOL ogles2_nvidia_compile_linked(struct OGLES3Context *ctx, struct OGLES3Program *program,
                                 void **bundle, ULONG *size, char **info);
