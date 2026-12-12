@@ -187,33 +187,14 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
             ctx->msaa = var[0] >= '2' && var[0] <= '9';
         /* Choose the renderer by the owner of the actual display. Window
          * drawables must also keep their offscreen bitmap on that board. */
-        struct BitMap *front = ctx->display.screen ? ctx->display.screen->RastPort.BitMap : ctx->display.bitmap;
         LONG rtg = ogles2_open_rtg(ctx);
         if (rtg != RTG3D_OK && rtg != RTG3D_NO_PROVIDER) {
             why = rtg == RTG3D_NO_MEMORY ? OGLES3_CCE_NOMEM : OGLES3_CCE_UNSUPPORTED;
             goto fail_ctx;
         }
-        enum NvidiaOwner owner = ctx->rtg_draw ? NVIDIA_FOREIGN : acquireNvidiaTarget(SysBase, front, &ctx->nvidia);
-        if (owner == NVIDIA_UNSUPPORTED) {
-            why = OGLES3_CCE_UNSUPPORTED;
-            goto fail_ctx;
-        }
         if (ctx->rtg_draw) {
             if (ctx->msaa || ((depth || stencil) && !(ctx->rtg_draw->caps.features & RTG3D_CAP_DEPTH_STENCIL))) {
                 why = OGLES3_CCE_UNSUPPORTED;
-                goto fail_ctx;
-            }
-        } else if (owner == NVIDIA_PROGRAMMABLE) {
-            if (ctx->msaa || (stencil && !nvidiaHasStencilInterface(ctx->nvidia.card))) {
-                why = OGLES3_CCE_UNSUPPORTED;
-                goto fail_ctx;
-            }
-            ctx->display.private_target = &ctx->nvidia;
-            BOOL sized = ctx->display.private_window ?
-                resizeNvidiaWindow(&ctx->nvidia, front, ctx->width, ctx->height, ctx->depth_bits) :
-                resizeNvidiaTarget(&ctx->nvidia, ctx->display.bitmap, ctx->width, ctx->height, ctx->depth_bits);
-            if (!sized) {
-                why = OGLES3_CCE_NO_DISPLAY;
                 goto fail_ctx;
             }
         } else {
