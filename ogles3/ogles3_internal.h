@@ -27,10 +27,10 @@
  * ogles2.library 1.x. */
 #define OGLES3_LIB_VERSION  1
 #define OGLES3_LIB_REVISION 0
-#define OGLES3_LIB_DATE     "19.12.2026"
+#define OGLES3_LIB_DATE     "20.12.2026"
 /* the release's name (its archives, release/build_release.sh): a release may
    rebuild a library without a new version.revision */
-#define OGLES3_RELEASE      "1.0.2"
+#define OGLES3_RELEASE      "1.0.3"
 
 struct OGLES3Library
 {

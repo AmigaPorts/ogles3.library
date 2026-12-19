@@ -193,7 +193,13 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
             goto fail_ctx;
         }
         if (ctx->rtg_draw) {
-            if (ctx->msaa || ((depth || stencil) && !(ctx->rtg_draw->caps.features & RTG3D_CAP_DEPTH_STENCIL))) {
+            if (ctx->msaa) {
+                ogles2_log("RTG3D: 4x MSAA is unavailable on this drawable");
+                why = OGLES3_CCE_UNSUPPORTED;
+                goto fail_ctx;
+            }
+            if ((depth || stencil) && !(ctx->rtg_draw->caps.features & RTG3D_CAP_DEPTH_STENCIL)) {
+                ogles2_log("RTG3D: provider lacks depth/stencil support");
                 why = OGLES3_CCE_UNSUPPORTED;
                 goto fail_ctx;
             }
