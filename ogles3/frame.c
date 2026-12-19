@@ -625,8 +625,7 @@ void ogles2_aglSetBitmap(struct OGLES3Context *ctx, struct BitMap *bitmap)
         }
         ctx->width = ctx->display.width;
         ctx->height = ctx->display.height;
-    } else if (ctx->display.rgb565 || nvidiaOwnsDrawable(SysBase, ctx->display.screen ?
-                                  ctx->display.screen->RastPort.BitMap : ctx->display.bitmap)) {
+    } else if (ctx->display.rgb565 || !ogles2_display_v3d_target(&ctx->display)) {
         ctx->display = old;
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
@@ -681,8 +680,7 @@ static void set_window(struct OGLES3Context *ctx, struct Window *w)
         }
         ctx->width = ctx->display.width;
         ctx->height = ctx->display.height;
-    } else if (ctx->display.rgb565 || nvidiaOwnsDrawable(SysBase, ctx->display.screen ?
-                                  ctx->display.screen->RastPort.BitMap : ctx->display.bitmap)) {
+    } else if (ctx->display.rgb565 || !ogles2_display_v3d_target(&ctx->display)) {
         ogles2_display_drop(&ctx->display);
         ctx->display = old;
         ogles2_error(ctx, GL_INVALID_OPERATION);

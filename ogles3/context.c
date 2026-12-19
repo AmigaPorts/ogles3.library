@@ -206,6 +206,10 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
                 why = OGLES3_CCE_NO_GPU;
                 goto fail_ctx;
             }
+            if (!ogles2_display_v3d_target(&ctx->display)) {
+                why = OGLES3_CCE_UNSUPPORTED;
+                goto fail_ctx;
+            }
             ctx->v3d = ogles2_device_context_new(ctx->width, ctx->height, v3d_depth, ctx->msaa);
             if (!ctx->v3d) {
                 why = OGLES3_CCE_NOMEM;

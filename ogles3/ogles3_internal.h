@@ -27,10 +27,10 @@
  * ogles2.library 1.x. */
 #define OGLES3_LIB_VERSION  1
 #define OGLES3_LIB_REVISION 0
-#define OGLES3_LIB_DATE     "02.12.2026"
+#define OGLES3_LIB_DATE     "19.12.2026"
 /* the release's name (its archives, release/build_release.sh): a release may
    rebuild a library without a new version.revision */
-#define OGLES3_RELEASE      "1.0.1"
+#define OGLES3_RELEASE      "1.0.2"
 
 struct OGLES3Library
 {
@@ -943,6 +943,7 @@ BOOL ogles2_display_set_bitmap(struct OGLES3Display *d, struct BitMap *bitmap);
  * after: invalidate), where the CPU reads it. */
 void ogles2_display_dma(struct OGLES3Display *d, BOOL after);
 BOOL ogles2_display_lock(struct OGLES3Display *d);
+BOOL ogles2_display_v3d_target(struct OGLES3Display *d);
 void ogles2_display_unlock(struct OGLES3Display *d);
 void ogles2_display_present(struct OGLES3Display *d);
 /* aglSetParams2's VSYNC. */
@@ -1472,6 +1473,8 @@ BOOL ogles2_device_open(void);
 const char *ogles2_device_renderer(void);
 /* [addr, addr+size) lies in RAM the GPU reaches (the device tree's memory node). */
 BOOL ogles2_device_gpu_reachable(ULONG addr, ULONG size);
+APTR ogles2_device_vc4_base(void);
+BOOL ogles2_device_target_reachable(ULONG addr, ULONG size);
 /* The public "V3D 4.2 submit" semaphore (v3dcore/include/v3d_gpu_lock.h):
  * held from a job's binning submit until its render has finished. */
 struct SignalSemaphore *ogles2_device_gpu_lock(void);

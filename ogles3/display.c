@@ -500,7 +500,7 @@ BOOL ogles2_display_open(struct OGLES3Display *d, struct TagItem *tags, ULONG *w
     return TRUE;
 }
 
-BOOL ogles2_display_lock(struct OGLES3Display *d)
+static BOOL lock_bitmap(struct OGLES3Display *d)
 {
     if (d->lock)
         return TRUE;
@@ -509,6 +509,22 @@ BOOL ogles2_display_lock(struct OGLES3Display *d)
     if (d->lock)
         ogles2_log_hold(TRUE); /* no file I/O inside the bitmap lock */
     return d->lock != 0;
+}
+
+/* The bitmap may move between frames. Validate the actual locked span
+ * each time, independently of the CPU readback path. */
+BOOL ogles2_display_lock(struct OGLES3Display *d)
+{
+    if (!lock_bitmap(d)) {
+        return FALSE;
+    }
+
+    if (!d->height || d->bprow < (ULONG)d->width * 4 || d->bprow > ~0UL / d->height ||
+        !ogles2_device_target_reachable(d->base, d->bprow * d->height)) {
+        ogles2_display_unlock(d);
+        return FALSE;
+    }
+    return TRUE;
 }
 
 /* The GPU writes the render bitmap by DMA, past the CPU's caches: a line
@@ -549,7 +565,7 @@ BOOL ogles2_display_read(struct OGLES3Display *d, UWORD x, UWORD y, UWORD w, UWO
     UWORD r;
     if (d->private_target)
         return readNvidiaPixels(d->private_target, x, y, w, h, dst, stride);
-    if ((d->own_screen || d->direct) && h && ogles2_display_lock(d)) {
+    if ((d->own_screen || d->direct) && h && lock_bitmap(d)) {
         /* The rows y .. y+h-1, bottom-up: in memory from the top one. */
         ULONG len = d->bprow * h;
         CachePostDMA((APTR)(d->base + d->bprow * (ULONG)(d->height - (y + h))), &len, 0);
