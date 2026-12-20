@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.14)
-project(ogles3.library VERSION 1.0.3 LANGUAGES C ASM)
+project(ogles3.library VERSION 1.0.4 LANGUAGES C ASM)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(CPM-init)

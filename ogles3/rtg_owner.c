@@ -21,7 +21,7 @@ struct OGLES3RTGSavedDraw {
     struct RTG3DTextureBinding textures[OGLES3_MAX_TEXTURE_UNITS];
     void *uniforms;
     ULONG uniformCapacity;
-    RTG3DHandle transientIndex;
+    RTG3DHandle transientBuffer;
 };
 
 struct OGLES3RTGBatch {
@@ -234,7 +234,7 @@ static LONG submitCommands(struct OGLES3RTGDraw *owner, const struct RTG3DComman
     return RTG3D_OK;
 }
 
-static BOOL saveDraw(struct OGLES3RTGBatch *batch, const struct RTG3DCommand *command, RTG3DHandle transientIndex)
+static BOOL saveDraw(struct OGLES3RTGBatch *batch, const struct RTG3DCommand *command, RTG3DHandle transientBuffer)
 {
     const struct RTG3DDraw *draw = &command->data.draw;
     const struct RTG3DBindings *source = draw->bindings;
@@ -288,7 +288,7 @@ static BOOL saveDraw(struct OGLES3RTGBatch *batch, const struct RTG3DCommand *co
     *queued = *command;
     queued->data.draw.bindings = &saved->bindings;
     queued->data.draw.raster = &saved->raster;
-    saved->transientIndex = transientIndex;
+    saved->transientBuffer = transientBuffer;
     return TRUE;
 }
 
@@ -302,10 +302,10 @@ LONG ogles2_rtg_enqueue(struct OGLES3RTGDraw *owner)
     batch->count = 0;
     LONG rc = submitCommands(owner, batch->commands, count);
     for (ULONG i = 0; i < count; ++i) {
-        RTG3DHandle handle = batch->saved[i].transientIndex;
+        RTG3DHandle handle = batch->saved[i].transientBuffer;
         if (handle) {
             owner->binding.operations->destroyResource(owner->binding.context, handle);
-            batch->saved[i].transientIndex = 0;
+            batch->saved[i].transientBuffer = 0;
         }
     }
     if (rc != RTG3D_OK && owner->ctx->error == GL_NO_ERROR)
@@ -313,12 +313,12 @@ LONG ogles2_rtg_enqueue(struct OGLES3RTGDraw *owner)
     return rc;
 }
 
-LONG ogles2_rtg_queue(struct OGLES3RTGDraw *owner, const struct RTG3DCommand *command, RTG3DHandle transientIndex)
+LONG ogles2_rtg_queue(struct OGLES3RTGDraw *owner, const struct RTG3DCommand *command, RTG3DHandle transientBuffer)
 {
     if (!owner->ctx->share_lock) {
         if (!owner->batch)
             owner->batch = AllocVec(sizeof(*owner->batch), MEMF_ANY | MEMF_CLEAR);
-        if (owner->batch && saveDraw(owner->batch, command, transientIndex)) {
+        if (owner->batch && saveDraw(owner->batch, command, transientBuffer)) {
             if (owner->batch->count == OGLES3_RTG_BATCH_DRAWS)
                 return ogles2_rtg_enqueue(owner);
             return RTG3D_OK;
@@ -328,8 +328,8 @@ LONG ogles2_rtg_queue(struct OGLES3RTGDraw *owner, const struct RTG3DCommand *co
     LONG rc = ogles2_rtg_enqueue(owner);
     if (rc == RTG3D_OK)
         rc = submitCommands(owner, command, 1);
-    if (transientIndex)
-        owner->binding.operations->destroyResource(owner->binding.context, transientIndex);
+    if (transientBuffer)
+        owner->binding.operations->destroyResource(owner->binding.context, transientBuffer);
     return rc;
 }
 

@@ -65,7 +65,7 @@ LONG ogles2_rtg_fbo_color(struct OGLES3Context *ctx, BOOL reading, struct OGLES3
 LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, struct RTG3DTextureBinding *out);
 LONG ogles2_rtg_uniforms(struct OGLES3RTGDraw *owner, const struct OGLES3Program *program, struct RTG3DBindings *bindings);
 
-LONG ogles2_rtg_queue(struct OGLES3RTGDraw *owner, const struct RTG3DCommand *command, RTG3DHandle transientIndex);
+LONG ogles2_rtg_queue(struct OGLES3RTGDraw *owner, const struct RTG3DCommand *command, RTG3DHandle transientBuffer);
 LONG ogles2_rtg_enqueue(struct OGLES3RTGDraw *owner);
 BOOL ogles2_rtg_resource_queued(const struct OGLES3RTGDraw *owner, RTG3DHandle handle);
 LONG ogles2_rtg_flush_resource(struct OGLES3RTGDraw *owner, RTG3DHandle handle, enum OGLES3RTGFlushReason reason);
