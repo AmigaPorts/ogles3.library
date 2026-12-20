@@ -3746,6 +3746,11 @@ static GLenum mipSampler(struct OGLES3Context *ctx, struct OGLES3Texture *t, int
     return result;
 }
 
+static BOOL isS3TC(GLenum format)
+{
+    return format >= GL_COMPRESSED_RGB_S3TC_DXT1_EXT && format <= GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+}
+
 static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t, int first, int last,
     struct OGLES3RTGImage **result)
 {
@@ -3754,8 +3759,15 @@ static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t,
     ULONG w = first < 0 ? 1 : face->w[first];
     ULONG h = first < 0 ? 1 : face->h[first];
     unsigned count = faces(t);
+    GLenum format = first >= 0 && isS3TC(face->format[first]) ? face->format[first] : GL_RGBA8_OES;
+    ULONG block = dxt_block_bytes(format);
+    if (block && !(owner->caps.features & RTG3D_CAP_S3TC)) {
+        return RTG3D_UNSUPPORTED;
+    }
+
     struct RTG3DResourceInfo info = {.size = sizeof(info), .kind = count == 6 ? RTG3D_CUBE_MAP : RTG3D_IMAGE,
-        .format = GL_RGBA8_OES, .levels = last - first + 1, .width = w, .height = h, .byteSize = w * h * 4};
+        .format = format, .levels = last - first + 1, .width = w, .height = h,
+        .byteSize = block ? blocks4(w) * blocks4(h) * block : w * h * 4};
     struct OGLES3RTGImage *image = AllocVec(sizeof(*image), MEMF_ANY);
     if (!image)
         return RTG3D_NO_MEMORY;
@@ -3772,8 +3784,10 @@ static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t,
         for (int l = first; l <= last && rc == RTG3D_OK; ++l) {
             w = l < 0 ? 1 : face->w[l];
             h = l < 0 ? 1 : face->h[l];
+            ULONG pitch = block ? blocks4(w) * block : w * 4;
             struct RTG3DTransfer transfer = {.size = sizeof(transfer), .resource = image->handle,
-                .offset = k, .level = l - first, .width = w, .height = h, .rowBytes = w * 4, .byteCount = w * h * 4,
+                .offset = k, .level = l - first, .width = w, .height = h,
+                .rowBytes = pitch, .byteCount = pitch * (block ? blocks4(h) : h),
                 .data = l < 0 ? (APTR)black : face->shadow[l]};
             rc = bind->operations->upload(bind->context, &transfer);
         }
@@ -3905,7 +3919,7 @@ LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, BOOL cube, str
         min = mag = GL_NEAREST;
         wrap_s = wrap_t = GL_CLAMP_TO_EDGE;
     } else {
-        if (level_class(f, b) != CLASS_RGBA8 || !f->shadow[b] ||
+        if ((level_class(f, b) != CLASS_RGBA8 && !isS3TC(f->format[b])) || !f->shadow[b] ||
             (wrap_s != GL_REPEAT && wrap_s != GL_MIRRORED_REPEAT && wrap_s != GL_CLAMP_TO_EDGE) ||
             (wrap_t != GL_REPEAT && wrap_t != GL_MIRRORED_REPEAT && wrap_t != GL_CLAMP_TO_EDGE) ||
             sp->max_aniso > 1.0f || t->lod_bias != 0.0f || sp->compare_mode != GL_NONE ||
