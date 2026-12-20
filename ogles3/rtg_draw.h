@@ -59,9 +59,10 @@ void ogles2_rtg_drop_images(struct OGLES3RTGDraw *owner);
 struct OGLES3Buffer *ogles2_buffer_element(struct OGLES3Context *ctx);
 struct OGLES3Texture;
 BOOL ogles2_rtg_renderable_texture(const struct OGLES3Texture *texture);
-LONG ogles2_rtg_color_image(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture, RTG3DHandle *handle);
-void ogles2_rtg_color_written(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture);
-LONG ogles2_rtg_fbo_color(struct OGLES3Context *ctx, BOOL reading, struct OGLES3Texture **texture, RTG3DHandle *handle);
+LONG ogles2_rtg_attachment_image(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture, RTG3DHandle *handle);
+void ogles2_rtg_attachment_written(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture);
+LONG ogles2_rtg_fbo_attachment(struct OGLES3Context *ctx, struct OGLES3Texture **texture,
+    RTG3DHandle *handle, struct RTG3DTarget *target);
 LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, BOOL cube, struct RTG3DTextureBinding *out);
 LONG ogles2_rtg_uniforms(struct OGLES3RTGDraw *owner, const struct OGLES3Program *program, struct RTG3DBindings *bindings);
 

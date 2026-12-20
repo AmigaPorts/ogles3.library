@@ -1357,6 +1357,16 @@ static GLenum status_of(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb)
     if (ctx->rtg_draw) {
         const struct OGLES3Attachment *color = &fb->att[ATT_COLOR];
         const struct RTG3DCaps *caps = &ctx->rtg_draw->caps;
+        if (d->type == GL_TEXTURE && !samples && n == 1 && !d->face && !d->level &&
+            !ctx->share_lock && (caps->features & RTG3D_CAP_DEPTH16_IMAGE) &&
+            w0 <= caps->maxImageWidth && h0 <= caps->maxImageHeight) {
+            UBYTE bits;
+            BOOL stencil;
+            if (ogles2_texture_depth(d->tex, 0, &bits, &stencil) && bits == 16 && !stencil) {
+                return GL_FRAMEBUFFER_COMPLETE;
+            }
+        }
+
         const struct OGLES3Texture *texture = color->type == GL_RENDERBUFFER ? color->rb->color : color->tex;
         if (!(caps->features & RTG3D_CAP_IMAGE_TARGET) || ctx->share_lock ||
             n != 1 || samples || w0 > caps->maxImageWidth || h0 > caps->maxImageHeight ||
@@ -1412,18 +1422,31 @@ static BOOL no_attachments(const struct OGLES3Framebuffer *fb)
     return TRUE;
 }
 
-LONG ogles2_rtg_fbo_color(struct OGLES3Context *ctx, BOOL reading, struct OGLES3Texture **texture, RTG3DHandle *handle)
+LONG ogles2_rtg_fbo_attachment(struct OGLES3Context *ctx, struct OGLES3Texture **texture,
+    RTG3DHandle *handle, struct RTG3DTarget *target)
 {
     struct OGLES3Framebuffer *framebuffer = ctx->draw_fb;
     if (!framebuffer || status_of(ctx, framebuffer) != GL_FRAMEBUFFER_COMPLETE)
         return RTG3D_UNSUPPORTED;
 
-    if (reading && ogles2_es3(ctx) && framebuffer->read_buf != GL_COLOR_ATTACHMENT0)
+    if (!target && ogles2_es3(ctx) && framebuffer->read_buf != GL_COLOR_ATTACHMENT0)
         return RTG3D_INVALID;
 
     const struct OGLES3Attachment *color = &framebuffer->att[ATT_COLOR];
     *texture = color->type == GL_RENDERBUFFER ? color->rb->color : color->tex;
-    return ogles2_rtg_color_image(ctx->rtg_draw, *texture, handle);
+    if (!*texture) {
+        if (!target) {
+            return RTG3D_INVALID;
+        }
+        *texture = framebuffer->att[ATT_DEPTH].tex;
+    }
+
+    LONG rc = ogles2_rtg_attachment_image(ctx->rtg_draw, *texture, handle);
+    if (rc == RTG3D_OK && target) {
+        *target = color->type == GL_NONE ? (struct RTG3DTarget){.depthStencil = *handle}
+                                        : (struct RTG3DTarget){.colors = handle, .colorCount = 1};
+    }
+    return rc;
 }
 
 struct NvidiaTarget *ogles2_nvidia_draw_target(struct OGLES3Context *ctx)

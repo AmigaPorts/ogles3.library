@@ -470,10 +470,10 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
             return rc;
     }
     RTG3DHandle handle;
-    struct RTG3DTarget target = {.colors = &handle, .colorCount = 1};
+    struct RTG3DTarget target;
     struct OGLES3Texture *attachment = NULL;
     if (ctx->draw_fb) {
-        rc = ogles2_rtg_fbo_color(ctx, FALSE, &attachment, &handle);
+        rc = ogles2_rtg_fbo_attachment(ctx, &attachment, &handle, &target);
         if (rc != RTG3D_OK) {
             if (transient)
                 owner->binding.operations->destroyResource(owner->binding.context, transient);
@@ -483,8 +483,9 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
     }
 
     rc = ogles2_rtg_queue(owner, &cmd, transient);
-    if (rc == RTG3D_OK && attachment && raster->colorWriteMask)
-        ogles2_rtg_color_written(owner, attachment);
+    if (rc == RTG3D_OK && attachment &&
+        (target.depthStencil ? (raster->flags & RTG3D_RASTER_DEPTH_WRITE) : raster->colorWriteMask))
+        ogles2_rtg_attachment_written(owner, attachment);
     return rc;
 }
 

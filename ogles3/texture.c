@@ -3760,6 +3760,13 @@ static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t,
     ULONG h = first < 0 ? 1 : face->h[first];
     unsigned count = faces(t);
     GLenum format = first >= 0 && isS3TC(face->format[first]) ? face->format[first] : GL_RGBA8_OES;
+    if (first >= 0 && level_class(face, first) == CLASS_DEPTH16) {
+        if (!(owner->caps.features & RTG3D_CAP_DEPTH16_IMAGE) || t->target != GL_TEXTURE_2D || first || last) {
+            return RTG3D_UNSUPPORTED;
+        }
+        format = GL_DEPTH_COMPONENT16;
+    }
+
     ULONG block = dxt_block_bytes(format);
     if (block && !(owner->caps.features & RTG3D_CAP_S3TC)) {
         return RTG3D_UNSUPPORTED;
@@ -3773,7 +3780,14 @@ static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t,
         return RTG3D_NO_MEMORY;
 
     struct RTG3DBinding *bind = &owner->binding;
-    LONG rc = bind->operations->createResource(bind->context, &info, &image->handle);
+    LONG rc;
+    if (format == GL_DEPTH_COMPONENT16 && t->es3_rules) {
+        struct RTG3DDepthImageInfo depth = {.image = info, .redOnly = TRUE};
+        depth.image.size = sizeof(depth);
+        rc = bind->operations->createResource(bind->context, &depth.image, &image->handle);
+    } else {
+        rc = bind->operations->createResource(bind->context, &info, &image->handle);
+    }
     if (rc != RTG3D_OK) {
         FreeVec(image);
         return rc;
@@ -3828,7 +3842,7 @@ static struct OGLES3RTGImage *findRTGImage(struct OGLES3Texture *texture, struct
     return image;
 }
 
-LONG ogles2_rtg_color_image(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture, RTG3DHandle *handle)
+LONG ogles2_rtg_attachment_image(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture, RTG3DHandle *handle)
 {
     struct OGLES3RTGImage *image = findRTGImage(texture, owner);
     if (image && (image->first != 0 || image->last != 0)) {
@@ -3846,7 +3860,7 @@ LONG ogles2_rtg_color_image(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t
     return RTG3D_OK;
 }
 
-void ogles2_rtg_color_written(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture)
+void ogles2_rtg_attachment_written(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture)
 {
     struct OGLES3RTGImage *image = findRTGImage(texture, owner);
     image->gpuModified = TRUE;
@@ -3919,7 +3933,8 @@ LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, BOOL cube, str
         min = mag = GL_NEAREST;
         wrap_s = wrap_t = GL_CLAMP_TO_EDGE;
     } else {
-        if ((level_class(f, b) != CLASS_RGBA8 && !isS3TC(f->format[b])) || !f->shadow[b] ||
+        BOOL depth = !cube && !b && !e && level_class(f, b) == CLASS_DEPTH16;
+        if ((!depth && level_class(f, b) != CLASS_RGBA8 && !isS3TC(f->format[b])) || !f->shadow[b] ||
             (wrap_s != GL_REPEAT && wrap_s != GL_MIRRORED_REPEAT && wrap_s != GL_CLAMP_TO_EDGE) ||
             (wrap_t != GL_REPEAT && wrap_t != GL_MIRRORED_REPEAT && wrap_t != GL_CLAMP_TO_EDGE) ||
             sp->max_aniso > 1.0f || t->lod_bias != 0.0f || sp->compare_mode != GL_NONE ||

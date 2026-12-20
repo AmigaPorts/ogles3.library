@@ -252,7 +252,7 @@ static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei wid
     if (ctx->rtg_draw) {
         if (ctx->draw_fb) {
             struct OGLES3Texture *attachment;
-            LONG status = ogles2_rtg_fbo_color(ctx, TRUE, &attachment, &read_source);
+            LONG status = ogles2_rtg_fbo_attachment(ctx, &attachment, &read_source, NULL);
             if (status != RTG3D_OK) {
                 ogles2_error(ctx, status == RTG3D_NO_MEMORY ? GL_OUT_OF_MEMORY : GL_INVALID_OPERATION);
                 return;
