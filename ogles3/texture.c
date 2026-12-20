@@ -3891,20 +3891,13 @@ static BOOL completeCube(const struct OGLES3Texture *t, int first, int last)
     return TRUE;
 }
 
-LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, BOOL cube, struct RTG3DTextureBinding *sampler)
+static LONG bindRTGSampler(struct OGLES3Context *ctx, struct OGLES3TexState *ts,
+    struct OGLES3Texture *t, const struct OGLES3SamplerParams *sp, BOOL cube, struct RTG3DTextureBinding *sampler)
 {
-    struct OGLES3TexState *ts = ts_get(ctx);
-    if (!ts)
-        return RTG3D_NO_MEMORY;
-    if (unit >= OGLES3_MAX_TEXTURE_UNITS)
-        return RTG3D_INVALID;
-
     if (cube && !(ctx->rtg_draw->caps.features & RTG3D_CAP_CUBE_MAP)) {
         return RTG3D_UNSUPPORTED;
     }
 
-    struct OGLES3Texture *t = cube ? ts->unitcube[unit] : ts->unit2d[unit];
-    const struct OGLES3SamplerParams *sp = ts->unitsmp[unit] ? &ts->unitsmp[unit]->s : &t->s;
     GLenum min = sp->min_filter, mag = sp->mag_filter;
     GLenum wrap_s = sp->wrap_s, wrap_t = sp->wrap_t;
     struct OGLES3Face *f = &t->f[0];
@@ -3962,7 +3955,7 @@ LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, BOOL cube, str
 
     struct OGLES3RTGDraw *owner = ctx->rtg_draw;
     struct OGLES3RTGImage *image = findRTGImage(t, owner);
-    if (image && (image->first != b || image->last != e)) {
+    if (image && (image->first != b || (mipmapped(min) && image->last != e))) {
         if (!syncRTGImage(image))
             return RTG3D_DEVICE_LOST;
         releaseRTGImage(image);
@@ -3975,7 +3968,38 @@ LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, BOOL cube, str
         }
     }
 
-    *sampler = (struct RTG3DTextureBinding){image->handle, unit, min, mag, wrap_s, wrap_t};
+    *sampler = (struct RTG3DTextureBinding){image->handle, sampler->unit, min, mag, wrap_s, wrap_t};
+    return RTG3D_OK;
+}
+
+LONG ogles2_rtg_samplers(struct OGLES3Context *ctx, const GLenum *types,
+    struct RTG3DTextureBinding *textures, unsigned count)
+{
+    struct OGLES3TexState *ts = ts_get(ctx);
+    if (!ts) {
+        return RTG3D_NO_MEMORY;
+    }
+
+    /* Two units may bind the same texture with different samplers. Resolve
+     * the full chain first so a later unit cannot retire an earlier handle. */
+    unsigned remaining = count;
+    for (unsigned pass = 0; pass < 2 && remaining; ++pass) {
+        for (unsigned i = 0; i < count; ++i) {
+            unsigned unit = textures[i].unit;
+            BOOL cube = types[unit] == GL_SAMPLER_CUBE;
+            struct OGLES3Texture *t = cube ? ts->unitcube[unit] : ts->unit2d[unit];
+            const struct OGLES3SamplerParams *sp = ts->unitsmp[unit] ? &ts->unitsmp[unit]->s : &t->s;
+            if (count > 1 && mipmapped(sp->min_filter) != (pass == 0)) {
+                continue;
+            }
+
+            LONG rc = bindRTGSampler(ctx, ts, t, sp, cube, &textures[i]);
+            if (rc != RTG3D_OK) {
+                return rc;
+            }
+            --remaining;
+        }
+    }
     return RTG3D_OK;
 }
 

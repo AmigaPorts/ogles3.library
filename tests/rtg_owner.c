@@ -40,11 +40,24 @@ static const char fragment_shader[] =
     } \
 } while (0)
 
-static BOOL retireTest;
+static BOOL textureTest, mipTest;
+static unsigned mipUploads;
 static unsigned createdImages, releasedImages, packets, retries;
 static const char sample_shader[] =
     "#version 300 es\nprecision mediump float;\nuniform sampler2D image;\nout vec4 color;\n"
     "void main() { color = texture(image, vec2(0.5)); }\n";
+
+static const char mixed_shader[] =
+    "#version 300 es\nprecision mediump float;\nuniform sampler2D image, other;\nout vec4 color;\n"
+    "void main() { color = texture(image, vec2(0.5)) + texture(other, vec2(0.5)); }\n";
+
+static const char *testFragment(void)
+{
+    if (mipTest) {
+        return mixed_shader;
+    }
+    return textureTest ? sample_shader : fragment_shader;
+}
 
 static BOOL namedProvider;
 static unsigned namedCreates, namedWrites, namedReads, namedReleases, namedClears;
@@ -115,7 +128,12 @@ static LONG createBuffer(APTR context, const struct RTG3DResourceInfo *info, RTG
         *handle = namedHandle = 140 + ++namedCreates;
         return RTG3D_OK;
     }
-    if (retireTest && info->kind == RTG3D_IMAGE) {
+    if (textureTest && info->kind == RTG3D_IMAGE) {
+        if (mipTest) {
+            CHECK(context == owner && info->width == 4 && info->height == 4 && info->levels == 3);
+            *handle = 100 + ++createdImages;
+            return RTG3D_OK;
+        }
         CHECK(context == owner && info->width == 1 && info->height == 1);
         /* Simulate a provider that can hold only three versions at once. */
         if (createdImages < 6 && createdImages - releasedImages == 3) {
@@ -138,7 +156,14 @@ static LONG createBuffer(APTR context, const struct RTG3DResourceInfo *info, RTG
 
 static LONG uploadBuffer(APTR context, const struct RTG3DTransfer *transfer)
 {
-    if (retireTest && transfer->resource > 100) {
+    if (textureTest && transfer->resource > 100) {
+        if (mipTest) {
+            CHECK(transfer->resource == 101 && transfer->level == mipUploads);
+            CHECK(transfer->level < 3 && transfer->width == (4U >> transfer->level) && transfer->height == transfer->width);
+            CHECK(transfer->byteCount == transfer->width * transfer->height * 4);
+            ++mipUploads;
+            return RTG3D_OK;
+        }
         CHECK(transfer->byteCount == 4 && transfer->resource == 100 + createdImages);
         CHECK(*(const UBYTE *)transfer->data == createdImages);
         /* The last six draws have space for the image but limited upload storage. */
@@ -169,7 +194,7 @@ static void destroyBuffer(APTR context, RTG3DHandle handle)
         ++namedReleases;
         return;
     }
-    if (retireTest && handle > 100) {
+    if (textureTest && handle > 100) {
         ++releasedImages;
         CHECK(handle == 100 + releasedImages && releasedImages <= draws);
         return;
@@ -208,7 +233,7 @@ static LONG linkProgram(APTR context, const struct RTG3DProgramInfo *info, RTG3D
     CHECK(info->sources[0].stage == RTG3D_VERTEX_SHADER &&
         info->sources[0].length == sizeof(vertex_shader) - 1 &&
         !memcmp(info->sources[0].source, vertex_shader, sizeof(vertex_shader) - 1));
-    const char *fragment = retireTest ? sample_shader : fragment_shader;
+    const char *fragment = testFragment();
     CHECK(info->sources[1].stage == RTG3D_FRAGMENT_SHADER && info->sources[1].length == strlen(fragment) &&
         !memcmp(info->sources[1].source, fragment, strlen(fragment)));
     *handle = 42;
@@ -226,28 +251,43 @@ static LONG reflectProgram(APTR context, RTG3DHandle handle, ULONG interface, UL
     char *name, ULONG nameSize, struct RTG3DReflection *result)
 {
     CHECK(context == owner && handle == 42);
-    if (index || (interface != RTG3D_ATTRIB && interface != RTG3D_UNIFORM)) {
+    unsigned entries = mipTest && interface == RTG3D_UNIFORM ? 2 : 1;
+    if (index >= entries || (interface != RTG3D_ATTRIB && interface != RTG3D_UNIFORM)) {
         return RTG3D_INVALID;
     }
 
     BOOL attribute = interface == RTG3D_ATTRIB;
-    const char *entry = attribute ? "position" : retireTest ? "image" : "paint";
+    const char *uniform = textureTest ? "image" : "paint";
+    const char *entry = attribute ? "position" : index ? "other" : uniform;
     if (nameSize <= strlen(entry)) {
         return RTG3D_NO_MEMORY;
     }
     strcpy(name, entry);
-    result->location = attribute ? 2 : 7;
-    result->type = attribute ? GL_FLOAT_VEC2 : retireTest ? GL_SAMPLER_2D : GL_FLOAT_VEC4;
+    result->location = attribute ? 2 : 7 + index;
+    result->type = attribute ? GL_FLOAT_VEC2 : textureTest ? GL_SAMPLER_2D : GL_FLOAT_VEC4;
     result->elements = 1;
     return RTG3D_OK;
 }
 
 static LONG submitCommands(APTR context, const struct RTG3DCommand *commands, ULONG count, RTG3DFence *fence)
 {
-    if (retireTest) {
+    if (textureTest) {
         ++packets;
         for (ULONG i = 0; i < count; ++i) {
             const struct RTG3DBindings *bind = commands[i].data.draw.bindings;
+            if (mipTest) {
+                CHECK(commands[i].kind == RTG3D_DRAW && bind && bind->textureCount == 2);
+                if (bind) {
+                    for (ULONG j = 0; j < bind->textureCount; ++j) {
+                        const struct RTG3DTextureBinding *tex = &bind->textures[j];
+                        CHECK(tex->image == 101 && !releasedImages);
+                        GLenum filter = draws % 2 == j ? GL_NEAREST : GL_LINEAR_MIPMAP_LINEAR;
+                        CHECK(tex->unit == j && tex->minFilter == filter);
+                    }
+                }
+                ++draws;
+                continue;
+            }
             CHECK(commands[i].kind == RTG3D_DRAW && bind && bind->textureCount == 1);
             ++draws;
             if (bind && bind->textureCount == 1) {
@@ -360,6 +400,39 @@ static GLuint shader(GLenum type, const char *source)
     return handle;
 }
 
+static void mipFrame(void)
+{
+    GLuint texture;
+    GLubyte rgba[4 * 4 * 4] = {0};
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    for (unsigned level = 0; level < 3; ++level) {
+        GLsizei size = 4 >> level;
+        glTexImage2D(GL_TEXTURE_2D, level, GL_RGBA, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    }
+
+    /* The same image is sampled with and without mips in a single draw. */
+    GLuint samplers[2];
+    glGenSamplers(2, samplers);
+    glSamplerParameteri(samplers[0], GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glSamplerParameteri(samplers[1], GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glActiveTexture(GL_TEXTURE0);
+    for (unsigned i = 0; i < 12; ++i) {
+        glBindSampler(0, samplers[i % 2]);
+        glBindSampler(1, samplers[1 - i % 2]);
+        glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, NULL);
+    }
+    glDeleteSamplers(2, samplers);
+    glFinish();
+    glDeleteTextures(1, &texture);
+    printf("Filter changes: images %u, uploads %u, draws %u, releases %u\n",
+        createdImages, mipUploads, draws, releasedImages);
+    CHECK(createdImages == 1 && mipUploads == 3 && draws == 12 && releasedImages == 1);
+    CHECK(glGetError() == GL_NO_ERROR);
+}
+
 static void retireFrame(void)
 {
     GLuint texture;
@@ -391,7 +464,7 @@ static void drawFrame(void)
 {
     CHECK(!strcmp((const char *)glGetString(GL_RENDERER), "Picasso96 RTG3D"));
     const GLuint vertex = shader(GL_VERTEX_SHADER, vertex_shader);
-    const GLuint fragment = shader(GL_FRAGMENT_SHADER, retireTest ? sample_shader : fragment_shader);
+    const GLuint fragment = shader(GL_FRAGMENT_SHADER, testFragment());
     const GLuint program = glCreateProgram();
     glAttachShader(program, vertex);
     glAttachShader(program, fragment);
@@ -407,8 +480,11 @@ static void drawFrame(void)
         return;
     }
     glUseProgram(program);
-    if (retireTest) {
+    if (textureTest) {
         glUniform1i(glGetUniformLocation(program, "image"), 0);
+        if (mipTest) {
+            glUniform1i(glGetUniformLocation(program, "other"), 1);
+        }
     } else {
         glUniform4f(glGetUniformLocation(program, "paint"), 1, 0.5f, 0, 1);
     }
@@ -420,8 +496,12 @@ static void drawFrame(void)
     glEnableVertexAttribArray(2);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, resources[1]);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(elements), elements, GL_STATIC_DRAW);
-    if (retireTest) {
-        retireFrame();
+    if (textureTest) {
+        if (mipTest) {
+            mipFrame();
+        } else {
+            retireFrame();
+        }
         glDeleteBuffers(2, resources);
         glDeleteProgram(program);
         glDeleteShader(vertex);
@@ -525,7 +605,8 @@ static void namedFrame(void)
 
 int main(int argc, char **argv)
 {
-    retireTest = argc == 2 && !strcmp(argv[1], "retire");
+    mipTest = argc == 2 && !strcmp(argv[1], "mip");
+    textureTest = mipTest || (argc == 2 && !strcmp(argv[1], "retire"));
     namedProvider = argc == 2 && !strcmp(argv[1], "named");
     extendedProvider = argc == 1 || namedProvider;
     GfxBase = (APTR)OpenLibrary("graphics.library", 39);
@@ -611,7 +692,7 @@ int main(int argc, char **argv)
         CHECK(validated == (extendedProvider ? 3 : 0));
         CHECK(uploaded == 2 && released == 2);
         CHECK(linked == 1 && unlinked == 1);
-        if (!retireTest) {
+        if (!textureTest) {
             CHECK(clears == 1 && draws == 1 && presents == 1);
         }
     }

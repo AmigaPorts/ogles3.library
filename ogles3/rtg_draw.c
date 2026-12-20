@@ -437,13 +437,18 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
                 return RTG3D_INVALID;
             }
             if (!units[unit]) {
-                rc = ogles2_rtg_sampler(ctx, unit, u->type == GL_SAMPLER_CUBE, &textures[b.textureCount]);
-                if (rc) return rc;
-                ++b.textureCount;
+                textures[b.textureCount++].unit = unit;
                 units[unit] = u->type;
             }
         }
     }
+    if (b.textureCount) {
+        rc = ogles2_rtg_samplers(ctx, units, textures, b.textureCount);
+        if (rc) {
+            return rc;
+        }
+    }
+
     RTG3DHandle transient = 0;
     if (clientArrays) {
         rc = snapshotArrays(ctx, draw, attrs, indices, &transient);

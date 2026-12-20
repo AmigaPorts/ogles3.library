@@ -63,7 +63,8 @@ LONG ogles2_rtg_attachment_image(struct OGLES3RTGDraw *owner, struct OGLES3Textu
 void ogles2_rtg_attachment_written(struct OGLES3RTGDraw *owner, struct OGLES3Texture *texture);
 LONG ogles2_rtg_fbo_attachment(struct OGLES3Context *ctx, struct OGLES3Texture **texture,
     RTG3DHandle *handle, struct RTG3DTarget *target);
-LONG ogles2_rtg_sampler(struct OGLES3Context *ctx, unsigned unit, BOOL cube, struct RTG3DTextureBinding *out);
+LONG ogles2_rtg_samplers(struct OGLES3Context *ctx, const GLenum *types,
+    struct RTG3DTextureBinding *textures, unsigned count);
 LONG ogles2_rtg_uniforms(struct OGLES3RTGDraw *owner, const struct OGLES3Program *program, struct RTG3DBindings *bindings);
 
 LONG ogles2_rtg_queue(struct OGLES3RTGDraw *owner, const struct RTG3DCommand *command, RTG3DHandle transientBuffer);
