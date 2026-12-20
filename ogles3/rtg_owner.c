@@ -21,6 +21,8 @@ struct OGLES3RTGSavedDraw {
     struct RTG3DTextureBinding textures[OGLES3_MAX_TEXTURE_UNITS];
     void *uniforms;
     ULONG uniformCapacity;
+    struct RTG3DTarget target;
+    RTG3DHandle color;
     RTG3DHandle transientBuffer;
 };
 
@@ -236,9 +238,38 @@ static LONG submitCommands(struct OGLES3RTGDraw *owner, const struct RTG3DComman
 
 static BOOL saveDraw(struct OGLES3RTGBatch *batch, const struct RTG3DCommand *command, RTG3DHandle transientBuffer)
 {
+    struct OGLES3RTGSavedDraw *saved = &batch->saved[batch->count];
+    struct RTG3DCommand *queued = &batch->commands[batch->count];
+    const struct RTG3DTarget *target = command->kind == RTG3D_CLEAR ?
+        command->data.clear.target : command->data.draw.target;
+
+    /* An isolated offscreen pass can start while the application prepares
+     * its next draw. Keep consecutive work together after a queued clear. */
+    if (target && command->kind == RTG3D_DRAW && !batch->count) {
+        return FALSE;
+    }
+
+    /* Both the target and its attachment list belong to the caller's stack. */
+    if (target) {
+        if (target->colorCount != 1 || !target->colors || target->depthStencil) {
+            return FALSE;
+        }
+        saved->color = target->colors[0];
+        saved->target = *target;
+        saved->target.colors = &saved->color;
+    }
+
+    if (command->kind == RTG3D_CLEAR) {
+        saved->transientBuffer = 0;
+        *queued = *command;
+        queued->data.clear.target = target ? &saved->target : NULL;
+        ++batch->count;
+        return TRUE;
+    }
+
     const struct RTG3DDraw *draw = &command->data.draw;
     const struct RTG3DBindings *source = draw->bindings;
-    if (draw->target || source->storageCount || source->attribCount > OGLES3_MAX_VERTEX_ATTRIBS ||
+    if (source->storageCount || source->attribCount > OGLES3_MAX_VERTEX_ATTRIBS ||
         source->textureCount > OGLES3_MAX_TEXTURE_UNITS ||
         draw->raster->size > sizeof(struct RTG3DRasterState) ||
         source->uniformCount > INT32_MAX / sizeof(struct RTG3DUniform))
@@ -252,7 +283,6 @@ static BOOL saveDraw(struct OGLES3RTGBatch *batch, const struct RTG3DCommand *co
         uniformBytes += bytes;
     }
 
-    struct OGLES3RTGSavedDraw *saved = &batch->saved[batch->count];
     if (uniformBytes > saved->uniformCapacity) {
         void *buffer = AllocVec(uniformBytes, MEMF_ANY);
         if (!buffer)
@@ -284,8 +314,9 @@ static BOOL saveDraw(struct OGLES3RTGBatch *batch, const struct RTG3DCommand *co
         }
     }
 
-    struct RTG3DCommand *queued = &batch->commands[batch->count++];
+    ++batch->count;
     *queued = *command;
+    queued->data.draw.target = target ? &saved->target : NULL;
     queued->data.draw.bindings = &saved->bindings;
     queued->data.draw.raster = &saved->raster;
     saved->transientBuffer = transientBuffer;
@@ -340,7 +371,17 @@ BOOL ogles2_rtg_resource_queued(const struct OGLES3RTGDraw *owner, RTG3DHandle h
     }
 
     for (ULONG i = 0; i < owner->batch->count; ++i) {
-        const struct RTG3DDraw *draw = &owner->batch->commands[i].data.draw;
+        const struct RTG3DCommand *command = &owner->batch->commands[i];
+        const struct RTG3DTarget *target = command->kind == RTG3D_CLEAR ?
+            command->data.clear.target : command->data.draw.target;
+        if (target && target->colors[0] == handle) {
+            return TRUE;
+        }
+        if (command->kind != RTG3D_DRAW) {
+            continue;
+        }
+
+        const struct RTG3DDraw *draw = &command->data.draw;
         const struct RTG3DBindings *bindings = draw->bindings;
         BOOL used = draw->indexBuffer == handle;
         for (ULONG a = 0; !used && a < bindings->attribCount; ++a)
@@ -370,7 +411,8 @@ void ogles2_rtg_flush_program(struct OGLES3RTGDraw *owner, RTG3DHandle handle)
     if (!owner->batch)
         return;
     for (ULONG i = 0; i < owner->batch->count; ++i) {
-        if (owner->batch->commands[i].data.draw.program == handle) {
+        const struct RTG3DCommand *command = &owner->batch->commands[i];
+        if (command->kind == RTG3D_DRAW && command->data.draw.program == handle) {
             ++owner->programFlushes;
             ogles2_rtg_enqueue(owner);
             return;
@@ -417,9 +459,7 @@ void ogles2_rtg_clear(struct OGLES3Context *ctx, GLbitfield mask, const GLfloat 
         clear->target = &target;
     }
     if (rc == RTG3D_OK)
-        rc = ogles2_rtg_enqueue(owner);
-    if (rc == RTG3D_OK)
-        rc = submitCommands(owner, &cmd, 1);
+        rc = ogles2_rtg_queue(owner, &cmd, 0);
     if (rc != RTG3D_OK) {
         ogles2_error(ctx, rc == RTG3D_NO_MEMORY ? GL_OUT_OF_MEMORY : GL_INVALID_OPERATION);
     } else if (texture && clear->colorWriteMask) {
