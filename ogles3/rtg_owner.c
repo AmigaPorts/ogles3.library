@@ -30,6 +30,8 @@ struct OGLES3RTGBatch {
     struct RTG3DCommand commands[OGLES3_RTG_BATCH_DRAWS];
     struct OGLES3RTGSavedDraw saved[OGLES3_RTG_BATCH_DRAWS];
     ULONG count;
+    RTG3DHandle retiredImages[OGLES3_RTG_BATCH_DRAWS];
+    ULONG retiredCount;
 };
 
 static APTR bitmapBoard(struct Library *P96Base, struct BitMap *bm)
@@ -336,6 +338,10 @@ LONG ogles2_rtg_enqueue(struct OGLES3RTGDraw *owner)
     ULONG count = batch->count;
     batch->count = 0;
     LONG rc = submitCommands(owner, batch->commands, count);
+    for (ULONG i = 0; i < batch->retiredCount; ++i) {
+        owner->binding.operations->destroyResource(owner->binding.context, batch->retiredImages[i]);
+    }
+    batch->retiredCount = 0;
     for (ULONG i = 0; i < count; ++i) {
         RTG3DHandle handle = batch->saved[i].transientBuffer;
         if (handle) {
@@ -397,6 +403,47 @@ BOOL ogles2_rtg_resource_queued(const struct OGLES3RTGDraw *owner, RTG3DHandle h
         }
     }
     return FALSE;
+}
+
+/* A queued draw still owns the old image after a texture is redefined.
+ * Keep its handle through submission, just like a transient vertex buffer. */
+void ogles2_rtg_retire_image(struct OGLES3RTGDraw *owner, RTG3DHandle handle)
+{
+    struct OGLES3RTGBatch *batch = owner->batch;
+    if (ogles2_rtg_resource_queued(owner, handle)) {
+        if (batch->retiredCount < OGLES3_RTG_BATCH_DRAWS) {
+            batch->retiredImages[batch->retiredCount++] = handle;
+            return;
+        }
+        ogles2_rtg_flush_resource(owner, handle, OGLES3_RTG_FLUSH_TEXTURE_RETIRE);
+    }
+    owner->binding.operations->destroyResource(owner->binding.context, handle);
+}
+
+/* Resource creation and the provider's upload staging area can both need
+ * the storage still held by this batch. Retry only after releasing images. */
+LONG ogles2_rtg_reclaim_images(struct OGLES3RTGDraw *owner)
+{
+    if (!owner->batch || !owner->batch->retiredCount) {
+        return RTG3D_NO_MEMORY;
+    }
+    ++owner->resourceFlushes;
+    ++owner->resourceFlushReasons[OGLES3_RTG_FLUSH_TEXTURE_RETIRE];
+    return ogles2_rtg_enqueue(owner);
+}
+
+LONG ogles2_rtg_create_resource(struct OGLES3RTGDraw *owner, const struct RTG3DResourceInfo *info,
+    RTG3DHandle *handle)
+{
+    struct RTG3DBinding *bind = &owner->binding;
+    LONG rc = bind->operations->createResource(bind->context, info, handle);
+    if (rc == RTG3D_NO_MEMORY) {
+        rc = ogles2_rtg_reclaim_images(owner);
+        if (rc == RTG3D_OK) {
+            rc = bind->operations->createResource(bind->context, info, handle);
+        }
+    }
+    return rc;
 }
 
 LONG ogles2_rtg_flush_resource(struct OGLES3RTGDraw *owner, RTG3DHandle handle, enum OGLES3RTGFlushReason reason)

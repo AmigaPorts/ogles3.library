@@ -342,9 +342,7 @@ static void releaseRTGImage(struct OGLES3RTGImage *image)
         owner = &(*owner)->nextOwner;
     *owner = image->nextOwner;
 
-    struct RTG3DBinding *bind = &image->owner->binding;
-    ogles2_rtg_flush_resource(image->owner, image->handle, OGLES3_RTG_FLUSH_TEXTURE_RETIRE);
-    bind->operations->destroyResource(bind->context, image->handle);
+    ogles2_rtg_retire_image(image->owner, image->handle);
     FreeVec(image);
 }
 
@@ -3784,9 +3782,9 @@ static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t,
     if (format == GL_DEPTH_COMPONENT16 && t->es3_rules) {
         struct RTG3DDepthImageInfo depth = {.image = info, .redOnly = TRUE};
         depth.image.size = sizeof(depth);
-        rc = bind->operations->createResource(bind->context, &depth.image, &image->handle);
+        rc = ogles2_rtg_create_resource(owner, &depth.image, &image->handle);
     } else {
-        rc = bind->operations->createResource(bind->context, &info, &image->handle);
+        rc = ogles2_rtg_create_resource(owner, &info, &image->handle);
     }
     if (rc != RTG3D_OK) {
         FreeVec(image);
@@ -3804,6 +3802,12 @@ static LONG createRTGImage(struct OGLES3RTGDraw *owner, struct OGLES3Texture *t,
                 .rowBytes = pitch, .byteCount = pitch * (block ? blocks4(h) : h),
                 .data = l < 0 ? (APTR)black : face->shadow[l]};
             rc = bind->operations->upload(bind->context, &transfer);
+            if (rc == RTG3D_NO_MEMORY) {
+                rc = ogles2_rtg_reclaim_images(owner);
+                if (rc == RTG3D_OK) {
+                    rc = bind->operations->upload(bind->context, &transfer);
+                }
+            }
         }
     }
     if (rc != RTG3D_OK) {

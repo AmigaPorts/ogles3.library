@@ -53,12 +53,13 @@ void ogles2_rtg_drop_buffers(struct OGLES3Context *ctx)
     }
 }
 
-static LONG upload(struct RTG3DBinding *bind, const void *src, ULONG bytes, RTG3DHandle *out)
+static LONG upload(struct OGLES3RTGDraw *owner, const void *src, ULONG bytes, RTG3DHandle *out)
 {
+    struct RTG3DBinding *bind = &owner->binding;
     struct RTG3DResourceInfo info = {.size = sizeof(info), .kind = RTG3D_BUFFER, .byteSize = bytes};
     if (!src || !bytes)
         return RTG3D_INVALID;
-    LONG rc = bind->operations->createResource(bind->context, &info, out);
+    LONG rc = ogles2_rtg_create_resource(owner, &info, out);
     if (rc)
         return rc;
     struct RTG3DTransfer transfer = {.size = sizeof(transfer), .resource = *out, .byteCount = bytes, .data = (APTR)src};
@@ -106,7 +107,7 @@ static LONG bufferHandle(struct OGLES3Context *ctx, struct OGLES3Buffer *buffer,
     struct OGLES3RTGBuffer *item = AllocVec(sizeof(*item), MEMF_ANY);
     if (!item)
         return RTG3D_NO_MEMORY;
-    LONG rc = upload(&owner->binding, ogles2_buffer_shadow(ctx, buffer), size, handle);
+    LONG rc = upload(owner, ogles2_buffer_shadow(ctx, buffer), size, handle);
     if (rc) {
         FreeVec(item);
         return rc;
@@ -132,7 +133,7 @@ static LONG constantAttrib(struct OGLES3Context *ctx, unsigned slot, struct RTG3
                 .byteCount = bytes, .data = (APTR)value};
             rc = owner->binding.operations->upload(owner->binding.context, &transfer);
         } else {
-            rc = upload(&owner->binding, value, bytes, &constant->handle);
+            rc = upload(owner, value, bytes, &constant->handle);
         }
         if (rc != RTG3D_OK)
             return rc;
@@ -294,7 +295,7 @@ static LONG snapshotArrays(struct OGLES3Context *ctx, struct RTG3DDraw *draw,
         }
     }
 
-    LONG rc = upload(&ctx->rtg_draw->binding, data, bytes, buffer);
+    LONG rc = upload(ctx->rtg_draw, data, bytes, buffer);
     FreeVec(data);
     if (rc != RTG3D_OK) {
         return rc;
@@ -462,7 +463,7 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
                 return RTG3D_INVALID;
             rc = bufferHandle(ctx, elements, &draw->indexBuffer);
         } else {
-            rc = upload(&owner->binding, indices, bytes, &transient);
+            rc = upload(owner, indices, bytes, &transient);
             draw->indexBuffer = transient;
         }
         if (rc)
