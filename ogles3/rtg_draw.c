@@ -423,20 +423,24 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
         return rc;
     struct RTG3DTextureBinding textures[OGLES3_MAX_TEXTURE_UNITS];
     b.textures = textures;
-    GLboolean units[OGLES3_MAX_TEXTURE_UNITS] = {0};
+    GLenum units[OGLES3_MAX_TEXTURE_UNITS] = {0};
     for (unsigned i = 0; i < p->image->nuniforms; ++i) {
         const struct OGLES3ImageUniform *u = &p->image->uniforms[i];
-        if (u->type == GL_SAMPLER_CUBE) return RTG3D_UNSUPPORTED;
-        if (u->type != GL_SAMPLER_2D || p->uniform_loc[i] == 0xffff) continue;
+        if ((u->type != GL_SAMPLER_2D && u->type != GL_SAMPLER_CUBE) || p->uniform_loc[i] == 0xffff) {
+            continue;
+        }
         unsigned n = u->array ? u->array : 1;
         for (unsigned e = 0; e < n; ++e) {
             unsigned unit = p->sampler_unit[p->uniform_loc[i] + e];
             if (unit >= OGLES3_MAX_TEXTURE_UNITS) return RTG3D_INVALID;
+            if (units[unit] && units[unit] != u->type) {
+                return RTG3D_INVALID;
+            }
             if (!units[unit]) {
-                rc = ogles2_rtg_sampler(ctx, unit, &textures[b.textureCount]);
+                rc = ogles2_rtg_sampler(ctx, unit, u->type == GL_SAMPLER_CUBE, &textures[b.textureCount]);
                 if (rc) return rc;
                 ++b.textureCount;
-                units[unit] = GL_TRUE;
+                units[unit] = u->type;
             }
         }
     }
