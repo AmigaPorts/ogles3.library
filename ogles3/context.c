@@ -193,7 +193,7 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
             goto fail_ctx;
         }
         if (ctx->rtg_draw) {
-            if (ctx->msaa) {
+            if (ctx->msaa && !(ctx->rtg_draw->caps.features & RTG3D_CAP_DRAWABLE_MSAA4)) {
                 ogles2_log("RTG3D: 4x MSAA is unavailable on this drawable");
                 why = OGLES3_CCE_UNSUPPORTED;
                 goto fail_ctx;

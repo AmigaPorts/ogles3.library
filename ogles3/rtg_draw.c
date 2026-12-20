@@ -323,8 +323,7 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
     if (!owner->program)
         return RTG3D_INVALID;
     const struct OGLES3State *s = &ctx->state;
-    if (ctx->msaa ||
-        s->polygon_mode != GL_FILL || s->provoking_vertex != GL_LAST_VERTEX_CONVENTION ||
+    if (s->polygon_mode != GL_FILL || s->provoking_vertex != GL_LAST_VERTEX_CONVENTION ||
         s->clip_origin != GL_LOWER_LEFT_EXT || s->clip_depth != GL_NEGATIVE_ONE_TO_ONE_EXT ||
         (s->caps & ~(OGLES3_CAP_SCISSOR_TEST | OGLES3_CAP_DITHER | OGLES3_CAP_DEPTH_TEST |
             OGLES3_CAP_STENCIL_TEST | OGLES3_CAP_CULL_FACE | OGLES3_CAP_BLEND)))
