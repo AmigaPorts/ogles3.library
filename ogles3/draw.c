@@ -2742,7 +2742,7 @@ static inline __attribute__((always_inline)) ULONG draw_packets(UBYTE *b, UBYTE 
             put_le32(b + 31, ioffset);
             return 35;
         }
-        put_le32(b + 27, ioffset); /* the base vertex of indices read on the GPU (gpu_elements), else 0 */
+        put_le32(b + 27, ioffset); /* the indices' byte offset in the buffer (read in place, d->ip), else 0 */
         return 31;
     }
     if (instances > 1) { /* packet 38: the mode a byte, length, instances, first vertex */
@@ -3533,6 +3533,19 @@ static __attribute__((noinline)) void indirect_packets(V3DContext *v, const stru
     }
 }
 
+/* BASE_VERTEX_BASE_INSTANCE (packet 43): the base vertex added to the next
+ * draw's indices, for that draw only (Mesa's v3dx_draw.c); the base
+ * instance 0. Out of line: only gpu_elements' draws send it. */
+static __attribute__((noinline)) void base_vertex_packet(V3DContext *v, LONG base_vertex)
+{
+    UBYTE *b = v3d_buffer_claim_memory(v->current_buf, 9);
+    if (!b)
+        return;
+    b[0] = v3d_OP_BASE_VERTEX_BASE_INSTANCE;
+    put_le32(b + 1, (ULONG)base_vertex);
+    put_le32(b + 5, 0);
+}
+
 /* A draw whose counts or indices the CPU does not read (docs/GLES3_PLAN.md,
  * the remaining gaps, item 5): indices on the GPU (gpu_elements), or an
  * indirect command (the indirect draws). Every array then covers its whole
@@ -3541,7 +3554,7 @@ static __attribute__((noinline)) void indirect_packets(V3DContext *v, const stru
 struct gpu_draw
 {
     ULONG idx_addr, idx_bytes; /* 32-bit indices read where they lie (0: copied through `el`) */
-    ULONG ioffset;             /* the base vertex added to them (INDEXED_PRIM_LIST's index offset) */
+    LONG base_vertex;          /* added to them: BASE_VERTEX_BASE_INSTANCE before the draw (draw_arrays) */
     ULONG ind_addr;            /* an indirect command's address (0: none) */
     BOOL fed;                  /* transform feedback wrote one of them in the open job */
 };
@@ -4076,7 +4089,7 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
     }
 
     /* Binning list. */
-    ioffset = __builtin_expect(gd != 0, 0) ? gd->ioffset : el && d->ip ? d->ip_off : 0;
+    ioffset = el && d->ip ? d->ip_off : 0; /* a gpu_draw's: 0 (d->ip is), its address the indices' own */
     mark(ctx, 6);
     v->current_buf = &v->binning_buf[v->build_slot];
     emit_state(ctx, &d->dd, (int)mode, fs);
@@ -4094,12 +4107,16 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
     if (__builtin_expect(ogles2_draw_rare, 0) && GEN && !ctx->draw_gpu_count) /* GL_PRIMITIVES_GENERATED, on the CPU */
         ogles2_query_gen_add(ctx, prims_of(mode, el ? (ULONG)el->count & 0x7FFFFFFFUL : (ULONG)count) *
                                       (ULONG)instances);
-    if (__builtin_expect(gd != 0, 0) && gd->ind_addr) {
-        indirect_packets(v, cs, vs, rec, nslots, mode, el, itype_gl, idx_addr, idx_size, gd->ind_addr, g);
-        if (ctx->draw_gpu_count)
-            ogles2_xfb_gpu_counts(ctx, xfb);
-        mark(ctx, 7);
-        return;
+    if (__builtin_expect(gd != 0, 0)) {
+        if (gd->ind_addr) {
+            indirect_packets(v, cs, vs, rec, nslots, mode, el, itype_gl, idx_addr, idx_size, gd->ind_addr, g);
+            if (ctx->draw_gpu_count)
+                ogles2_xfb_gpu_counts(ctx, xfb);
+            mark(ctx, 7);
+            return;
+        }
+        if (gd->base_vertex)
+            base_vertex_packet(v, gd->base_vertex);
     }
     if (packets_ok(v)) {
         int itype = !el ? -1
@@ -4314,8 +4331,10 @@ static BOOL arrays_whole(struct OGLES3Context *ctx, const struct OGLES3Program *
 
 /* glDrawElements with 32-bit indices the GPU wrote (a compute shader,
  * transform feedback) in the element array buffer: read where they lie,
- * nothing rebased, the base vertex the packet's index offset, every array
- * whole (gpu_draw); no wait for the render and no copy back
+ * nothing rebased, the base vertex in BASE_VERTEX_BASE_INSTANCE (until
+ * 2026-12-21 it went into INDEXED_PRIM_LIST's index offset, a byte offset
+ * into the indices: a base vertex other than 0 read the wrong ones), every
+ * array whole (gpu_draw); no wait for the render and no copy back
  * (docs/GLES3_PLAN.md, the remaining gaps, item 5). FALSE: not so (the CPU
  * path); TRUE: drawn, or nothing to draw (logged). The caller checked the
  * arguments, the framebuffer and the program. */
@@ -4341,7 +4360,7 @@ static BOOL gpu_elements(struct OGLES3Context *ctx, struct OGLES3Program *p, GLe
     }
     g.idx_addr = w + off;
     g.idx_bytes = size - off;
-    g.ioffset = (ULONG)basevertex;
+    g.base_vertex = basevertex;
     g.fed = fed;
     el.type = GL_UNSIGNED_INT;
     el.count = count;

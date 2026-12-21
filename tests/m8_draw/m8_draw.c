@@ -3426,7 +3426,9 @@ static void test_vao2(int indirect)
  * the remaining gaps, item 5): es31gpu writes vertices, 32-bit indices and
  * both indirect commands into storage buffers; es3inst draws them (its
  * colour the current value of col, magenta) through glDrawArrays first 4,
- * glDrawElements of indices 0-2, glDrawArraysIndirect and
+ * glDrawElements of indices 0-2, glDrawElementsBaseVertexOES of indices 3-5
+ * with base vertex 4 (and instanced; then without it: nothing on the
+ * screen), glDrawArraysIndirect and
  * glDrawElementsIndirect (indices 3-5, base vertex 4), each over the whole
  * framebuffer; then the vertices read back by the CPU (the shadow made
  * current from the GPU's words at that use). */
@@ -3477,6 +3479,20 @@ static void test_gpu_written(void)
     glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
     check(glGetError() == GL_NO_ERROR && pixel_is(32, 32, 255, 0, 255, 255, 0),
           "GPU-written buffers: glDrawElements of 32-bit indices a compute shader wrote");
+    /* A base vertex with them (until 2026-12-21 it went into the packet's
+     * index offset, a byte offset: indices 4 bytes on were read) */
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDrawElementsBaseVertexOES(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (const void *)12, 4);
+    check(glGetError() == GL_NO_ERROR && pixel_is(32, 32, 255, 0, 255, 255, 0),
+          "GPU-written buffers: glDrawElementsBaseVertexOES, indices 3-5, base vertex 4");
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDrawElementsInstancedBaseVertexOES(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (const void *)12, 2, 4);
+    check(glGetError() == GL_NO_ERROR && pixel_is(32, 32, 255, 0, 255, 255, 0),
+          "GPU-written buffers: glDrawElementsInstancedBaseVertexOES, 2 instances, base vertex 4");
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (const void *)12);
+    check(glGetError() == GL_NO_ERROR && pixel_is(32, 32, 0, 0, 0, 0, 0),
+          "GPU-written buffers: indices 3-5 then without one: off the screen (one draw's only)");
     glClear(GL_COLOR_BUFFER_BIT);
     glDrawArraysIndirect(GL_TRIANGLES, 0);
     check(glGetError() == GL_NO_ERROR && pixel_is(32, 32, 255, 0, 255, 255, 0),
