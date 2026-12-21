@@ -199,7 +199,9 @@ draw into the default framebuffer now; `share_draw_same` 6.16 against `share1_dr
 bytes before `draw.c`'s code (`padb.sh`): HEAD's spread under 2%, the build +1.1% to +3.6% at every padding; without the
 two lines it was 1.4-2.8% faster than HEAD, its `draw.o` HEAD's to the function. Now `draw.c` is HEAD's (`nm`: every
 function the same size). **Lesson:** a line added to the draw path can cost a call a draw through inlining; compare
-`m68k-amigaos-nm -S` of `draw.o` against HEAD's before measuring. **Test build 1.7 for the port (2026-12-21, from `2f97b56`):**
+`m68k-amigaos-nm -S` of `draw.o` against HEAD's before measuring. **Test build 1.7 for the port (2026-12-21, first from `2f97b56`; rebuilt from `778ab4f` with the faster
+float uniforms and the base vertex fix, the ReadMe with both: `m5-1` 293 PASS, `m8-5` 431 PASS with it in `LIBS:`,
+`results/ogles2-m8-5-20261221-235327`; the figures below are the first build's):**
 `tests/a1200/out/testbuild/ogles3-1.7-test-20261221.lha` (not in git; `OGLES3_LIB_REVISION` 7, date 21.12.2026,
 release "1.7 test" only in the build's copy), with `bin/drawbench`, `include/libraries/ogles3.h` (the tag) and a ReadMe:
 the two changes, the tag's value (0xCF4C1009), their table again (beta2 1.7 1.7 beta2), the whole frame's time from the
