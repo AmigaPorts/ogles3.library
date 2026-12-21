@@ -3367,6 +3367,33 @@ static void set_uniform(struct OGLES3Context *ctx, GLint location, GLsizei count
             p->sampler_unit[location + i] = (UBYTE)iv[i];
         return;
     }
+    /* Floats into a float uniform (glUniform*f, glUniformMatrix*fv; the
+     * checks above: kind is K_FLOAT too): their bits as they are, each
+     * place's constant buffers fetched once and its version moved once.
+     * ogles2_cbuf_set word by word, the address multiplied out and the kind
+     * tested for each, was most of glUniformMatrix4fv's 0.69 us
+     * (tests/perf/drawbench, the PC sampler, 2026-12-21). */
+    if (ukind == K_FLOAT) {
+        for (pl = 0; pl < u->nplaces; pl++) {
+            const struct OGLES3Place *place = &u->places[pl];
+            int st = place->stage;
+            ULONG *cb = p->cbuf[st], *cl = p->cbuf_le[st], lim = p->image->cbuf_words[st];
+            const ULONG *src = (const ULONG *)(const void *)fv;
+            for (i = 0, e = first; i < count; i++, e++) {
+                ULONG at = place->offset + (ULONG)e * place->elem_stride;
+                for (c = 0; c < cols; c++, at += place->vec_stride)
+                    for (k = 0; k < comps; k++) {
+                        ULONG w = *src++;
+                        if (at + k < lim) {
+                            cb[at + k] = w;
+                            cl[at + k] = (w >> 24) | ((w >> 8) & 0xff00UL) | ((w << 8) & 0xff0000UL) | (w << 24);
+                        }
+                    }
+            }
+            p->cbuf_ver[st]++; /* draw.c's kept uniform streams are made again */
+        }
+        return;
+    }
     for (pl = 0; pl < u->nplaces; pl++) {
         const struct OGLES3Place *place = &u->places[pl];
         for (i = 0, e = first; i < count; i++, e++)

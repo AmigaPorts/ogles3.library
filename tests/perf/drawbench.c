@@ -509,6 +509,75 @@ static void t_scene_upd(int n)
 }
 #endif
 
+/* A game's lit draw: a vertex shader with a matrix, a normal matrix and
+ * four lights (about 50 uniform words, constants between them), its matrix
+ * changed before each draw, so both vertex streams (coordinate and vertex
+ * shader) are written again each draw (docs/GLES3_PLAN.md: the uniform
+ * stream's cost a word). */
+static const char *lit_vs =
+    "attribute vec3 a_pos; attribute vec2 a_tc; attribute vec4 a_col;\n"
+    "uniform mat4 u_mvp; uniform mat3 u_nm; uniform vec3 u_ldir[4]; uniform vec3 u_lcol[4]; uniform vec4 u_amb;\n"
+    "varying vec4 v_col;\n"
+    "void main() {\n"
+    "  vec3 n = normalize(u_nm * vec3(a_tc, 1.0)); vec3 c = u_amb.rgb;\n"
+    "  for (int i = 0; i < 4; i++) c += u_lcol[i] * max(dot(n, u_ldir[i]), 0.0);\n"
+    "  v_col = vec4(c, 1.0) * a_col; gl_Position = u_mvp * vec4(a_pos, 1.0); }\n";
+static const char *lit_fs = "precision mediump float; varying vec4 v_col; void main() { gl_FragColor = v_col; }\n";
+static GLuint lit_prog;
+static GLint lit_mvp;
+static BOOL lit_setup(void)
+{
+    static const GLfloat nm[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    static const GLfloat dir[12] = {0, 0, 1, 0, 1, 0, 1, 0, 0, 0.6f, 0.8f, 0};
+    static const GLfloat col[12] = {0.5f, 0.5f, 0.5f, 0.2f, 0.3f, 0.4f, 0.1f, 0.1f, 0.1f, 0.3f, 0.2f, 0.1f};
+    GLuint v, f;
+    GLint ok = 0;
+    if (lit_prog)
+        return TRUE;
+    v = glCreateShader(GL_VERTEX_SHADER);
+    f = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(v, 1, &lit_vs, 0);
+    glShaderSource(f, 1, &lit_fs, 0);
+    glCompileShader(v);
+    glCompileShader(f);
+    lit_prog = glCreateProgram();
+    glAttachShader(lit_prog, v);
+    glAttachShader(lit_prog, f);
+    glBindAttribLocation(lit_prog, 0, "a_pos");
+    glBindAttribLocation(lit_prog, 1, "a_tc");
+    glBindAttribLocation(lit_prog, 2, "a_col");
+    glLinkProgram(lit_prog);
+    glDeleteShader(v);
+    glDeleteShader(f);
+    glGetProgramiv(lit_prog, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        glDeleteProgram(lit_prog);
+        lit_prog = 0;
+        return FALSE;
+    }
+    glUseProgram(lit_prog);
+    lit_mvp = glGetUniformLocation(lit_prog, "u_mvp");
+    glUniformMatrix3fv(glGetUniformLocation(lit_prog, "u_nm"), 1, GL_FALSE, nm);
+    glUniform3fv(glGetUniformLocation(lit_prog, "u_ldir"), 4, dir);
+    glUniform3fv(glGetUniformLocation(lit_prog, "u_lcol"), 4, col);
+    glUniform4f(glGetUniformLocation(lit_prog, "u_amb"), 0.2f, 0.2f, 0.2f, 1.0f);
+    glUseProgram(prog[0]);
+    return TRUE;
+}
+static void t_lit(int n)
+{
+    int i;
+    glUseProgram(lit_prog);
+    t_draw(0);
+    for (i = 0; i < n; i++) {
+        mvp[12] = (float)(i & 7) * 0.001f;
+        glUniformMatrix4fv(lit_mvp, 1, GL_FALSE, mvp);
+        glDrawElements(GL_TRIANGLES, NI, GL_UNSIGNED_SHORT, 0);
+    }
+    mvp[12] = 0.0f;
+    glUseProgram(prog[0]);
+}
+
 /* The same draws into a framebuffer object (a 128x128 colour texture and a
  * 16-bit depth renderbuffer, a game's render target): what a draw into an
  * object costs beyond one into the default framebuffer (a game port's
@@ -614,6 +683,7 @@ int main(int argc, char **argv)
         {"draw_program_switched", t_draw_prog, 100},
         {"draw_texture_switched", t_draw_tex, 100},
         {"draw_matrix_pointers", t_draw_state, 100},
+        {"draw_lit_matrix", t_lit, 100},
 #ifndef BENCH_OGLES2
         {"glBindVertexArray", t_bindvao, 400},
         {"scene_vao_per_draw", t_scene, SCENE},
@@ -695,6 +765,10 @@ int main(int argc, char **argv)
         if (tests[k].f == t_fbo_scene && !fbo_setup())
             continue;
 #endif
+        if (tests[k].f == t_lit && !lit_setup()) {
+            printf("TEST %s %-24s does not link\n", LIB, tests[k].name);
+            continue;
+        }
         if (tests[k].f == t_fbo_draw && !fbo_setup()) {
             printf("TEST %s %-24s incomplete framebuffer\n", LIB, tests[k].name);
             continue;

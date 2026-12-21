@@ -58,7 +58,7 @@ generation and data serial agree, marking it read by each job. `m8_draw`'s `test
 three broken builds to prove them (`ogles3.brkA` to `C` in `tests/a1200/out/`). **Found while at it:** `gpu_elements`
 passes the base vertex as INDEXED_PRIM_LIST's index offset, which is a byte offset into the index buffer (Mesa sends
 the base vertex in BASE_VERTEX_BASE_INSTANCE): GPU-written 32-bit indices with a base vertex other than 0 would be
-read from the wrong place. Not run.
+read from the wrong place. **Fixed 2026-12-21** (below, "The base vertex of GPU-written indices").
 **Run on the A1200 (2026-12-17):** `m8-5` **420 passed, none failed** (`test_in_place`'s twelve: the ten above, an
 element buffer changed between two draws of a frame and then drawn the next frame, and one written through a mapping).
 Broken builds (`ogles3.brkA` to `D` in `tests/a1200/out/`): 11 failed (A: arrays not moved back), 1 (B: dynamic and
@@ -199,9 +199,45 @@ draw into the default framebuffer now; `share_draw_same` 6.16 against `share1_dr
 bytes before `draw.c`'s code (`padb.sh`): HEAD's spread under 2%, the build +1.1% to +3.6% at every padding; without the
 two lines it was 1.4-2.8% faster than HEAD, its `draw.o` HEAD's to the function. Now `draw.c` is HEAD's (`nm`: every
 function the same size). **Lesson:** a line added to the draw path can cost a call a draw through inlining; compare
-`m68k-amigaos-nm -S` of `draw.o` against HEAD's before measuring. **Trap:** a dEQP run
+`m68k-amigaos-nm -S` of `draw.o` against HEAD's before measuring. **Test build 1.7 for the port (2026-12-21, from `2f97b56`):**
+`tests/a1200/out/testbuild/ogles3-1.7-test-20261221.lha` (not in git; `OGLES3_LIB_REVISION` 7, date 21.12.2026,
+release "1.7 test" only in the build's copy), with `bin/drawbench`, `include/libraries/ogles3.h` (the tag) and a ReadMe:
+the two changes, the tag's value (0xCF4C1009), their table again (beta2 1.7 1.7 beta2), the whole frame's time from the
+log, and an order to try: the game context's frame N drawn but not flushed, then the other context's frame N-1 and swap,
+then `glFlush` (`take_gpu` finishes another context's render left running before a submission: their order makes the
+swap wait for frame N). On our A1200, installed in `LIBS:`: `m5-1` 293 PASS (the tag's log lines), `m8-5` 428 PASS
+("1.7 init (21.12.2026, release 1.7 test)"), drawbench `fbo_draw_same` 5.90, `share1_draw_same` 5.60 us. `LIBS:` on the
+station holds 1.7. **Trap:** a dEQP run
 broken off on the Amiga left the library open: the next runs used the old one in memory (its log's numbering did not
 start at 1; "tag ... not supported yet"); a reboot before checking a build.
+**The base vertex of GPU-written indices (fixed 2026-12-21; not released yet):** `gpu_elements` (32-bit indices a
+compute shader or transform feedback wrote, read where they lie) put the base vertex into INDEXED_PRIM_LIST's index
+offset, which on V3D 4.2 is a byte offset into the index buffer (Mesa's `v3dx_draw.c`: `index_offset = start *
+index_size`; the base vertex in packet 43, BASE_VERTEX_BASE_INSTANCE, "for the next draw call only"): a draw with
+base vertex 4 read the indices 4 bytes on. Now its index offset is 0 (its address the indices' own) and `draw_arrays`
+writes packet 43 before the draw (`base_vertex_packet`, out of line; `draw.o`'s inlining unchanged, `nm`). The other
+paths were right: CPU copies are rebased, indices read in place fold the base vertex into the arrays' addresses,
+the indirect draws take it from the GPU's command. `m8_draw`'s `test_gpu_written`: `glDrawElementsBaseVertexOES` of
+the compute shader's indices 3-5 with base vertex 4, the same instanced twice, then without it (nothing drawn: one
+draw's only). On the A1200: with 2f97b56's library the first two FAIL (`results/ogles2-m8-5-20261221-211644`), with
+the fix `m8-5` 431 PASS (`-212031`); dEQP-GLES31 `draw_base_vertex` 114, `draw_indirect` 203 and 18 not supported,
+dEQP-GLES3 `draw` 323, none failed; drawbench rebooted, 2f97b56 against the fix, A B B A: every test within -2.5% to
++5.2% both ways (`glBufferSubData_960B` +5.2%, its code untouched: placement), `draw_same` +0.8%.
+**(4) and (2b) looked into (2026-12-21; drawbench rebooted before each run, three paddings a build, two runs each):**
+*(4), uniforms.* The stream is not the cost: new test `draw_lit_matrix` (a matrix, a normal matrix, four lights; both
+vertex streams, about 105 words, written again each draw) under the PC sampler: about 7 ns a word (estimated from the
+samples), not the 48 of the port's probe P log. Tried and dropped: the constants from a template and the constant buffer
+words in runs (`draw_lit_matrix` +1.3%). The cost was the upload: `set_uniform` called `ogles2_cbuf_set` for each word.
+Now floats are written directly, a stage's version moved once a call (`program.c`): `glUniformMatrix4fv` 682 -> 527 ns
+(-23%), `glUniform4f` -7.5%, `draw_lit_matrix` -2.9%, `draw_matrix_pointers` -2.6%, the rest within noise. The new loop
+against the old on the PC: 300,000 random uniforms, no difference. On the A1200 with it: `m5-1` 293 PASS, `m8-5`
+431 PASS, dEQP-GLES3 `uniform_api` 2,181 of 2,181 (`results/ogles2-m5-1-20261221-234227`, `ogles2-m8-5-20261221-234327`,
+`ogles2-m8-2c-20261221-234843`). The station went off the network at 23:14 during a benchmark's reboot (a power cycle; not known why).
+*(2b), the static buffers' cost to other draws: real, left.* Without that work draws from other buffers are about 2.5%
+faster (`draw_same` -2.4%, client arrays -2.6%), static ones 8-21% slower. It is the in-place index decision (without it
+`draw_same` -2.2%, the scene tests +14%), not the kept copies' check (without it `draw_same` +0.3%, the scenes +6%).
+Tried and dropped: `copy_array`'s static branch out of line (static draws 5-7% slower, the others no faster); the
+decision behind one test and out of line (`draw_same` +5.6%, `draw_static_indexed` +5.7%; 8 of 12 runs).
 **Uploads timed only with a probe (2026-12-18):** `glBufferData`, `glBufferSubData`,
 `glTexImage2D` and `glTexSubImage2D` read the timer twice at every call, for the log's upload totals, as the draws
 did; now only with `W` or `P` (`ogles2_upload_timed`), and without them the log's closing line gives the draws'
@@ -213,9 +249,9 @@ the draw tests -2.3% to +3% (their code unchanged: placement); in one binary `W`
 `b0`): 2148 frames in 67.1 s, 32.0 fps both; 28109 against 28103 us between swaps (its uploads 604 us a frame): no
 difference a run shows.
 **Next here:** (1) and (2) are done (above, commit `03bccf8` on `es32`): a test build for the port, whose frames are
-mostly static meshes; (2b) the ~2% they cost the other draws (`draw_arrays`' spills); (2c) `gpu_elements`' base vertex
-(above); (3) `draw_same`'s 5%: the clock reads only with a probe (above, committed); the fragment stream's reuse set aside, no
-gain against 1.5 measurable (the sampler: placement, not the work); (4) the uniform stream's cost a word (~48 ns). For the port, no library change:
+mostly static meshes; (2b) the ~2% they cost the other draws (`draw_arrays`' spills; looked into 2026-12-21, left, below); (2c) `gpu_elements`' base vertex
+(above; fixed 2026-12-21); (3) `draw_same`'s 5%: the clock reads only with a probe (above, committed); the fragment stream's reuse set aside, no
+gain against 1.5 measurable (the sampler: placement, not the work); (4) the uniform stream's cost a word (~48 ns; 2026-12-21: about 7, below). For the port, no library change:
 a window that is all of a screen of its own (no copy, `window_is_screen`), and its framebuffer object drawn before the
 default framebuffer's first draw (two jobs a frame, not three).
 
