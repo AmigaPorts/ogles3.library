@@ -113,6 +113,20 @@ extern "C" {
  * value fails aglCreateContext2 with OGLES3_CCE_BAD_TAGS. Libraries
  * before release 1.0.3 ignore the tag. */
 #define OGLES3_CCT_PISTORM_BUFFERS          (OGLES3_CCT_PISTORM_MIN + 8)
+/* BOOL (aglCreateContext2 only): with TRUE the program promises that this
+ * context is used only by the task that creates it. Contexts that share
+ * objects (OGLES3_CCT_SHARE_WITH) take their group's semaphore at every
+ * call, as they may be used from several tasks; a group whose every member
+ * was created with TRUE by one task takes none (a program that draws with
+ * two contexts of one task: a frame drawn into a framebuffer object while
+ * another context shows the last one). A member created without it, or by
+ * another task, puts the semaphore back for the whole group. A swap,
+ * glFlush or glFinish from another task while the group takes none (checked
+ * there, about once a frame, not at every call) is the program's fault: the
+ * library logs it once and takes the semaphore from then on, but what other
+ * calls did meanwhile is not undone. Earlier libraries ignore the tag (a
+ * line in the log) and keep the semaphore. */
+#define OGLES3_CCT_PISTORM_SHARE_ONE_TASK   (OGLES3_CCT_PISTORM_MIN + 9)
 
 /* Error codes written to aglCreateContext2's *errcode. */
 #define OGLES3_CCE_OK              0

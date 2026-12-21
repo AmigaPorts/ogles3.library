@@ -22,6 +22,12 @@
  * the contexts of a group before using them from several tasks: a call
  * already running in another task when the second member joins is not
  * waited for.
+ *
+ * A group whose every member was created with OGLES3_CCT_PISTORM_SHARE_ONE_TASK
+ * by one task takes no semaphore: that task's calls come one after another
+ * anyway (a game port's two contexts, 2026-12-21: the semaphore cost about
+ * 1.1 ms a frame). Each swap, glFlush and glFinish of such a member checks
+ * the task (ogles2_share_task_check); another's puts the semaphore back.
  */
 #include <exec/memory.h>
 #include <proto/exec.h>
@@ -29,12 +35,46 @@
 #include "ogles3_internal.h"
 #include "v3d_context.h"
 
-/* Every member takes the group's semaphore while there are two or more. */
+/* The task every member was created by with OGLES3_CCT_PISTORM_SHARE_ONE_TASK,
+ * else 0 (a member without it, or two tasks). */
+static struct Task *one_task(const struct OGLES3Share *sh)
+{
+    const struct OGLES3Context *m;
+    struct Task *t = sh->first ? sh->first->share_task : 0;
+    for (m = sh->first; m && t; m = m->share_next)
+        if (m->share_task != t)
+            return 0;
+    return t;
+}
+
+/* Every member takes the group's semaphore while there are two or more,
+ * unless all are one task's by OGLES3_CCT_PISTORM_SHARE_ONE_TASK. */
 static void set_locks(struct OGLES3Share *sh)
 {
     struct OGLES3Context *m;
+    struct SignalSemaphore *l = sh->members > 1 && !one_task(sh) ? &sh->lock : 0;
     for (m = sh->first; m; m = m->share_next)
-        m->share_lock = sh->members > 1 ? &sh->lock : 0;
+        m->share_lock = l;
+}
+
+/* A call from another task than the one the group's members were created by
+ * (ogles2_share_task_check): the promise is broken. The tag is forgotten for
+ * every member, and the semaphore taken from the next call on; the calls
+ * already made, and one running in the other task, were not protected. */
+void ogles2_share_wrong_task(struct OGLES3Context *ctx)
+{
+    struct OGLES3Share *sh = ctx->share;
+    struct OGLES3Context *m;
+    ObtainSemaphore(&sh->lock);
+    if (!ctx->share_lock && ctx->share_task) {
+        for (m = sh->first; m; m = m->share_next)
+            m->share_task = 0;
+        set_locks(sh);
+        ogles2_log("share group: context 0x%08lx called from task 0x%08lx, not the one "
+                   "OGLES3_CCT_PISTORM_SHARE_ONE_TASK named: the group's semaphore from now on",
+                   (ULONG)ctx, (ULONG)FindTask(0));
+    }
+    ReleaseSemaphore(&sh->lock);
 }
 
 BOOL ogles2_share_join(struct OGLES3Context *ctx, struct OGLES3Context *with)
@@ -48,6 +88,9 @@ BOOL ogles2_share_join(struct OGLES3Context *ctx, struct OGLES3Context *with)
         sh->first = ctx;
         sh->members++;
         set_locks(sh);
+        if (!ctx->share_lock)
+            ogles2_log("share group: %ld contexts of task 0x%08lx (OGLES3_CCT_PISTORM_SHARE_ONE_TASK): no semaphore",
+                       (LONG)sh->members, (ULONG)ctx->share_task);
         ReleaseSemaphore(&sh->lock);
         return TRUE;
     }

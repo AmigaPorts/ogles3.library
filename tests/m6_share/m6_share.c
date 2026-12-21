@@ -13,6 +13,8 @@
  *   delete    B deletes a texture A has bound: A's binding goes to 0
  *   program   A deletes a program current in B: it lives until B lets go
  *   order     A is destroyed first; B keeps the objects
+ * All of it twice: as above, then with OGLES3_CCT_PISTORM_SHARE_ONE_TASK
+ * (A and B's group, one task's, takes no semaphore).
  */
 #include <stdio.h>
 #include <string.h>
@@ -128,10 +130,14 @@ static void show(GLuint tex1, GLuint vb, GLuint t)
     aglSwapBuffers();
 }
 
-int main(void)
+static struct BitMap *bma, *bmb, *bmc;
+static struct RastPort rpa, rpb, rpc;
+
+/* The whole test, its contexts created with OGLES3_CCT_PISTORM_SHARE_ONE_TASK
+ * `one` (all of them this task's: with TRUE, A and B's group takes no
+ * semaphore, share.c). 20: it cannot go on. */
+static int pass_with(ULONG one)
 {
-    struct BitMap *bma, *bmb, *bmc;
-    struct RastPort rpa, rpb, rpc;
     void *a, *b, *c, *bad;
     ULONG err = 0, before, after;
     GLuint smooth, tex1, vb, t, t2, rt, fb, name;
@@ -140,29 +146,10 @@ int main(void)
     char msg[160];
     int k, wrong;
 
-    printf("ogles2 M6: shared objects, several contexts\n");
-    GfxBase = (struct GfxBase *)OpenLibrary((STRPTR) "graphics.library", 39);
-    CyberGfxBase = OpenLibrary((STRPTR) "cybergraphics.library", 41);
-    if (!GfxBase || !CyberGfxBase || !OGLES3Open()) {
-        printf("needs graphics, cybergraphics 41 and %s\n", OGLES3NAME);
-        return 20;
-    }
-    bma = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
-    bmb = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
-    bmc = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
-    if (!bma || !bmb || !bmc) {
-        printf("FAIL: no bitmaps\n");
-        return 20;
-    }
-    InitRastPort(&rpa);
-    rpa.BitMap = bma;
-    InitRastPort(&rpb);
-    rpb.BitMap = bmb;
-    InitRastPort(&rpc);
-    rpc.BitMap = bmc;
+    printf("-- the contexts with OGLES3_CCT_PISTORM_SHARE_ONE_TASK %s\n", one ? "TRUE" : "FALSE");
     before = AvailMem(MEMF_ANY);
 
-    a = aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bma, TAG_DONE);
+    a = aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bma, OGLES3_CCT_PISTORM_SHARE_ONE_TASK, one, TAG_DONE);
     check(a != 0, "context A");
     if (!a)
         return 20;
@@ -170,9 +157,10 @@ int main(void)
     sprintf(msg, "OGLES3_CCT_SHARE_WITH something else: no context, error %lu (%d)", (unsigned long)err,
             OGLES3_CCE_BAD_TAGS);
     check(!bad && err == OGLES3_CCE_BAD_TAGS, msg);
-    b = aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bmb, OGLES3_CCT_SHARE_WITH, (ULONG)a, TAG_DONE);
+    b = aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bmb, OGLES3_CCT_SHARE_WITH, (ULONG)a,
+                              OGLES3_CCT_PISTORM_SHARE_ONE_TASK, one, TAG_DONE);
     check(b != 0, "context B, sharing with A");
-    c = aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bmc, TAG_DONE);
+    c = aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bmc, OGLES3_CCT_PISTORM_SHARE_ONE_TASK, one, TAG_DONE);
     check(c != 0, "context C, alone");
     if (!b || !c)
         return 20;
@@ -330,6 +318,34 @@ int main(void)
     after = AvailMem(MEMF_ANY);
     sprintf(msg, "destroy returns the memory (%ld bytes difference)", (long)after - (long)before);
     check(after + 32768 >= before, msg);
+    return 0;
+}
+
+int main(void)
+{
+    printf("ogles2 M6: shared objects, several contexts\n");
+    GfxBase = (struct GfxBase *)OpenLibrary((STRPTR) "graphics.library", 39);
+    CyberGfxBase = OpenLibrary((STRPTR) "cybergraphics.library", 41);
+    if (!GfxBase || !CyberGfxBase || !OGLES3Open()) {
+        printf("needs graphics, cybergraphics 41 and %s\n", OGLES3NAME);
+        return 20;
+    }
+    bma = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
+    bmb = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
+    bmc = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
+    if (!bma || !bmb || !bmc) {
+        printf("FAIL: no bitmaps\n");
+        return 20;
+    }
+    InitRastPort(&rpa);
+    rpa.BitMap = bma;
+    InitRastPort(&rpb);
+    rpb.BitMap = bmb;
+    InitRastPort(&rpc);
+    rpc.BitMap = bmc;
+    /* As before, then A and B a group of one task's contexts (no semaphore) */
+    if (pass_with(FALSE) || pass_with(TRUE))
+        return 20;
     FreeBitMap(bma);
     FreeBitMap(bmb);
     FreeBitMap(bmc);

@@ -10,6 +10,9 @@
  *   turns    both tasks render into framebuffer objects of their own
  *            contexts (renders left running: job.c's overlap) and read each
  *            result back: every one right, nobody waits out the timeout
+ *   promise  a group created with OGLES3_CCT_PISTORM_SHARE_ONE_TASK (no
+ *            semaphore) flushed from another task: logged, the semaphore
+ *            back, the group still right
  */
 #include <stdio.h>
 #include <string.h>
@@ -128,6 +131,21 @@ static void child_main(void)
     if (D(GetError)(c) != GL_NO_ERROR)
         child.errors++;
     Forbid(); /* the signal arrives after this code has run to its end */
+    Signal(child.parent, SIGBREAKF_CTRL_F);
+}
+
+/* ---- promise: a glFlush from a task other than the one that created a group
+ * with OGLES3_CCT_PISTORM_SHARE_ONE_TASK (no semaphore): the library logs it
+ * and takes the semaphore from then on (share.c). The main task waits
+ * meanwhile, so nothing runs at once. */
+static void child2_main(void)
+{
+    void *b = child.shared_ctx;
+    D(Viewport)(b, 0, 0, W, H);
+    D(DrawArrays)(b, GL_TRIANGLE_STRIP, 0, 4);
+    D(Flush)(b); /* checked here (ogles2_share_task_check), not at the draw */
+    D(GetError)(b); /* whatever the draw without a program left */
+    Forbid();
     Signal(child.parent, SIGBREAKF_CTRL_F);
 }
 
@@ -282,6 +300,57 @@ int main(void)
     aglDestroyContext(b);
     aglDestroyContext(c);
     aglDestroyContext(a);
+
+    /* promise: A2 and B2 one task's group, B2 drawn with from the child */
+    {
+        void *a2, *b2;
+        unsigned long p;
+        GLenum e;
+        a2 = aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bma, OGLES3_CCT_PISTORM_SHARE_ONE_TASK, TRUE,
+                                   TAG_DONE);
+        b2 = a2 ? aglCreateContextTags2(&err, OGLES3_CCT_BITMAP, (ULONG)bmb, OGLES3_CCT_SHARE_WITH, (ULONG)a2,
+                                        OGLES3_CCT_PISTORM_SHARE_ONE_TASK, TRUE, TAG_DONE)
+                : 0;
+        check(a2 && b2, "A2 and B2: one task's group (OGLES3_CCT_PISTORM_SHARE_ONE_TASK)");
+        if (!a2 || !b2)
+            return 20;
+        child.shared_ctx = b2;
+        SetSignal(0, SIGBREAKF_CTRL_F);
+        proc = CreateNewProcTags(NP_Entry, (ULONG)child2_main, NP_Name, (ULONG) "m6_tasks child 2",
+                                 NP_StackSize, 32768, TAG_DONE);
+        check(proc != 0, "a child task draws with B2 and flushes (the log: \"not the one "
+                         "OGLES3_CCT_PISTORM_SHARE_ONE_TASK named\")");
+        if (proc)
+            Wait(SIGBREAKF_CTRL_F);
+        aglMakeCurrent(a2);
+        tex1 = link(tex1_vs, tex1_fs);
+        glUseProgram(tex1);
+        glUniform1i(glGetUniformLocation(tex1, "u_tex"), 0);
+        glGenTextures(1, &rt);
+        glBindTexture(GL_TEXTURE_2D, rt);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, red);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, quad);
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, quad + 3);
+        glEnableVertexAttribArray(0);
+        glEnableVertexAttribArray(1);
+        glViewport(0, 0, W, H);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        aglSwapBuffers();
+        p = ReadRGBPixel(&rpa, W / 2, H / 2) & 0xFFFFFF;
+        e = glGetError();
+        sprintf(msg, "A2 draws after the child's call, the group's semaphore back: %06lx (ff0000), GL error 0x%04x",
+                p, (unsigned)e);
+        check(p == 0xFF0000 && e == GL_NO_ERROR, msg);
+        glDeleteTextures(1, &rt);
+        glDeleteProgram(tex1);
+        aglMakeCurrent(0);
+        aglDestroyContext(b2);
+        aglDestroyContext(a2);
+    }
     after = AvailMem(MEMF_ANY);
     sprintf(msg, "destroy returns the memory (%ld bytes difference)", (long)after - (long)before);
     check(after + 65536 >= before, msg);

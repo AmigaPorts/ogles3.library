@@ -116,7 +116,22 @@ struct OGLES3Framebuffer
     UBYTE default_samples;
     GLboolean default_fixed;
     UWORD default_layers;       /* EXT_geometry_shader's GL_FRAMEBUFFER_DEFAULT_LAYERS */
+    ULONG complete_gen;         /* fb_gen when last found complete (ogles2_fb_ready); 0: not yet */
 };
+
+/* A count of the changes a framebuffer object's completeness and the
+ * context's fb_* fields depend on: any framebuffer's attachments, draw
+ * buffers or default size, any renderbuffer's storage, and the images of a
+ * texture attached anywhere (texture.c). While it stays, a complete object
+ * is not checked again at every draw (ogles2_fb_ready: a game port's report
+ * of 2026-12-21, about 3 us a draw). One count for all contexts and tasks:
+ * a lost increment of two at once still changes it. */
+static ULONG fb_gen = 1;
+
+void ogles2_fbo_changed(void)
+{
+    fb_gen++;
+}
 
 /* GL_MAX_FRAMEBUFFER_LAYERS_EXT: NUMBER_OF_LAYERS' eight bits (job.c) */
 #define MAX_FB_LAYERS 256
@@ -312,6 +327,7 @@ static BOOL rb_zs_storage(struct OGLES3Renderbuffer *rb)
  * render into an object finishes first (M6 overlap). */
 static void before_fb_change(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb)
 {
+    fb_gen++;
     if (ctx->v3d && ctx->v3d->frame_active && ctx->job_fb == fb && fb)
         ogles2_job_flush(ctx, FALSE);
     if (ctx->pend && (ctx->pend_fb || (ctx->pp_active && ctx->pp_fb)))
@@ -323,6 +339,7 @@ static void before_rb_change(struct OGLES3Context *ctx, struct OGLES3Renderbuffe
 {
     struct OGLES3Framebuffer *fb = ctx->job_fb;
     int a;
+    fb_gen++;
     if (ctx->pend && (ctx->pend_fb || (ctx->pp_active && ctx->pp_fb)))
         ogles2_job_finish(ctx);
     if (!ctx->v3d || !ctx->v3d->frame_active || !fb)
@@ -372,6 +389,7 @@ static void rb_destroy(struct OGLES3Context *ctx, struct OGLES3Renderbuffer *rb,
 /* An attachment point lets go of its image; an orphan goes with its last. */
 static void att_clear(struct OGLES3Context *ctx, struct OGLES3Attachment *at, BOOL now)
 {
+    fb_gen++;
     if (at->type == GL_TEXTURE && at->tex) {
         ogles2_texture_detach(ctx, at->tex, now);
     } else if (at->type == GL_RENDERBUFFER && at->rb) {
@@ -391,6 +409,7 @@ void ogles2_fbo_texture_deleted(struct OGLES3Context *ctx, struct OGLES3Texture 
     int a, k;
     if (!ctx->fbo)
         return;
+    fb_gen++;
     ogles2_fbo_texture_changing(ctx, t);
     fbs[0] = ctx->draw_fb;
     fbs[1] = ctx->read_fb != ctx->draw_fb ? ctx->read_fb : 0; /* ES 3.0: both bindings */
@@ -1506,6 +1525,7 @@ void ogles2_fb_update(struct OGLES3Context *ctx)
 {
     struct OGLES3Framebuffer *fb = ctx->draw_fb;
     int a;
+    ctx->fb_made = 0; /* an object's, below: ogles2_fb_ready keeps them while fb_gen stays */
     if (!fb) {
         /* The default framebuffer's again, as made at the last call: every
          * draw asks (ogles2_fb_ready), and the stores were a sixth of its
@@ -1612,14 +1632,26 @@ void ogles2_fb_update(struct OGLES3Context *ctx)
         if (s->type == GL_TEXTURE && ogles2_texture_stencil8(s->tex, s->level))
             ctx->fb_stencil_bits = 8; /* OES_texture_stencil8: the depth stays the depth attachment's */
     }
+    ctx->fb_made = fb;
+    ctx->fb_made_gen = fb_gen;
 }
 
 BOOL ogles2_fb_ready(struct OGLES3Context *ctx)
 {
-    GLenum st;
-    ogles2_fb_update(ctx);
-    if (!ctx->draw_fb || (st = status_of(ctx, ctx->draw_fb)) == GL_FRAMEBUFFER_COMPLETE)
+    struct OGLES3Framebuffer *fb = ctx->draw_fb;
+    GLenum st = 0;
+    /* An object found complete, its fields made, and nothing changed since
+     * (fb_gen): as made. Otherwise made again, and checked unless found
+     * complete at this count (a rebinding: ogles2_fb_update only). */
+    if (fb && fb->complete_gen == fb_gen && ctx->fb_made == fb && ctx->fb_made_gen == fb_gen)
         return TRUE;
+    ogles2_fb_update(ctx);
+    if (!fb)
+        return TRUE;
+    if (fb->complete_gen == fb_gen || (st = status_of(ctx, fb)) == GL_FRAMEBUFFER_COMPLETE) {
+        fb->complete_gen = fb_gen;
+        return TRUE;
+    }
     ogles2_error(ctx, GL_INVALID_FRAMEBUFFER_OPERATION);
     if (ctx->fbo && !ctx->fbo->warned_incomplete) {
         ctx->fbo->warned_incomplete = TRUE;

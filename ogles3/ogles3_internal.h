@@ -6,6 +6,7 @@
 #include <exec/types.h>
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
+#include <exec/execbase.h>
 #include <dos/dos.h>
 #include <graphics/rastport.h>
 #include <utility/tagitem.h>
@@ -1067,6 +1068,9 @@ struct OGLES3Context
     /* Added last, so that the fields above keep their offsets (on Emu68 a
      * field's alignment moved costs: drawbench, 2026-12-17) */
     ULONG t_draw;                   /* the clock at the draw's start, when timed (OGLES3_PROBE_TIMED) */
+    struct OGLES3Framebuffer *fb_made; /* the object the fb_* fields were made for (ogles2_fb_update) */
+    ULONG fb_made_gen;              /* and fbo.c's change count then */
+    struct Task *share_task;        /* OGLES3_CCT_PISTORM_SHARE_ONE_TASK: the creating task, else 0 (share.c) */
 };
 
 #define OGLES3_DISCARD_COLOR   1
@@ -1394,6 +1398,8 @@ UBYTE ogles2_fbo_take_discarded(struct OGLES3Framebuffer *fb); /* OGLES3_DISCARD
 /* glReadPixels from the bound framebuffer object: RGBA8 rows, GL's order. */
 BOOL ogles2_fbo_read(struct OGLES3Context *ctx, int x, int y, int w, int h, UBYTE *rgba, ULONG stride);
 void ogles2_fbo_texture_changing(struct OGLES3Context *ctx, struct OGLES3Texture *t);
+/* Something a framebuffer object's completeness depends on changed (an attached texture's image) */
+void ogles2_fbo_changed(void);
 void ogles2_fbo_texture_deleted(struct OGLES3Context *ctx, struct OGLES3Texture *t);
 BOOL ogles2_fbo_query(struct OGLES3Context *ctx, GLenum pname, GLint *v);
 GLenum ogles2_fbo_draw_buffer(struct OGLES3Context *ctx, int i); /* GL_DRAW_BUFFERi_EXT */
@@ -1648,6 +1654,9 @@ struct OGLES3Context *ogles2_job_user(struct OGLES3Context *ctx, ULONG serial);
 BOOL ogles2_share_join(struct OGLES3Context *ctx, struct OGLES3Context *with);
 /* ctx leaves its group; TRUE if it was the last member (the shared objects go). */
 BOOL ogles2_share_leave(struct OGLES3Context *ctx);
+/* A group whose members take no semaphore (OGLES3_CCT_PISTORM_SHARE_ONE_TASK)
+ * called from another task: logged once, the semaphore taken from then on. */
+void ogles2_share_wrong_task(struct OGLES3Context *ctx);
 /* The semaphore a call into ctx takes (the dispatch table's wrappers): its
  * group's while it has other members, else none. An invalid ctx: none (the
  * entry itself refuses it). */
@@ -1673,6 +1682,17 @@ extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
 extern struct Library *UtilityBase;
 extern struct OGLES3Library *OGLES3LibBase;
+
+/* At aglSwapBuffers, glFlush and glFinish (frame.c; about once a frame a
+ * context): one test for a context without the tag. Not at each draw: in
+ * draw_elements it tipped GCC out of inlining it into glDrawElements (an
+ * extra call a draw, 1-4% on drawbench's draws, 2026-12-21). */
+static inline void ogles2_share_task_check(struct OGLES3Context *ctx)
+{
+    if (__builtin_expect(ctx->share_task != 0, 0) && !ctx->share_lock && ctx->share_task != SysBase->ThisTask &&
+        ctx->share->members > 1)
+        ogles2_share_wrong_task(ctx);
+}
 
 /* The parts of the state emit_state sends (draw.c): the clip window
  * (viewport, scissor), the configuration bits (culling, depth, stencil and

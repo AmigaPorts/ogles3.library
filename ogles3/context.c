@@ -44,6 +44,7 @@ static BOOL known_tag(Tag t)
     case OGLES3_CCT_PISTORM_ES_VERSION:
     case OGLES3_CCT_PISTORM_SWAP_BEHAVIOR:
     case OGLES3_CCT_PISTORM_BUFFERS:
+    case OGLES3_CCT_PISTORM_SHARE_ONE_TASK:
         return TRUE;
     default:
         return FALSE;
@@ -133,7 +134,10 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
     ctx->debug_shader_log = debug_shader_log;
     ctx->error = GL_NO_ERROR;
     ogles2_state_init(ctx);
-    /* The objects: with's group, or one of its own (share.c). */
+    /* The objects: with's group, or one of its own (share.c); a group of one
+     * task's contexts takes no semaphore (OGLES3_CCT_PISTORM_SHARE_ONE_TASK). */
+    if (GetTagData(OGLES3_CCT_PISTORM_SHARE_ONE_TASK, FALSE, tags))
+        ctx->share_task = FindTask(0);
     if (!ogles2_share_join(ctx, with)) {
         why = OGLES3_CCE_NOMEM;
         goto fail_ctx;

@@ -168,6 +168,40 @@ object's job, an own screen's or a window that is all of its screen): their earl
 waited for (the screen's colour, depth and stencil stored), and the next one loaded them back. **What is left for
 them, no library change:** that window mode, which defers the default framebuffer's renders too (the GPU renders
 while the 68k builds the next frame) and drops the swap's copy (`ClipBlit`, 1,355 us a frame in their log).
+**The port's request of 2026-12-21 (`C:\- CPP\shay\4`; not released yet):** with beta2 and a kernel of their own (Emu68,
+RGB2RTG 0.92) their race takes 9.9 ms of 68k time a frame. For 60 fps they draw frame N into one of two framebuffer
+objects in one context and show frame N-1 from a second context of the same task sharing objects (`ChangeScreenBuffer`
+takes 25.4 ms on their "VideoCore 1.17 for RGB2RTG", so no screen buffers): drawing into an object cost about 1.9 ms a
+frame, the share group's semaphore 1.1 ms. Their patch (`o3_mod.patch`, froze their A1200, built with another GCC) was
+an illustration only. **(1) A complete object's check kept** (`fbo.c`): `ogles2_fb_ready` ran `ogles2_fb_update` and
+`status_of` at every draw into an object; now a change count (`fb_gen`: any framebuffer's attachments, draw buffers or
+default size, a renderbuffer's storage, an attachment released, the image of a texture attached anywhere, `fbo_refs` in
+`texture.c`), the object's `complete_gen` and the context's `fb_made` keep both while nothing changed; a rebinding
+redoes only `ogles2_fb_update`. **(2) `OGLES3_CCT_PISTORM_SHARE_ONE_TASK`** (BOOL, `aglCreateContext2`): a share group
+whose every member was created with TRUE by one task takes no semaphore (`share.c`'s `set_locks`); a member without it
+or another task's puts it back; a swap, `glFlush` or `glFinish` of such a member from another task is logged once and
+puts it back from then on (`ogles2_share_task_check`, about once a frame a context; not at each draw, below). Header,
+`ogles3.doc`. Tests:
+`m5_fbo` "kept" (an attached texture made LUMINANCE, a renderbuffer's storage changed, another object bound meanwhile:
+each next draw GL_INVALID_FRAMEBUFFER_OPERATION), `m6_share` twice (without, then with the tag), `m6_tasks` "promise"
+(a child task draws with a tagged group and flushes: logged, the group right after); drawbench `fbo_draw_same`,
+`fbo_scene_vao_per_draw`, `share_draw_same`, `share1_draw_same`. On the A1200, a fresh library each run (the log's
+init line its first), the final build: `m5-1` 293 PASS with both log lines ("no semaphore", "not the one ... named"),
+`m8-5` 428 PASS, dEQP `fbo` GLES2 705 (4 quality warnings), GLES3 2,025 and 44 not supported (6 warnings), GLES31 110
+and 8 not supported, none failed (`results/ogles2-*-20261221-2020*` to `-2040*`). Drawbench rebooted, HEAD (`h0`)
+against it (`k0`), A B B A: `fbo_draw_same` 8.95 -> 5.94 us (-34%), `fbo_scene_vao_per_draw` 9.64 -> 6.93 (-28%), as a
+draw into the default framebuffer now; `share_draw_same` 6.16 against `share1_draw_same` 5.59 us (the semaphore about
+0.5 us a call, the tag leaves none); the other draw tests -2.9% to +3.5%, both ways (about +1%, single runs' outliers).
+**Why the first build's draws were 1-4% slower (found 2026-12-21):** the task check was then at each draw, in
+`draw_instances` and `draw_elements`: two instructions, but `draw_elements` grew past GCC's inlining limit, so
+`glDrawElements` became a 72-byte stub calling it (3,906 bytes with it inlined; `gs_stage`, `indirect_packets` and
+`indices_in_place` inlined otherwise too). Shown with 14 rebooted runs: HEAD and that build each with 0, 160 and 320
+bytes before `draw.c`'s code (`padb.sh`): HEAD's spread under 2%, the build +1.1% to +3.6% at every padding; without the
+two lines it was 1.4-2.8% faster than HEAD, its `draw.o` HEAD's to the function. Now `draw.c` is HEAD's (`nm`: every
+function the same size). **Lesson:** a line added to the draw path can cost a call a draw through inlining; compare
+`m68k-amigaos-nm -S` of `draw.o` against HEAD's before measuring. **Trap:** a dEQP run
+broken off on the Amiga left the library open: the next runs used the old one in memory (its log's numbering did not
+start at 1; "tag ... not supported yet"); a reboot before checking a build.
 **Uploads timed only with a probe (2026-12-18):** `glBufferData`, `glBufferSubData`,
 `glTexImage2D` and `glTexSubImage2D` read the timer twice at every call, for the log's upload totals, as the draws
 did; now only with `W` or `P` (`ogles2_upload_timed`), and without them the log's closing line gives the draws'

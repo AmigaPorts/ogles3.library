@@ -509,6 +509,64 @@ static void t_scene_upd(int n)
 }
 #endif
 
+/* The same draws into a framebuffer object (a 128x128 colour texture and a
+ * 16-bit depth renderbuffer, a game's render target): what a draw into an
+ * object costs beyond one into the default framebuffer (a game port's
+ * report, 2026-12-21). The binding back to 0 is in the time: once a round. */
+static GLuint fbo, fbo_tex, fbo_depth;
+static BOOL fbo_setup(void)
+{
+    if (fbo)
+        return TRUE;
+    glGenTextures(1, &fbo_tex);
+    glBindTexture(GL_TEXTURE_2D, fbo_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, tex[0]);
+    glGenRenderbuffers(1, &fbo_depth);
+    glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, W, H);
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fbo_tex, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return FALSE;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return TRUE;
+}
+static void t_fbo_draw(int n)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    t_draw(n);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+#ifndef BENCH_OGLES2
+static void t_fbo_scene(int n)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    scene(n, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+#endif
+
+#ifndef BENCH_OGLES2
+/* draw_same in a context whose share group has a second member, never used
+ * (a game port's two contexts of one task, 2026-12-21): without and with
+ * OGLES3_CCT_PISTORM_SHARE_ONE_TASK, which leaves out the group's semaphore
+ * at every call. Contexts of their own (main), so last in the list. */
+static void t_share_draw(int n)
+{
+    t_draw(n);
+}
+static void t_share1_draw(int n)
+{
+    t_draw(n);
+}
+#endif
+
 /* Runs a test in rounds of `per` calls, a swap after each round (outside the
  * time), for about ms milliseconds; the time a call. */
 static double run(test_fn f, int per, int ms, ULONG *calls)
@@ -561,10 +619,18 @@ int main(int argc, char **argv)
         {"scene_vao_per_draw", t_scene, SCENE},
         {"scene_index_updates", t_scene_upd, SCENE},
 #endif
+        {"fbo_draw_same", t_fbo_draw, 100},
+#ifndef BENCH_OGLES2
+        {"fbo_scene_vao_per_draw", t_fbo_scene, SCENE},
+#endif
         {"frame_mix_per_draw", t_mix, 71},
+#ifndef BENCH_OGLES2
+        {"share_draw_same", t_share_draw, 100},
+        {"share1_draw_same", t_share1_draw, 100},
+#endif
     };
-    struct BitMap *bm = 0;
-    void *ctx = 0;
+    struct BitMap *bm = 0, *bm2 = 0;
+    void *ctx = 0, *sa = 0, *sb = 0;
     ULONG err = 0, calls;
     int ms = 800, es = 0, k, i, ok = 0;
     const char *only = 0;
@@ -623,13 +689,53 @@ int main(int argc, char **argv)
         if (only && strcmp(only, tests[k].name))
             continue;
 #ifndef BENCH_OGLES2
-        if ((tests[k].f == t_bindvao || tests[k].f == t_scene || tests[k].f == t_scene_upd) && !scene_setup())
+        if ((tests[k].f == t_bindvao || tests[k].f == t_scene || tests[k].f == t_scene_upd ||
+             tests[k].f == t_fbo_scene) && !scene_setup())
             continue; /* an ES 2.0 context */
+        if (tests[k].f == t_fbo_scene && !fbo_setup())
+            continue;
+#endif
+        if (tests[k].f == t_fbo_draw && !fbo_setup()) {
+            printf("TEST %s %-24s incomplete framebuffer\n", LIB, tests[k].name);
+            continue;
+        }
+#ifndef BENCH_OGLES2
+        if (tests[k].f == t_share_draw || tests[k].f == t_share1_draw) {
+            ULONG one = tests[k].f == t_share1_draw;
+            int j;
+            if (!bm2)
+                bm2 = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
+            sa = bm2 ? aglCreateContextTags2(&err, OGLES2_CCT_BITMAP, (ULONG)bm, OGLES2_CCT_DEPTH, 24,
+                                             OGLES2_CCT_VSYNC, FALSE, OGLES3_CCT_PISTORM_SHARE_ONE_TASK, one, TAG_DONE)
+                     : 0;
+            sb = sa ? aglCreateContextTags2(&err, OGLES2_CCT_BITMAP, (ULONG)bm2, OGLES2_CCT_SHARE_WITH, (ULONG)sa,
+                                            OGLES3_CCT_PISTORM_SHARE_ONE_TASK, one, TAG_DONE)
+                    : 0;
+            if (!sb) {
+                printf("TEST %s %-24s no shared contexts (%lu)\n", LIB, tests[k].name, (unsigned long)err);
+                if (sa)
+                    aglDestroyContext(sa);
+                sa = 0;
+                aglMakeCurrent(ctx);
+                continue;
+            }
+            aglMakeCurrent(sa);
+            for (j = 0; j < 3; j++)
+                prog[j] = link(fs_src[j]);
+            setup(); /* the globals now sa's objects: these tests come last */
+        }
 #endif
         us = run(tests[k].f, tests[k].per, ms, &calls);
         printf("TEST %s %-24s %8lu ns (%lu)\n", LIB, tests[k].name, (unsigned long)(us * 1000.0 + 0.5),
                (unsigned long)calls);
-        if (k == (int)(sizeof(tests) / sizeof(tests[0])) - 1 && us > 0.0)
+        if (sa) {
+            aglMakeCurrent(0);
+            aglDestroyContext(sb);
+            aglDestroyContext(sa);
+            sa = sb = 0;
+            aglMakeCurrent(ctx);
+        }
+        if (tests[k].f == t_mix && us > 0.0)
             printf("TEST %s %-24s %8lu fps of 71-draw frames (the calls alone)\n", LIB, "frame_mix",
                    (unsigned long)(1e6 / (us * 71) + 0.5));
         sum += us;
@@ -642,6 +748,8 @@ out:
     BClose();
     if (bm)
         FreeBitMap(bm);
+    if (bm2)
+        FreeBitMap(bm2);
     if (GfxBase)
         CloseLibrary((struct Library *)GfxBase);
     if (TimerBase)

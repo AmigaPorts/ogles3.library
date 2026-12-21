@@ -22,6 +22,7 @@ void ogles2_aglSwapBuffers(struct OGLES3Context *ctx)
     BOOL flip;
     if (!has_surface(ctx))
         return;
+    ogles2_share_task_check(ctx);
     /* Screen buffers (OGLES3_CCT_PISTORM_BUFFERS, display.c): the frame
      * goes to the flip task, which waits for its render and shows it with
      * ChangeScreenBuffer at the refresh (its own wait: no other), while
@@ -103,13 +104,16 @@ void ogles2_aglSwapBuffers(struct OGLES3Context *ctx)
 
 void ogles2_glFlush(struct OGLES3Context *ctx)
 {
-    if (has_surface(ctx))
+    if (has_surface(ctx)) {
+        ogles2_share_task_check(ctx);
         ogles2_job_flush(ctx, FALSE);
+    }
 }
 
 void ogles2_glFinish(struct OGLES3Context *ctx)
 {
     if (has_surface(ctx)) {
+        ogles2_share_task_check(ctx);
         ogles2_job_flush(ctx, FALSE);
         ogles2_job_finish(ctx); /* a flush may leave its render running (M6) */
     }

@@ -478,6 +478,18 @@ ogles3.library/aglCreateContext2               ogles3.library/aglCreateContext2
                and a picture smaller than the display mode have one buffer
                whatever is asked for; the log says so. Any other value is
                OGLES3_CCE_BAD_TAGS.
+           OGLES3_CCT_PISTORM_SHARE_ONE_TASK (BOOL): TRUE promises that the
+               context is used only by the task that creates it. Contexts
+               that share objects take their group's semaphore at every
+               call; a group whose every member was created with TRUE by
+               one task takes none (two contexts of one task, e.g. one
+               drawing a frame into a framebuffer object while the other
+               shows the last). A member without it, or another task's,
+               puts the semaphore back for the whole group. A swap,
+               glFlush() or glFinish() from another task meanwhile (checked
+               there, not at every call) is logged once and puts it back
+               from then on; what calls did before that is not undone.
+               Earlier releases ignore the tag and keep the semaphore.
            OGLES3_CCT_PISTORM_ES_VERSION (ULONG): 20 for OpenGL ES 2.0, 30
                or 31 for OpenGL ES 3.1 (the default).
            OGLES3_CCT_GET_WIDTH, OGLES3_CCT_GET_HEIGHT (ULONG *): receive
