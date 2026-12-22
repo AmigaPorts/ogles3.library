@@ -350,6 +350,9 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
     if (ctx->n_queued)
         ogles2_log("job: %lu jobs queued behind a running render (job.c's chain), %lu of them waited for the "
                    "older of two", ctx->n_queued, ctx->n_chain_waits);
+    if (ctx->n_tex_drawn || ctx->n_tex_prepared)
+        ogles2_log("textures: %lu GPU copies made at a draw, %lu before it (OGLES3_CCT_PISTORM_PREPARE_TEXTURE)",
+                   ctx->n_tex_drawn, ctx->n_tex_prepared);
     if (ctx->n_jobs)
         ogles2_log("timing: %lu jobs, each on average: %lu us of CPU work before its flush, %lu us "
                    "waiting for binning, %lu us for the render",

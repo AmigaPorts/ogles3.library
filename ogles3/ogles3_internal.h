@@ -1071,6 +1071,8 @@ struct OGLES3Context
     struct OGLES3Framebuffer *fb_made; /* the object the fb_* fields were made for (ogles2_fb_update) */
     ULONG fb_made_gen;              /* and fbo.c's change count then */
     struct Task *share_task;        /* OGLES3_CCT_PISTORM_SHARE_ONE_TASK: the creating task, else 0 (share.c) */
+    ULONG n_tex_drawn, n_tex_prepared; /* textures' GPU copies made at a draw, and by
+                                     * OGLES3_CCT_PISTORM_PREPARE_TEXTURE (texture.c) */
 };
 
 #define OGLES3_DISCARD_COLOR   1
@@ -1409,6 +1411,7 @@ BOOL ogles2_texture_query(struct OGLES3Context *ctx, GLenum pname, GLint *v);
  * OGLES3_TEX_* kind), written into the open job's state buffer; FALSE: no memory. */
 BOOL ogles2_texture_state(struct OGLES3Context *ctx, int unit, int kind, ULONG *tex_state,
                           ULONG *sampler_state);
+void ogles2_texture_prepare(struct OGLES3Context *ctx, GLuint name); /* OGLES3_CCT_PISTORM_PREPARE_TEXTURE */
 ULONG ogles2_format(char *buf, ULONG size, const char *fmt, ...); /* log.c: RawDoFmt, bounded */
 /* compiler.c: the on-target shader compiler (plan 8.4) */
 BOOL ogles2_cache_assigned(void);   /* OGLES3Cache: exists */

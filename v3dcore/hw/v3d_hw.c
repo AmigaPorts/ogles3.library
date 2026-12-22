@@ -634,8 +634,10 @@ static inline void v3d_move_pixels_general(
  * source either way, its left half the left utile's row. ogles3: 16-bit
  * too (2026-11-19, a user's report: RGB565, RGB5_A1 and RGBA4 uploads 3.7
  * times slower a texel than RGBA8's: their tiling in the general path, and
- * most of the time in texture.c's pack). Checked
- * once against the general path, both sizes (g_v3d_uif_fast: 0 not yet, 1
+ * most of the time in texture.c's pack), and 8 and 16 bytes (2026-12-22, a game
+ * port's: BC1 to BC3's blocks; a UIF block 8x4 or 4x4 of them, its rows
+ * 64 bytes, two 32-byte utile rows). Checked
+ * once against the general path, all sizes (g_v3d_uif_fast: 0 not yet, 1
  * the same, 2 not, and not used). */
 int g_v3d_uif_fast;
 
@@ -667,35 +669,71 @@ static void v3d_store_uif_blocks(void* gpu, void* cpu, v3d_u32 cpu_stride, v3d_u
 	}
 }
 
+/* cpp 8 or 16: a block 64 / cpp texels wide, 4 rows high */
+static void v3d_store_uif_blocks_wide(void* gpu, void* cpu, v3d_u32 cpu_stride, v3d_u32 image_h,
+	                                  const v3d_texture_box* box, v3d_bool do_xor, int cpp)
+{
+	v3d_u32 bw = 64 / (v3d_u32)cpp;
+	for (v3d_u32 y = 0; y < (v3d_u32)box->height; y += 4)
+	{
+		for (v3d_u32 x = 0; x < (v3d_u32)box->width; x += bw)
+		{
+			v3d_u8* mb = (v3d_u8*)gpu + v3d_get_uif_pixel_offset((v3d_u32)cpp, image_h, box->x + x, box->y + y,
+				                                                  do_xor);
+			const v3d_u8* src = (const v3d_u8*)cpu + y * cpu_stride + x * (v3d_u32)cpp;
+			for (int r = 0; r < 4; r++, src += cpu_stride)
+			{
+				v3d_u8* d = mb + (r >> 1) * 128 + (r & 1) * 32; /* top/bottom utiles, their row */
+				v3d_copy16(d, src);                              /* the left utile */
+				v3d_copy16(d + 16, src + 16);
+				v3d_copy16(d + 64, src + 32);                    /* the right one */
+				v3d_copy16(d + 80, src + 48);
+			}
+		}
+	}
+}
+
+/* The box a whole number of UIF blocks of the direct stores' */
+static inline v3d_bool v3d_uif_whole_blocks(const v3d_texture_box* box, int cpp)
+{
+	v3d_u32 bw = (cpp > 4 ? 64 : 32) / (v3d_u32)cpp - 1, bh = cpp > 4 ? 3 : 7;
+	return !(((v3d_u32)box->x | (v3d_u32)box->width) & bw) && !(((v3d_u32)box->y | (v3d_u32)box->height) & bh);
+}
+
 static inline void v3d_move_tiled_image(void* gpu, v3d_u32 gpu_stride, void* cpu,
 	                                    v3d_u32 cpu_stride, enum v3d_memory_format tiling_format,
 	                                    int componentsPerPixel, v3d_u32 image_h,
 	                                    const v3d_texture_box* box, v3d_bool is_load);
 
-/* Both ways on a strip eight blocks wide (64 texels of 4 bytes, 128 of 2)
- * of a 256-row image, with and without XOR (block columns 4-7 have block
+/* Both ways on a strip eight blocks wide (64 texels of 4 bytes, 128 of 2,
+ * 64 of 8, 32 of 16) of a 256-row image (128 rows for 8 and 16), with and
+ * without XOR (block columns 4-7 have block
  * row bit 4 flipped: the 256 rows keep it inside the image), compared, for
- * both texel sizes. a and b: V3D_UIF_CHECK_BYTES each. */
+ * every texel size. a and b: V3D_UIF_CHECK_BYTES each. */
 static v3d_u8 g_uif_test_cpu[64 * 16 * 4];
 
 void v3d_uif_fast_check(v3d_u8* a, v3d_u8* b)
 {
 	v3d_texture_box tb = {0};
 	int ok = 1, x;
-	tb.height = 16;
 	tb.depth = 1;
 	for (x = 0; x < (int)sizeof(g_uif_test_cpu); x++)
 		g_uif_test_cpu[x] = (v3d_u8)(x * 7 + (x >> 8));
 	g_v3d_uif_fast = 2; /* the general path below, while testing */
-	for (x = 0; x < 4 && ok; x++)
+	for (x = 0; x < 8 && ok; x++)
 	{
 		enum v3d_memory_format f = (x & 1) ? V3D_MEMORY_FORMAT_UIF_XOR : V3D_MEMORY_FORMAT_UIF_NO_XOR;
-		int cpp = x < 2 ? 4 : 2;
-		tb.width = 256 / cpp; /* 256 bytes a row of g_uif_test_cpu */
+		int cpp = x < 2 ? 4 : x < 4 ? 2 : x < 6 ? 8 : 16;
+		v3d_u32 row = cpp > 4 ? 512 : 256, rows = cpp > 4 ? 128 : 256; /* bytes a row of g_uif_test_cpu */
+		tb.width = (int)row / cpp;
+		tb.height = cpp > 4 ? 8 : 16;
 		for (int i = 0; i < V3D_UIF_CHECK_BYTES; i++)
 			a[i] = b[i] = 0;
-		v3d_move_tiled_image(a, 0, g_uif_test_cpu, 256, f, cpp, 256, &tb, FALSE);
-		v3d_store_uif_blocks(b, g_uif_test_cpu, 256, 256, &tb, (x & 1) != 0, cpp);
+		v3d_move_tiled_image(a, 0, g_uif_test_cpu, row, f, cpp, rows, &tb, FALSE);
+		if (cpp > 4)
+			v3d_store_uif_blocks_wide(b, g_uif_test_cpu, row, rows, &tb, (x & 1) != 0, cpp);
+		else
+			v3d_store_uif_blocks(b, g_uif_test_cpu, row, rows, &tb, (x & 1) != 0, cpp);
 		for (int i = 0; i < V3D_UIF_CHECK_BYTES; i++)
 			if (a[i] != b[i])
 				ok = 0;
@@ -708,13 +746,16 @@ static inline void v3d_move_tiled_image(void* gpu, v3d_u32 gpu_stride, void* cpu
 	                                    int componentsPerPixel, v3d_u32 image_h,
 	                                    const v3d_texture_box* box, v3d_bool is_load)
 {
-	if (!is_load && (componentsPerPixel == 4 || componentsPerPixel == 2) &&
+	if (!is_load && componentsPerPixel >= 2 && g_v3d_uif_fast == 1 &&
 	    (tiling_format == V3D_MEMORY_FORMAT_UIF_XOR || tiling_format == V3D_MEMORY_FORMAT_UIF_NO_XOR) &&
-	    !(box->x & (32 / componentsPerPixel - 1)) && !(box->width & (32 / componentsPerPixel - 1)) &&
-	    !(box->y & 7) && !(box->height & 7) && g_v3d_uif_fast == 1)
+	    v3d_uif_whole_blocks(box, componentsPerPixel))
 	{
-		v3d_store_uif_blocks(gpu, cpu, cpu_stride, image_h, box,
-			                 tiling_format == V3D_MEMORY_FORMAT_UIF_XOR, componentsPerPixel);
+		if (componentsPerPixel > 4)
+			v3d_store_uif_blocks_wide(gpu, cpu, cpu_stride, image_h, box,
+				                      tiling_format == V3D_MEMORY_FORMAT_UIF_XOR, componentsPerPixel);
+		else
+			v3d_store_uif_blocks(gpu, cpu, cpu_stride, image_h, box,
+				                 tiling_format == V3D_MEMORY_FORMAT_UIF_XOR, componentsPerPixel);
 		return;
 	}
 	switch (tiling_format)

@@ -104,8 +104,8 @@ struct OGLES3Texture
     ULONG st_tex, st_smp;
     struct OGLES3Context *st_ctx;   /* whose job's state buffer they are in (not st_own) */
     BOOL st_own;                    /* they are in rec */
-    v3d_mem rec;                    /* 64 bytes: texture state at 0, sampler state at 32; goes
-                                     * with the GPU copy (freed, or deferred when renamed) */
+    UBYTE *rec;                     /* 64 bytes: texture state at 0, sampler state at 32; at the
+                                     * end of the GPU copy's block (upload_all), gone with it */
     /* GLES 2.0 4.4.3: deleting a texture detaches it from the deleting
      * context's bound framebuffer only; attached to another, it lives on
      * without its name (orphan) until the last attachment goes. */
@@ -301,7 +301,7 @@ static struct OGLES3TexState *ts_get(struct OGLES3Context *ctx)
 }
 
 /* No job uses the GPU copy any more (before_change renamed it or rendered
- * the job): the copy and the records' block. */
+ * the job): the copy, the records with it. */
 static void free_gpu(struct OGLES3Texture *t)
 {
     if (t->gpu) {
@@ -310,8 +310,7 @@ static void free_gpu(struct OGLES3Texture *t)
         FreeVec(t->gpu);
         t->gpu = 0;
     }
-    if (t->rec.hostptr)
-        v3d_mem_free(ogles2_device(), &t->rec);
+    t->rec = 0;
     t->st_own = FALSE;
 }
 
@@ -457,10 +456,7 @@ static void before_change_ex(struct OGLES3Context *ctx, struct OGLES3TexState *t
             v3d_frame_defer_free(&v->frame, &t->gpu->texture_mem);
         FreeVec(t->gpu);
         t->gpu = 0;
-        if (t->rec.hostptr) { /* the job's draws read their records there too */
-            v3d_frame_defer_free(&v->frame, &t->rec);
-            memset(&t->rec, 0, sizeof(t->rec));
-        }
+        t->rec = 0; /* the job's draws read their records there: in the same block */
         t->st_own = FALSE;
         t->used_serial = 0;
         ctx->n_renames++;
@@ -3819,21 +3815,32 @@ static void upload_level(struct OGLES3Texture *t, int k, int l)
     store_box(t, k, l, t->f[k].shadow[l], 0, 0, t->f[k].w[l], t->f[k].h[l]);
 }
 
+/* The GPU copy's one block, `size` bytes for its levels (from hostptr
+ * aligned up to 256) and 256 more: that alignment's (hostptr is on 64, so 192
+ * at most) and, last, the records' 64 (rec). One block a texture: exec walks
+ * its whole free list for each AllocMem from the top (MEMF_REVERSE) and each
+ * FreeMem up there, 0.9 ms with 10,000 free pieces (tests/perf/texfirst.c;
+ * there were three and a free: level 0, the chain, the records). `clear`:
+ * some of the levels' texels are not stored (upload_all). */
+static BOOL copy_memory(struct OGLES3Texture *t, ULONG size, BOOL clear)
+{
+    v3d_mem *m = &t->gpu->texture_mem;
+    if ((clear ? v3d_mem_alloc(ogles2_device(), m, size + 256) : v3d_mem_alloc_dirty(ogles2_device(), m, size + 256)) < 0)
+        return FALSE;
+    t->rec = (UBYTE *)V3D_ALIGN_UP((v3d_uintptr)m->hostptr, 256) + size;
+    return TRUE;
+}
+
 /* A cube map's or 2D array's memory: its faces (layers) each of the 2D
- * layout v3d_texture_alloc(_mipchain) made, `face_stride` apart (Mesa: the
+ * layout v3d_texture_layout_blocks_wh made, `face_stride` apart (Mesa: the
  * tree's end aligned to 64 bytes; a page here, so each face's level 0 keeps
  * the alignment UIF XOR needs). */
-static BOOL cube_memory(struct OGLES3Texture *t)
+static BOOL cube_memory(struct OGLES3Texture *t, BOOL clear)
 {
     V3DTexture *g = t->gpu;
-    v3d_mem m;
     ULONG tree = g->levels[0].offset + (ULONG)g->levels[0].padded_h * g->levels[0].stride;
     t->face_stride = (tree + 4095) & ~4095UL;
-    if (v3d_mem_alloc(ogles2_device(), &m, t->face_stride * (ULONG)faces(t) + 256) < 0)
-        return FALSE;
-    v3d_mem_free(ogles2_device(), &g->texture_mem);
-    g->texture_mem = m;
-    return TRUE;
+    return copy_memory(t, t->face_stride * (ULONG)faces(t), clear);
 }
 
 /* A 3D texture's memory, Mesa's v3d_setup_slices: each level's slices one
@@ -3847,7 +3854,6 @@ static BOOL cube_memory(struct OGLES3Texture *t)
 static BOOL volume_memory(struct OGLES3Texture *t)
 {
     V3DTexture *g = t->gpu;
-    v3d_mem m;
     ULONG offset = 0, pad, sz, total, utile_w = v3d_utile_width((int)t->cpp), mb_h = 2 * v3d_utile_height((int)t->cpp);
     ULONG d1 = t->d[0] > 1 ? (ULONG)t->d[0] / 2 : 1, pot_d = 1, dl;
     int i;
@@ -3868,18 +3874,15 @@ static BOOL volume_memory(struct OGLES3Texture *t)
     for (i = 0; i < (int)g->num_levels; i++)
         g->levels[i].offset += pad;
     t->face_stride = (ULONG)g->levels[0].padded_h * g->levels[0].stride;
-    if (v3d_mem_alloc(ogles2_device(), &m, offset + pad + 256) < 0)
-        return FALSE;
-    v3d_mem_free(ogles2_device(), &g->texture_mem);
-    g->texture_mem = m;
-    return TRUE;
+    return copy_memory(t, offset + pad, TRUE); /* its levels' slices end at different faces */
 }
 
 /* (Re)creates the GPU texture for the levels given and uploads them. */
 static BOOL upload_all(struct OGLES3Texture *t)
 {
-    V3DDevice *dev = ogles2_device();
     const struct OGLES3Face *f0 = &t->f[0];
+    BOOL blocks, clear = FALSE;
+    ULONG size;
     int l, k, n = 1;
     sync_ex(t, FALSE); /* store_box takes a stale level's exact texels */
     free_gpu(t);
@@ -3891,20 +3894,18 @@ static BOOL upload_all(struct OGLES3Texture *t)
     if (!(t->gpu = AllocVec(sizeof(*t->gpu), MEMF_ANY | MEMF_CLEAR)))
         return FALSE;
     storage_of(t);
-    if (v3d_texture_alloc_blocks_wh(dev, t->gpu, f0->w[0], f0->h[0], t->cpp,
-                                    level_class(f0, 0) == CLASS_BLOCKS ? (v3d_u8)blk_w(f0->format[0]) : 1,
-                                    level_class(f0, 0) == CLASS_BLOCKS ? (v3d_u8)blk_h(f0->format[0]) : 1) < 0 ||
-        (n > 1 && v3d_texture_alloc_mipchain(dev, t->gpu, (v3d_u8)n) < 0)) {
-        free_gpu(t);
-        return FALSE;
-    }
-    /* Growing the chain parks the level-0 block it replaces on v3dcore's
-     * park list for PiStorm3D's mid-frame renaming. Here nothing can use it
-     * (the job that last drew with this texture was rendered before the
-     * change, before_change), and ogles2 is the list's only user: free it. */
-    if (n > 1)
-        v3d_texture_drain_parked_all(dev);
-    if (t->target == GL_TEXTURE_3D ? !volume_memory(t) : faces(t) > 1 && !cube_memory(t)) {
+    blocks = level_class(f0, 0) == CLASS_BLOCKS;
+    size = v3d_texture_layout_blocks_wh(t->gpu, f0->w[0], f0->h[0], t->cpp, blocks ? (v3d_u8)blk_w(f0->format[0]) : 1,
+                                        blocks ? (v3d_u8)blk_h(f0->format[0]) : 1, (v3d_u8)n);
+    /* Zeros only where a level below is not stored (a blank one, or one
+     * that does not fit the chain): the loop's condition. */
+    for (k = 0; k < faces(t) && !clear; k++)
+        for (l = 0; l < n; l++)
+            if ((l && !consistent(&t->f[k], l)) || (t->f[k].blank & (1UL << l)))
+                clear = TRUE;
+    if (!(t->target == GL_TEXTURE_3D ? volume_memory(t)
+          : faces(t) > 1             ? cube_memory(t, clear)
+                                     : copy_memory(t, size, clear))) {
         free_gpu(t);
         return FALSE;
     }
@@ -7767,6 +7768,31 @@ static __attribute__((noinline)) struct OGLES3Texture *based_view_now(struct OGL
     return v;
 }
 
+/* aglSetParams2's OGLES3_CCT_PISTORM_PREPARE_TEXTURE: the GPU copy the first
+ * draw with the texture would make (texture_state_build), made now; its
+ * base level's view's, where a draw samples that. A game port loads a
+ * model's textures long before it draws them (2026-12-22): 31 first draws
+ * in one frame took 23 ms. */
+void ogles2_texture_prepare(struct OGLES3Context *ctx, GLuint name)
+{
+    struct OGLES3TexState *ts = ts_get(ctx);
+    struct OGLES3Texture *t = ts && name ? by_name(ts, name) : 0;
+    if (!t || !t->target || t->target == GL_TEXTURE_BUFFER_OES) {
+        ogles2_log("aglSetParams2: OGLES3_CCT_PISTORM_PREPARE_TEXTURE: %ld is no texture with images: ignored",
+                   (ULONG)name);
+        return;
+    }
+    if (!ctx->v3d)
+        return; /* a state-only context */
+    t = based_view(ctx, ts, t);
+    if (t->gpu)
+        return;
+    if (!upload_all(t))
+        ogles2_error(ctx, GL_OUT_OF_MEMORY);
+    else if (t->gpu) /* else no complete level 0 yet: at the draw, as ever */
+        ctx->n_tex_prepared++;
+}
+
 /* The texture and sampler state for unit `unit`'s texture of `cube`
  * kind, written into the job's state buffer (packing as PiStorm3D's
  * v3d_texture_emit_state; values as Mesa's v3dx_state.c). FALSE: out of
@@ -7863,8 +7889,10 @@ static BOOL texture_state_build(struct OGLES3Context *ctx, int unit, int kind, U
     }
     /* A renamed texture gets its new copy at its first draw at the latest. */
     isfb = t == &ts->fallback || t == &ts->fallback_int;
-    if (!t->gpu && !isfb)
+    if (!t->gpu && !isfb) {
         upload_all(t);
+        ctx->n_tex_drawn++;
+    }
     /* The unit's sampler object's parameters, else the texture's (the
      * fallback's own: it reads its one texel whatever they are). */
     sp = so && !isfb ? &so->s : &t->s;
@@ -7888,13 +7916,13 @@ static BOOL texture_state_build(struct OGLES3Context *ctx, int unit, int kind, U
      * the records it holds (the last job that drew with the texture): then
      * into this job's state buffer, as before. */
     own = !t->used_serial || !ogles2_job_uses(ctx, t->used_serial);
-    if (own && !t->rec.hostptr && v3d_mem_alloc(ogles2_device(), &t->rec, 64) < 0)
+    if (!t->rec)
         own = FALSE;
     t->used_serial = ctx->job_serial;
     g = t->gpu;
 
     if (own)
-        tsr = (v3d_texture_shader_state *)t->rec.hostptr;
+        tsr = (v3d_texture_shader_state *)t->rec;
     else if (!(tsr = claim32(v, sizeof(*tsr))))
         return FALSE;
     memset(tsr, 0, sizeof(*tsr));
@@ -7986,7 +8014,7 @@ static BOOL texture_state_build(struct OGLES3Context *ctx, int unit, int kind, U
     *tex_state = (ULONG)tsr;
 
     if (own)
-        ss = (v3d_sampler_state *)((UBYTE *)t->rec.hostptr + 32);
+        ss = (v3d_sampler_state *)(t->rec + 32);
     else if (!(ss = claim32(v, sizeof(*ss))))
         return FALSE;
     memset(ss, 0, sizeof(*ss));

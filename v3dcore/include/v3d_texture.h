@@ -279,6 +279,13 @@ void v3d_texture_load(V3DDevice* device, V3DTexture* tex, v3d_u8 level, void* ds
  */
 int v3d_texture_alloc_mipchain(V3DDevice* device, V3DTexture* tex, v3d_u8 want_levels);
 
+/* ogles3: v3d_texture_alloc_blocks_wh and v3d_texture_alloc_mipchain's
+ * layout of `levels` levels into *tex, without memory: the bytes it takes.
+ * The caller allocates texture_mem once, 256 bytes more (the levels start
+ * at its hostptr aligned up to 256). */
+v3d_u32 v3d_texture_layout_blocks_wh(V3DTexture* tex, v3d_u16 width, v3d_u16 height, v3d_u8 cpp, v3d_u8 block,
+                                     v3d_u8 block_h, v3d_u8 levels);
+
 /* Frees the GPU memory allocated by v3d_texture_alloc. Only safe when no
  * command list the GPU has yet to finish can still name this texture's address
  * -- otherwise park it (below) instead. */

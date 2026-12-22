@@ -212,6 +212,66 @@ swap wait for frame N). On our A1200, installed in `LIBS:`: `m5-1` 293 PASS (the
 station holds 1.7. **Trap:** a dEQP run
 broken off on the Amiga left the library open: the next runs used the old one in memory (its log's numbering did not
 start at 1; "tag ... not supported yet"); a reboot before checking a build.
+**The port's report on the test build 1.7 (2026-12-22, `C:\- CPP\shay\5`; the rebuilt one: its drawbench has
+`draw_lit_matrix`):** the race's short stretch (2,200 frames, about 294 draws each), rebooted, two framebuffer objects and the
+second context, beta2 1.7 1.7 beta2, both contexts with the tag in 1.7: the frame's commands 11.05 / 11.21 -> 7.82 / 7.87 ms of
+68k time (-3.3 ms, -30%), with the swap 13.96 / 14.14 -> 10.98 / 11.12 ms (-21%), the whole frame 15.15 / 15.32 -> 13.29 /
+13.46 ms (-12%), frames over 16.7 ms 27 / 33 -> 5 / 5. The commands cost what they do in the window with one context (7.83): both
+costs of the request are gone. 1.7's other modes, with the swap: window 14.75 ms (163 frames over), a second context unused 14.81
+(175), one object and `glFinish` 14.53 (129). Screenshots the same in every bit, beta2 and 1.7, each mode; "no semaphore" in the
+log; no freeze reported. The whole race at 60 fps with sound (10,800 frames, about 456 draws): 11.99 ms with the swap, 95% within
+16.19, 347 frames over 16.7 ms (3.2%), 16,971 us a swap (58.9 fps); beta2's 2,989 over was without the two objects, so not the
+library alone. Their drawbench is within -10% and +10% of ours (`glUniformMatrix4fv` 470 ns, `share1_draw_same` 5.99 us). They
+have the frame N-1 first, `glFlush` of N last order already. **Left, by their account:** their game logic on the other ARM core.
+On our side about 3.2 ms a frame outside the commands, 1.2 of it the swap's copy into the window (`ClipBlit`); not asked for. **What
+they wait for:** a release with 1.7's changes; beta2 is back in their `LIBS:` until then. **The next
+release's numbers (the user's decision, 2026-12-22): release 1.1, library 1.3**, one 0.1 step over `gles3`'s release 1.0 for all of
+`es32`'s work, whatever numbers the test builds (1.4 to 1.7) and betas had; this replaces "must be newer than" 1.4 and 1.5 above. The library's
+1.3 is one over the stable 1.0.3's 1.2 (1.1 would lose to an installed 1.2, and `OGLES3OpenVersion(1, 2)` would refuse it).
+Known and accepted: an installed beta's 1.3 wins over a game's own 1.3 (`OGLES3Open`) and does not know the tag;
+an installed test build (1.4 to 1.7) wins too; `Install-ogles3` replaces either (it deletes the installed one first).
+**The port's request on new textures (2026-12-22, `C:\- CPP\shay\5\ogles3_request_texprep.md`; built, goes into
+release 1.1 by the user's decision, not released yet):** two to four times a race a model with new textures appears, loaded about 8 s before; the first draws with them cost 23.5 ms
+(31 draws, 0.76 ms each) and 16.5 ms (28), a large texture about 2 ms, in frames of 35-43 ms; a new VAO's first draw 0.04 ms (7-9 ms
+for 200). BC1-BC3 and RGBA8, 2D and cube, all levels. They ask for the GPU copy before the first draw: a call of their own for each
+texture (preferred), or an option to make it at the upload. **Their reading is right:** `set_level` leaves the GPU copy to the first
+use (`texture_state_build` -> `upload_all`; on purpose: made at each level, Quake III's load took twice as long). **Measured** with
+`tests/perf/texfirst.c` (package `texfirst`; us a texture with all its levels: load, copy made early, first and second draw):
+what made the copy dear was (a) three `AllocMem`s and a `FreeMem` a texture (level 0 alone, the whole chain, the records), level 0 and the
+chain both cleared and level 0's zeros copied, and (b) BC's 8 and 16 byte blocks on the general tiling path. **With the system's
+free list in 10,000 pieces each texture cost 2.7 ms more, whatever its size** (exec walks the whole list for a block from the
+top, MEMF_REVERSE). **Now** `upload_all` lays out first (`v3d_texture_layout_blocks_wh`) and takes one block (`copy_memory`), the records
+at its end, cleared only when a level is not stored; `v3d_store_uif_blocks_wide` stores 8 and 16 byte blocks a UIF block
+at a time (checked against the general path at the first store, as the 2 and 4 byte ones). First draw, 1.7 / now, rebooted, one run
+each (a first pair without a reboot between agreed within 17%):
+
+| us | 128 | 256 | 512 | 1024 | 128 in 10,000 pieces |
+|---|---|---|---|---|---|
+| BC1 | 96 / 62 | 184 / 90 | 1,120 / 237 | 4,393 / 835 | 2,842 / 1,016 |
+| BC3 | 113 / 57 | 326 / 146 | 2,376 / 472 | 8,375 / 1,383 | 2,890 / 1,084 |
+| RGBA8 | 363 / 152 | 1,400 / 570 | 4,129 / 1,091 | 12,423 / 2,674 | 3,209 / 1,118 |
+
+**`OGLES3_CCT_PISTORM_PREPARE_TEXTURE`** (ULONG, a texture's name; `aglSetParams2` only; 0xCF4C100A; the user's yes): the copy made now
+(`ogles2_texture_prepare`): the first draw then 8 to 17 us, a later one 5 to 12. No new library entry; 1.7 and earlier ignore it (a
+line in the log each, run with 1.7). The log at a context's end counts the copies made at a draw and before it. Header, `ogles3.doc`.
+**Their own try** (level 0's first block given again after the load, which made their frame 525 ms) works here: 15 to 27 us with
+1.7, 9 to 17 now. Why it was slower for them is not known; a guess is a free list in many more pieces than ours (their 227 ms
+for 31 draws would be such walks). If so the tag's time moves to the quiet frames but does not vanish: one walk is left, a third of the time.
+VAOs, not changed: a new mesh's first draw scans the indices for their range (22-25 ns each); `glDrawRangeElements` with the real range
+skips it.
+**Tested on the A1200 (2026-12-22):** `m8_draw`'s `test_prepare` (BC1 to BC3 and RGBA8, every block of three levels, made at the
+draw and prepared; changed after the preparing; a base level view; bad names): `m8-5` 441 PASS (`-174439`), `m7-2` (S3TC pictures) 66 PASS. dEQP with
+the final library, none newly failed: GLES31 `texture` 2,048 and 521 not supported, GLES2 `texture` 783 with its 24 known failures (the
+same cases as on 19 November), GLES3 `fbo` 2,025, 44 not supported, 6 quality warnings, GLES3 `texture` 5,831 and 64 not supported. Not run:
+GLES31 `copy_image` (12,395 cases, hours). **Draws cost what they did:** the first pair against 1.7 (A B B A) had the draws +1% (up to +3.5%)
+and `glBindTexture` +5.8%; at six placements (0 to 400 bytes before `draw.c`'s code), rebooted, one run each, the 19 draw tests are
+-0.3% on average (-1.9% to +1.3%), `glBindTexture` -2.9%, `scene_vao_per_draw` 6.84 / 6.76 us. HEAD alone moves by up to 8% between
+placements in a draw test, 14% in `glBindTexture`. **Trap:** three placements were too few: `scene_vao_per_draw` was
+slower at all three (+1.7%) and faster over six. Restoring the texture structure's old field offsets (three words of padding) gained nothing: not
+done.
+The control: HEAD with unused filler of the change's size at the end of the same six files (the code behind them at the same addresses as
+the change's): -0.2% on average, and `scene_vao_per_draw` +2.9% at the same three placements. So it was placement. Padding before `draw.c` alone does
+not show this: it moves all the code behind it together.
 **The base vertex of GPU-written indices (fixed 2026-12-21; not released yet):** `gpu_elements` (32-bit indices a
 compute shader or transform feedback wrote, read where they lie) put the base vertex into INDEXED_PRIM_LIST's index
 offset, which on V3D 4.2 is a byte offset into the index buffer (Mesa's `v3dx_draw.c`: `index_offset = start *

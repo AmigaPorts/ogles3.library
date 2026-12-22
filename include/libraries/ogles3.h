@@ -127,6 +127,18 @@ extern "C" {
  * calls did meanwhile is not undone. Earlier libraries ignore the tag (a
  * line in the log) and keep the semaphore. */
 #define OGLES3_CCT_PISTORM_SHARE_ONE_TASK   (OGLES3_CCT_PISTORM_MIN + 9)
+/* ULONG, a texture's name (aglSetParams2 only): its images are copied into
+ * the GPU's memory and layout now. The library otherwise does that at the
+ * first draw that samples the texture (0.1 to 3 ms for 128x128 to
+ * 1024x1024 with all levels); a program that loads textures ahead can spread
+ * that over quiet frames, one tag a texture (several in a list are fine).
+ * Give it after the texture's last level: a level added later has the copy
+ * made again at the next draw. A texture that has its copy, or no complete
+ * level 0 yet (a cube map: six faces), is left as it is. GL_OUT_OF_MEMORY
+ * when there is no memory for the copy; no other GL error (a line in the
+ * log for a name that is no texture). Bindings do not change. Earlier
+ * libraries ignore the tag (a line in the log for each). */
+#define OGLES3_CCT_PISTORM_PREPARE_TEXTURE  (OGLES3_CCT_PISTORM_MIN + 10)
 
 /* Error codes written to aglCreateContext2's *errcode. */
 #define OGLES3_CCE_OK              0

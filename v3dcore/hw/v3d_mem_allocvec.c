@@ -60,7 +60,7 @@ void v3d_mem_free(V3DDevice* device, v3d_mem* m)
     m->hostptr = 0;
 }
 
-int v3d_mem_alloc(V3DDevice* device, v3d_mem* m, unsigned size)
+static int mem_alloc(V3DDevice* device, v3d_mem* m, unsigned size, ULONG clear)
 {
     struct ExecBase* const SysBase = device->sysbase;
     APTR raw;
@@ -78,7 +78,7 @@ int v3d_mem_alloc(V3DDevice* device, v3d_mem* m, unsigned size)
      * could hand out chip RAM, which the GPU cannot reach -- and a block the
      * device's range check rejects is given back: a GL_OUT_OF_MEMORY is
      * better than a GPU reading or writing the wrong memory. */
-    raw = AllocVec(size + V3D_ALLOCVEC_ALIGN, MEMF_PUBLIC | MEMF_FAST | MEMF_REVERSE | MEMF_CLEAR);
+    raw = AllocVec(size + V3D_ALLOCVEC_ALIGN, MEMF_PUBLIC | MEMF_FAST | MEMF_REVERSE | clear);
     if (!raw)
     {
         D(("Failed to AllocVec %lu bytes (allocvec test)\n", size));
@@ -101,4 +101,16 @@ int v3d_mem_alloc(V3DDevice* device, v3d_mem* m, unsigned size)
     device->BytesAllocated += m->size;
     D(("AllocVec'd %lu bytes, raw = %lx aligned = %lx\n", size, (ULONG)raw, aligned));
     return 0;
+}
+
+int v3d_mem_alloc(V3DDevice* device, v3d_mem* m, unsigned size)
+{
+    return mem_alloc(device, m, size, MEMF_CLEAR);
+}
+
+/* ogles3: v3d_mem_alloc without the zeros, for a caller that writes all of
+ * it that is read. */
+int v3d_mem_alloc_dirty(V3DDevice* device, v3d_mem* m, unsigned size)
+{
+    return mem_alloc(device, m, size, 0);
 }

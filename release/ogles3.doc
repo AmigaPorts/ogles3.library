@@ -612,8 +612,25 @@ ogles3.library/aglSetParams2                       ogles3.library/aglSetParams2
                the surface size.
            OGLES3_CCT_PISTORM_GET_WINDOW (struct Window **): see
                aglCreateContext2().
+           OGLES3_CCT_PISTORM_PREPARE_TEXTURE (ULONG): a texture's name;
+               its images are copied into the GPU's memory and layout now,
+               not at the first draw that samples it (where a texture of
+               128x128 to 1024x1024 with all its levels costs about 0.1 to
+               3 ms). For textures loaded ahead of their first draw: a few
+               in each quiet frame. Give the tag after the texture's last
+               level; a level added later has the copy made again at the
+               next draw. A texture that has its copy, or no complete level
+               0 yet (a cube map: six faces), is left as it is.
+               GL_OUT_OF_MEMORY when there is no memory for the copy. The
+               bindings do not change. The log's lines at the context's end
+               count the copies made at a draw and before it. Earlier
+               libraries ignore the tag (a line in the log for each).
 
    EXAMPLE
+       After a texture's last glCompressedTexImage2D():
+           aglSetParamsTags2(OGLES3_CCT_PISTORM_PREPARE_TEXTURE,
+                             (ULONG)texture, TAG_DONE);
+
        After IDCMP_NEWSIZE:
            aglSetParamsTags2(OGLES3_CCT_WINDOW, (ULONG)win,
                              OGLES3_CCT_GET_WIDTH, (ULONG)&w,

@@ -1739,6 +1739,203 @@ static void test_etc2(void)
     glDeleteProgram(pa);
 }
 
+/* OGLES3_CCT_PISTORM_PREPARE_TEXTURE, and the direct store of BC1 to BC3's
+ * blocks (v3dcore's v3d_store_uif_blocks_wide): 256x256 textures whose every
+ * 4x4 block (RGBA8: every texel) has a colour of its own, levels 0 and 1
+ * read back block by block, given and drawn, or prepared in between. */
+#define PREP_N 256
+static GLuint prep_program(void)
+{
+    static const char *src[2] = {
+        "#version 300 es\nin vec2 pos;\nvoid main() { gl_Position = vec4(pos, 0.0, 1.0); }\n",
+        "#version 300 es\nprecision highp float;\nuniform highp sampler2D tex;\nuniform highp int lod;\n"
+        "out vec4 color;\nvoid main() { color = texelFetch(tex, ivec2(gl_FragCoord.xy) * 4 + 1, lod); }\n"};
+    GLuint p = glCreateProgram(), s;
+    GLint ok = 0;
+    int k;
+    for (k = 0; k < 2; k++) {
+        s = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER);
+        glShaderSource(s, 1, (const GLchar *const *)&src[k], 0);
+        glCompileShader(s);
+        glAttachShader(p, s);
+        glDeleteShader(s);
+    }
+    glLinkProgram(p);
+    glGetProgramiv(p, GL_LINK_STATUS, &ok);
+    return ok ? p : 0;
+}
+
+/* Block (x, y) of level l: its RGB565 colour, for x and y to 63 */
+static unsigned prep_565(int x, int y, int l)
+{
+    int r = (l & 1 ? y : x) & 31, g = (y + l * 21) & 63, b = ((x >> 5) * 16 + (l & 1 ? x : y) / 4 + l) & 31;
+    return (unsigned)(r << 11 | g << 5 | b);
+}
+
+/* w by h blocks of level l from (bx, by) on, `bs` bytes each (4: RGBA8, 4x4 texels a block) */
+static void prep_blocks(GLubyte *d, int bs, int bx, int by, int w, int h, int l)
+{
+    int x, y, i;
+    for (y = 0; y < h; y++)
+        for (x = 0; x < w; x++) {
+            unsigned c = prep_565(bx + x, by + y, l);
+            GLubyte *b = d + (y * w + x) * bs;
+            if (bs == 4) {
+                GLubyte t[4];
+                t[0] = (GLubyte)((c >> 11) << 3 | c >> 13);
+                t[1] = (GLubyte)((c >> 5 & 63) << 2 | (c >> 9 & 3));
+                t[2] = (GLubyte)((c & 31) << 3 | (c >> 2 & 7));
+                t[3] = 255;
+                for (i = 0; i < 16; i++)
+                    memcpy(d + ((y * 4 + i / 4) * w * 4 + x * 4 + i % 4) * 4, t, 4);
+                continue;
+            }
+            memset(b, bs == 16 ? 255 : 0, 8); /* BC2 and BC3: opaque (BC3: both ends 255) */
+            if (bs == 16)
+                b += 8;
+            b[0] = b[2] = (GLubyte)c; /* both ends the colour, little-endian */
+            b[1] = b[3] = (GLubyte)(c >> 8);
+            memset(b + 4, 0, 4);
+        }
+}
+
+/* Every block of level l as prep_565 has it, but those of the box (from
+ * block (3, 5), 10 by 7) as level `box`'s */
+static int prep_level_is(GLuint p, int l, int box, const char *what)
+{
+    static GLubyte px[64 * 64 * 4];
+    int n = (PREP_N >> l) / 4, x, y;
+    glUniform1i(glGetUniformLocation(p, "lod"), l);
+    glClear(GL_COLOR_BUFFER_BIT);
+    draw_cover(p);
+    glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    for (y = 0; y < n; y++)
+        for (x = 0; x < n; x++) {
+            int in = x >= 3 && x < 13 && y >= 5 && y < 12;
+            unsigned c = prep_565(x, y, in ? box : l);
+            const GLubyte *q = px + (y * 64 + x) * 4;
+            int r = (int)((c >> 11) << 3 | c >> 13), g = (int)((c >> 5 & 63) << 2 | (c >> 9 & 3)),
+                b = (int)((c & 31) << 3 | (c >> 2 & 7));
+            if (abs(q[0] - r) > 1 || abs(q[1] - g) > 1 || abs(q[2] - b) > 1 || q[3] != 255) {
+                printf("     %s: level %d, block (%d, %d) is %d %d %d %d, not %d %d %d 255\n", what, l, x, y, q[0],
+                       q[1], q[2], q[3], r, g, b);
+                return 0;
+            }
+        }
+    return 1;
+}
+
+static void prep_image(GLenum fmt, int bs, int l, GLubyte *d)
+{
+    int n = PREP_N >> l, b = (n + 3) / 4;
+    prep_blocks(d, bs, 0, 0, b, b, l);
+    if (bs == 4)
+        glTexImage2D(GL_TEXTURE_2D, l, GL_RGBA, n, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, d);
+    else
+        glCompressedTexImage2D(GL_TEXTURE_2D, l, fmt, n, n, 0, b * b * bs, d);
+}
+
+static void prepare(GLuint t)
+{
+    aglSetParamsTags2(OGLES3_CCT_PISTORM_PREPARE_TEXTURE, (ULONG)t, TAG_DONE);
+}
+
+static void test_prepare(void)
+{
+    static const struct {
+        const char *name;
+        GLenum fmt;
+        int bs;
+    } f[4] = {{"BC1", 0x83F1, 8}, {"BC2", 0x83F2, 16}, {"BC3", 0x83F3, 16}, {"RGBA8", GL_RGBA, 4}};
+    GLubyte *d = malloc(PREP_N * PREP_N * 4);
+    GLuint p = prep_program(), t, t2;
+    char msg[96];
+    int k, way, l, ok;
+    if (!p || !d) {
+        check(0, "prepare: the program links, 256 KB");
+        free(d);
+        return;
+    }
+    glUseProgram(p);
+    glUniform1i(glGetUniformLocation(p, "tex"), 0);
+    for (k = 0; k < 4; k++)
+        for (way = 0; way < 2; way++) {
+            glGenTextures(1, &t);
+            glBindTexture(GL_TEXTURE_2D, t);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 2);
+            for (l = 0; l < 3; l++) {
+                prep_image(f[k].fmt, f[k].bs, l, d);
+                if (way && l != 1) /* early, before levels 1 and 2 too: the copy made again */
+                    prepare(t);
+            }
+            ok = prep_level_is(p, 0, 0, f[k].name) && prep_level_is(p, 1, 1, f[k].name) &&
+                 prep_level_is(p, 2, 2, f[k].name);
+            /* a box off the direct store's blocks, then the draw's copy used before again */
+            prep_blocks(d, f[k].bs, 3, 5, 10, 7, 3);
+            if (f[k].bs == 4)
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 12, 20, 40, 28, GL_RGBA, GL_UNSIGNED_BYTE, d);
+            else
+                glCompressedTexSubImage2D(GL_TEXTURE_2D, 0, 12, 20, 40, 28, f[k].fmt, 70 * f[k].bs, d);
+            if (way)
+                prepare(t);
+            ok = ok && prep_level_is(p, 0, 3, f[k].name) && prep_level_is(p, 1, 1, f[k].name);
+            snprintf(msg, sizeof(msg), "prepare: %s, 256x256, every block of 3 levels, %s", f[k].name,
+                     way ? "prepared" : "at the draw");
+            check(ok && glGetError() == GL_NO_ERROR, msg);
+            glDeleteTextures(1, &t);
+        }
+
+    /* Changed after it was prepared, before the first draw, and in the job that drew it */
+    glGenTextures(1, &t);
+    glGenTextures(1, &t2);
+    glBindTexture(GL_TEXTURE_2D, t2);
+    prep_image(GL_RGBA, 4, 0, d);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    prep_image(0x83F1, 8, 0, d);
+    aglSetParamsTags2(OGLES3_CCT_PISTORM_PREPARE_TEXTURE, (ULONG)t, OGLES3_CCT_PISTORM_PREPARE_TEXTURE, (ULONG)t2,
+                      OGLES3_CCT_PISTORM_PREPARE_TEXTURE, (ULONG)t, TAG_DONE);
+    prep_image(GL_RGBA, 4, 0, d); /* BC1 to RGBA8: another copy */
+    ok = prep_level_is(p, 0, 0, "BC1 then RGBA8");
+    draw_cover(p);
+    prep_blocks(d, 4, 3, 5, 10, 7, 3);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 12, 20, 40, 28, GL_RGBA, GL_UNSIGNED_BYTE, d);
+    prepare(t);
+    ok = ok && prep_level_is(p, 0, 3, "changed in the job");
+    check(ok && glGetError() == GL_NO_ERROR, "prepare: given anew after it, and changed in the job that drew it");
+    glDeleteTextures(1, &t2);
+
+    /* A base level that is not of level 0's chain; names that are no texture, no images, half a cube map */
+    glGenTextures(1, &t2);
+    glBindTexture(GL_TEXTURE_2D, t2);
+    prep_blocks(d, 4, 0, 0, 64, 64, 0);
+    glTexImage2D(GL_TEXTURE_2D, 3, GL_RGBA, PREP_N, PREP_N, 0, GL_RGBA, GL_UNSIGNED_BYTE, d);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 3);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    prepare(t2);
+    ok = prep_level_is(p, 0, 0, "base level 3");
+    glDeleteTextures(1, &t2);
+    glGenTextures(1, &t2);
+    prepare(0);
+    prepare(0x7FFFFFFF);
+    prepare(t2);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, t2);
+    prepare(t2);
+    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X, 0, GL_RGBA, 4, 4, 0, GL_RGBA, GL_UNSIGNED_BYTE, d);
+    prepare(t2);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+    glDeleteTextures(1, &t2);
+    check(ok && glGetError() == GL_NO_ERROR, "prepare: a base level's view; no texture, no images, half a cube map");
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glDeleteTextures(1, &t);
+    glDeleteProgram(p);
+    free(d);
+}
+
 /* ASTC 5x4 (ES 3.2 plan item 4) of every level, linear and sRGB:
  * 130x124 textures of 8 levels, every block a void-extent one (one colour,
  * 16 bits a channel; sRGB decodes the top 8: 128, 64, 192 to 55, 13, 134),
@@ -5097,6 +5294,7 @@ int main(void)
     test_query();
     test_storage();
     test_base_levels();
+    test_prepare();
     test_rg();
     test_formats3();
     test_int_textures();
