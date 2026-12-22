@@ -226,10 +226,10 @@ have the frame N-1 first, `glFlush` of N last order already. **Left, by their ac
 On our side about 3.2 ms a frame outside the commands, 1.2 of it the swap's copy into the window (`ClipBlit`); not asked for. **What
 they wait for:** a release with 1.7's changes; beta2 is back in their `LIBS:` until then. **The next
 release's numbers (the user's decision, 2026-12-22): release 1.1, library 1.3**, one 0.1 step over `gles3`'s release 1.0 for all of
-`es32`'s work, whatever numbers the test builds (1.4 to 1.7) and betas had; this replaces "must be newer than" 1.4 and 1.5 above. The library's
+`es32`'s work, whatever numbers the test builds (1.4 to 1.8) and betas had; this replaces "must be newer than" 1.4 and 1.5 above. The library's
 1.3 is one over the stable 1.0.3's 1.2 (1.1 would lose to an installed 1.2, and `OGLES3OpenVersion(1, 2)` would refuse it).
 Known and accepted: an installed beta's 1.3 wins over a game's own 1.3 (`OGLES3Open`) and does not know the tag;
-an installed test build (1.4 to 1.7) wins too; `Install-ogles3` replaces either (it deletes the installed one first).
+an installed test build (1.4 to 1.8) wins too; `Install-ogles3` replaces either (it deletes the installed one first).
 **The port's request on new textures (2026-12-22, `C:\- CPP\shay\5\ogles3_request_texprep.md`; built, goes into
 release 1.1 by the user's decision, not released yet):** two to four times a race a model with new textures appears, loaded about 8 s before; the first draws with them cost 23.5 ms
 (31 draws, 0.76 ms each) and 16.5 ms (28), a large texture about 2 ms, in frames of 35-43 ms; a new VAO's first draw 0.04 ms (7-9 ms
@@ -262,8 +262,9 @@ skips it.
 **Tested on the A1200 (2026-12-22):** `m8_draw`'s `test_prepare` (BC1 to BC3 and RGBA8, every block of three levels, made at the
 draw and prepared; changed after the preparing; a base level view; bad names): `m8-5` 441 PASS (`-174439`), `m7-2` (S3TC pictures) 66 PASS. dEQP with
 the final library, none newly failed: GLES31 `texture` 2,048 and 521 not supported, GLES2 `texture` 783 with its 24 known failures (the
-same cases as on 19 November), GLES3 `fbo` 2,025, 44 not supported, 6 quality warnings, GLES3 `texture` 5,831 and 64 not supported. Not run:
-GLES31 `copy_image` (12,395 cases, hours). **Draws cost what they did:** the first pair against 1.7 (A B B A) had the draws +1% (up to +3.5%)
+same cases as on 19 November), GLES3 `fbo` 2,025, 44 not supported, 6 quality warnings, GLES3 `texture` 5,831 and 64 not supported,
+GLES31 `copy_image` whole (12,395 cases in five lists, 3 h 35 min): 11,219 and 1,176 not supported, as in November
+(`results/ogles2-m8-3c-20261222-195302` to `-225459`). **Draws cost what they did:** the first pair against 1.7 (A B B A) had the draws +1% (up to +3.5%)
 and `glBindTexture` +5.8%; at six placements (0 to 400 bytes before `draw.c`'s code), rebooted, one run each, the 19 draw tests are
 -0.3% on average (-1.9% to +1.3%), `glBindTexture` -2.9%, `scene_vao_per_draw` 6.84 / 6.76 us. HEAD alone moves by up to 8% between
 placements in a draw test, 14% in `glBindTexture`. **Trap:** three placements were too few: `scene_vao_per_draw` was
@@ -272,6 +273,12 @@ done.
 The control: HEAD with unused filler of the change's size at the end of the same six files (the code behind them at the same addresses as
 the change's): -0.2% on average, and `scene_vao_per_draw` +2.9% at the same three placements. So it was placement. Padding before `draw.c` alone does
 not show this: it moves all the code behind it together.
+**Test build 1.8 for the port (2026-12-22, from `32282d7`):** `tests/a1200/out/testbuild/ogles3-1.8-test-20261222.lha` (not in git;
+`OGLES3_LIB_REVISION` 8, date 22.12.2026, release "1.8 test" only in the build's copy; the release stays 1.1, library 1.3), with
+`bin/texfirst`, the header and a ReadMe: the tag and when to give it, the first draws 1.7 / 1.8, a guess at their 525 ms,
+`glDrawRangeElements` for new meshes, and what to measure (their frames 6097 and 5956 with 1.7, with 1.8 and the game unchanged, with
+the tag; how long the tags take; the log's count; screenshots). On our A1200 in `LIBS:`: `m5-1` 293 PASS, `m8-5` 441 PASS
+(`results/ogles2-m8-5-20261222-192252`, "1.8 init"). `LIBS:` on the station holds the 1.3 of `32282d7` again (for `copy_image`).
 **The base vertex of GPU-written indices (fixed 2026-12-21; not released yet):** `gpu_elements` (32-bit indices a
 compute shader or transform feedback wrote, read where they lie) put the base vertex into INDEXED_PRIM_LIST's index
 offset, which on V3D 4.2 is a byte offset into the index buffer (Mesa's `v3dx_draw.c`: `index_offset = start *
