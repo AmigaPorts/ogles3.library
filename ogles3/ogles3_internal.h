@@ -1073,6 +1073,8 @@ struct OGLES3Context
     struct Task *share_task;        /* OGLES3_CCT_PISTORM_SHARE_ONE_TASK: the creating task, else 0 (share.c) */
     ULONG n_tex_drawn, n_tex_prepared; /* textures' GPU copies made at a draw, and by
                                      * OGLES3_CCT_PISTORM_PREPARE_TEXTURE (texture.c) */
+    ULONG n_buf_made, n_buf_prepared; /* static buffers' GPU copies (an array's, the indices') made, and those
+                                     * of them by OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY (buffer.c) */
 };
 
 #define OGLES3_DISCARD_COLOR   1
@@ -1412,6 +1414,7 @@ BOOL ogles2_texture_query(struct OGLES3Context *ctx, GLenum pname, GLint *v);
 BOOL ogles2_texture_state(struct OGLES3Context *ctx, int unit, int kind, ULONG *tex_state,
                           ULONG *sampler_state);
 void ogles2_texture_prepare(struct OGLES3Context *ctx, GLuint name); /* OGLES3_CCT_PISTORM_PREPARE_TEXTURE */
+void ogles2_arrays_prepare(struct OGLES3Context *ctx, GLenum type); /* OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY (draw.c) */
 ULONG ogles2_format(char *buf, ULONG size, const char *fmt, ...); /* log.c: RawDoFmt, bounded */
 /* compiler.c: the on-target shader compiler (plan 8.4) */
 BOOL ogles2_cache_assigned(void);   /* OGLES3Cache: exists */
@@ -1610,6 +1613,11 @@ ULONG ogles2_buffer_copy(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULON
                          void (*convert)(UBYTE *dst, ULONG dst_stride, const UBYTE *src,
                                          ULONG src_stride, ULONG count, GLint size, GLenum type),
                          struct OGLES3CopyTag **tag);
+BOOL ogles2_buffer_prepare(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG offset, GLint size, GLenum type,
+                           GLboolean normalized, GLsizei stride, ULONG elem_bytes, ULONG out_stride,
+                           void (*convert)(UBYTE *dst, ULONG dst_stride, const UBYTE *src, ULONG src_stride,
+                                           ULONG count, GLint size, GLenum type));
+BOOL ogles2_buffer_prepare_index(struct OGLES3Context *ctx, ULONG is);
 /* An element buffer's indices of `is` bytes as the GPU reads them, where
  * they lie (draw.c): its address of byte 0; 0 when none can be had now. */
 ULONG ogles2_buffer_index_gpu(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG is);

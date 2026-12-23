@@ -139,6 +139,21 @@ extern "C" {
  * log for a name that is no texture). Bindings do not change. Earlier
  * libraries ignore the tag (a line in the log for each). */
 #define OGLES3_CCT_PISTORM_PREPARE_TEXTURE  (OGLES3_CCT_PISTORM_MIN + 10)
+/* ULONG, the type of the indices the mesh is drawn with (GL_UNSIGNED_BYTE,
+ * GL_UNSIGNED_SHORT or GL_UNSIGNED_INT; 0: glDrawArrays, no indices;
+ * aglSetParams2 only): the buffers of the vertex array object bound now
+ * (or of object 0) are converted for the GPU now. The library otherwise
+ * does that at the first draw from them (50 to 500 us for 128 to 16,000
+ * vertices of three arrays). Give it with the object bound, its arrays set
+ * and enabled, and the buffers filled; a tag a mesh. What is converted: the
+ * whole of each GL_STATIC_DRAW buffer an enabled array reads, once a layout
+ * (objects that share buffers and layouts share it), and the element buffer.
+ * GL_DYNAMIC_DRAW and GL_STREAM_DRAW buffers have nothing to prepare. After
+ * a later glBufferSubData only what changed is converted again, after
+ * glBufferData all of it. GL_OUT_OF_MEMORY when there is no memory for it; no
+ * other GL error (a line in the log for a value that is no index type).
+ * Earlier libraries ignore the tag (a line in the log for each). */
+#define OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY (OGLES3_CCT_PISTORM_MIN + 11)
 
 /* Error codes written to aglCreateContext2's *errcode. */
 #define OGLES3_CCE_OK              0

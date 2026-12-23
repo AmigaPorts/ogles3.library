@@ -199,7 +199,7 @@ draw into the default framebuffer now; `share_draw_same` 6.16 against `share1_dr
 bytes before `draw.c`'s code (`padb.sh`): HEAD's spread under 2%, the build +1.1% to +3.6% at every padding; without the
 two lines it was 1.4-2.8% faster than HEAD, its `draw.o` HEAD's to the function. Now `draw.c` is HEAD's (`nm`: every
 function the same size). **Lesson:** a line added to the draw path can cost a call a draw through inlining; compare
-`m68k-amigaos-nm -S` of `draw.o` against HEAD's before measuring. **Test build 1.7 for the port (2026-12-21, first from `2f97b56`; rebuilt from `778ab4f` with the faster
+`draw.c`'s functions with HEAD's before measuring (`tools/perf/funcsizes.sh`). **Test build 1.7 for the port (2026-12-21, first from `2f97b56`; rebuilt from `778ab4f` with the faster
 float uniforms and the base vertex fix, the ReadMe with both: `m5-1` 293 PASS, `m8-5` 431 PASS with it in `LIBS:`,
 `results/ogles2-m8-5-20261221-235327`; the figures below are the first build's):**
 `tests/a1200/out/testbuild/ogles3-1.7-test-20261221.lha` (not in git; `OGLES3_LIB_REVISION` 7, date 21.12.2026,
@@ -279,6 +279,64 @@ not show this: it moves all the code behind it together.
 `glDrawRangeElements` for new meshes, and what to measure (their frames 6097 and 5956 with 1.7, with 1.8 and the game unchanged, with
 the tag; how long the tags take; the log's count; screenshots). On our A1200 in `LIBS:`: `m5-1` 293 PASS, `m8-5` 441 PASS
 (`results/ogles2-m8-5-20261222-192252`, "1.8 init"). `LIBS:` on the station holds the 1.3 of `32282d7` again (for `copy_image`).
+**The port's report on the test build 1.8 (2026-12-23, `C:\- CPP\shay\6`; a whole race a run, 10,800 frames, one run each: a = 1.7,
+b = 1.8 with the game unchanged, c = 1.8 with the tag on every texture):** the worst frames, whole, a / b / c: 6097 51.0 / 43.2 / 36.0 ms,
+10084 49.9 / 37.3 / 33.1, 5956 43.1 / 38.1 / 33.9, 9905 58.7 / 52.2 / 46.9 (their timer adds 2 to 5 ms to each, the same in all three).
+Averages the same; frames over 16.7 ms 669 / 712 / 597 and 1,360 / 1,410 / 1,325 (one run: no more than a hint). The tag: 1,120 and 1,349
+textures, 116 and 95 us on average (20 of it their timer), 15 and 9 of 1 ms or more, the longest 2.96 ms; 2 copies left to a draw. So
+their free list is not in many pieces as a rule: **the guess about their 525 ms is not confirmed**, nothing more to do there. Screenshots the same in every
+bit, no GL error; their `texfirst` as ours (BC3 1024x1024 6,948 -> 1,290 us). **Memory:** 76.9 MB of GPU memory in a, 86.1 in c:
+about 400 loaded textures are never drawn and get a copy too. On a Pi limited to 1 GB (10 to 16 MB free in the race) the tag on every texture runs
+out of memory (1,731 frames dropped, a file not loaded); without it 1.8 runs normally. They leave it off there. `glDrawRangeElements` gave them 0.2
+to 0.4 ms in the frames with the most new meshes: not needed. The library from before 1.7 is back in their `LIBS:` until the release.
+**Left in c: 0.2 to 0.5 ms a first draw (6 to 13 ms in those frames)** though its texture is prepared; `texfirst`'s takes 8 to 17 us. Those draws
+have new vertex and index buffers too, and that is it (`tests/perf/meshfirst.c`, 2026-12-23): a static buffer's GPU copy was made at its first
+draw as a texture's: `ogles2_buffer_copy` converts the whole buffer once for each array (about 3 a draw in their logs),
+`index_gpu_now` the indices.
+**Fixed (2026-12-23, for release 1.1):** the copies are not cleared before they are written (`v3d_mem_alloc_dirty`), nor
+`glBufferData`'s shadow when data are given; 16-bit indices are swapped eight at a time (movem). **And
+`OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY`** (0xCF4C100B; `aglSetParams2` only; the user's wish; value: the index type, 0 without indices): the
+bound vertex array object's copies made now (`ogles2_arrays_prepare`, `draw.c`; `ogles2_buffer_prepare` and `_prepare_index`,
+`buffer.c`). The bound object and not a name, as the indices' form depends on the type they are drawn with. The indices' form is made only when every enabled
+array is static (`d->ip`'s condition). **Trap:** a copy that is there keeps its `used_job`: marked with the serial of a job not begun it
+would count as unused while an earlier job still reads it. us a mesh (three float arrays, 32 bytes a vertex, 16-bit indices, 300 drawn), before / now:
+
+| vertices | load | first draw | three shorts, 3, 2 instead | prepared: the tag, first draw | a later draw |
+|---|---|---|---|---|---|
+| 128 | 13 / 8 | 52 / 47 | 59 / 51 | 40, 16 | 11 |
+| 1,000 | 61 / 20 | 109 / 67 | 153 / 64 | 52, 17 | 12 |
+| 4,000 | 224 / 59 | 351 / 149 | 499 / 159 | 148, 26 | 19 |
+| 16,000 | 891 / 214 | 1,148 / 524 | 1,757 / 434 | 402, 44 | 34 |
+
+With the free list in 10,000 pieces a first draw costs 3.4 ms more (a block an array and one for the indices): not changed, the port's list is not so. The log's
+line at a context's end counts these copies too ("static buffers: ..."). `n_tex_drawn` no longer counts failed copies (each
+draw tried again: the port's 1,443 with no memory left). `m8_draw`'s `test_prepare_mesh`: three layouts and a dynamic one, each index
+type and none, made at the draw and prepared, with changes before the first draw, in the job, after a flush, given anew: `m8-5` 450 PASS
+(`results/ogles2-m8-5-20261223-125315`).
+**The conversions of vertex arrays (2026-12-23, for release 1.1; `ogles3/convert.c`, a file of its own now):** 16-bit elements were swapped by
+plain C, a component at a time, bytes copied one by one. Now each element is read and written whole with `movem` and swapped in registers
+(`ror.w #8; swap; ror.w #8; swap` for two halves), in hand-written loops of eight elements a pass, then four, then one; half floats become floats with integer
+instructions. `tests/perf/convbench.c` (it includes `convert.c`) compares 19,200 conversions of 20 types, strides, odd addresses and 0 to 39 elements
+with the loops of `309ba64`, and all 65,536 half floats: the same. ns an element, 32 bytes apart, 1,000 of them, before / now:
+two shorts 23.4 / 2.2, three 23.1 / 3.2, four (or half floats) 25.1 / 3.3, one to three bytes 64-77 / 1.7-1.9, three half floats 78.5 / 32.8, one float
+19.2 / 1.9, three floats 3.6 / 3.2; four colour bytes packed, 4 vertices: 216 / 109 a call (`memcpy`'s call). Packed floats as before.
+The draws (`309ba64` against this): six layouts of each, one rebooted run each: +0.26% on average over 30 tests, `scene_vao_per_draw` +3.7% and
+`scene_index_updates` +2.5%; these again in 24 short runs each (the same layouts in turn, no reboot): -0.9% and -0.8%, `draw_client_arrays` -1.3%,
+`draw_static_meshes` +0.6%, each to about 1.2%: no difference shown.
+**Lessons:** (1) with these loops in `draw.c`, GCC inlined less there (it counts an asm's lines as instructions): `glDrawElements` was a
+72-byte stub again. In a file of their own the other 74 functions of `draw.c` are HEAD's, instruction for instruction. (2) `nm -S` gives no
+sizes for these objects, and some local symbols have a wrong address: compare GCC's assembler text, `tools/perf/funcsizes.sh [draw buffer ...]` (seconds). (3) One build
+against another says little below 4%: the same code in six layouts (the same random filler after nine files of both versions) spreads by 1.5 to 5%, and
+even six rebooted runs of each showed 3.7% that is not there. Better: `drawbench MS=400 TEST=name` with the layouts of both in turn, copied to `LIBS:`
+after `Avail FLUSH`, without a reboot: 48 runs of four tests in 5 minutes.
+(4) `make` did not know the library's headers but `ogles3_internal.h` (an old `draw.o` stayed after a change in another one): it depends on all of them now.
+**Test build 1.9 for the port (2026-12-23, from the working tree on `309ba64`):** `tests/a1200/out/testbuild/ogles3-1.9-test-20261223.lha` (not in
+git; `OGLES3_LIB_REVISION` 9, release "1.9 test" only in the build's copy), with `bin/meshfirst`, `include/libraries/ogles3.h` (the tag) and a
+ReadMe: the tables above, the tag, and what to measure (their four frames with 1.8 and the texture tag, with 1.9, with the mesh tag; how long the tags take; the
+log's counts; screenshots; their vertex formats). On our A1200 in `LIBS:`: `m5-1` 293 PASS, `m8-5` 450 PASS (`results/ogles2-m8-5-20261223-134415`);
+dEQP-GLES3 `buffer` 695, `draw` 323, `vertex_arrays` 1,005, `vertex_array_objects` 10, `instanced` 45, `primitive_restart` 504, dEQP-GLES31
+`draw_base_vertex` 114, `draw_indirect` 203 (18 not supported), `vertex_attribute_binding` 31, dEQP-GLES2 `buffer` 49, `draw` 101, `vertex_arrays` 571:
+none failed. `LIBS:` on the station holds the 1.3 of `32282d7` again.
 **The base vertex of GPU-written indices (fixed 2026-12-21; not released yet):** `gpu_elements` (32-bit indices a
 compute shader or transform feedback wrote, read where they lie) put the base vertex into INDEXED_PRIM_LIST's index
 offset, which on V3D 4.2 is a byte offset into the index buffer (Mesa's `v3dx_draw.c`: `index_offset = start *

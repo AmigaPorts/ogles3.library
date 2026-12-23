@@ -7890,8 +7890,8 @@ static BOOL texture_state_build(struct OGLES3Context *ctx, int unit, int kind, U
     /* A renamed texture gets its new copy at its first draw at the latest. */
     isfb = t == &ts->fallback || t == &ts->fallback_int;
     if (!t->gpu && !isfb) {
-        upload_all(t);
-        ctx->n_tex_drawn++;
+        if (upload_all(t) && t->gpu) /* not a failed one: each draw tries again */
+            ctx->n_tex_drawn++;
     }
     /* The unit's sampler object's parameters, else the texture's (the
      * fallback's own: it reads its one texel whatever they are). */

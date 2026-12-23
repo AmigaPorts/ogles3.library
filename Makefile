@@ -48,12 +48,13 @@ V3D_SRC   := v3d_assembler v3d_clbuf v3d_commands v3d_context v3d_device v3d_fra
              v3d_mem_allocvec v3d_submit_timeout v3d_texture v3d_debug v3d_gpu_lock v3d_tfu v3d_csd
 V3D_OBJ   := $(V3D_SRC:%=$(B)/obj/v3dcore/%.o)
 V3D_HDR   := $(wildcard v3dcore/include/*.h v3dcore/hw/*.h)
+OGLES3_HDR := $(wildcard ogles3/*.h) v3dp/v3dglsl_port.h
 
 GEN_STAMP := $(B)/gen/.stamp
 LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/device.c ogles3/runtime.c \
              ogles3/state.c ogles3/display.c ogles3/job.c ogles3/frame.c ogles3/program.c \
              ogles3/draw.c ogles3/v3dp.c ogles3/blake3.c ogles3/texture.c \
-             ogles3/buffer.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
+             ogles3/buffer.c ogles3/convert.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
              ogles3/debug.c ogles3/debug_khr.c ogles3/gles2_ext.c ogles3/variant_key.c ogles3/vao.c ogles3/sync.c ogles3/query.c ogles3/blit.c ogles3/xfb.c \
              ogles3/compute.c
 # Library files that use v3dcore directly
@@ -110,13 +111,13 @@ $(B)/libv3dcore.a: $(V3D_OBJ)
 	$(AR) rcs $@ $^
 
 # ---- library
-$(V3D_USERS:%=$(B)/obj/ogles3/%.o): $(B)/obj/ogles3/%.o: ogles3/%.c ogles3/ogles3_internal.h $(V3D_HDR) $(GEN_STAMP) Makefile
+$(V3D_USERS:%=$(B)/obj/ogles3/%.o): $(B)/obj/ogles3/%.o: ogles3/%.c $(OGLES3_HDR) $(V3D_HDR) $(GEN_STAMP) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -Iv3dcore/include -Iv3dcore/hw -c $< -o $@
 $(B)/obj/ogles3/start.o: ogles3/start.s
 	@mkdir -p $(dir $@)
 	$(CC) $(CPU) -c $< -o $@
-$(B)/obj/ogles3/%.o: ogles3/%.c ogles3/ogles3_internal.h $(GEN_STAMP) Makefile
+$(B)/obj/ogles3/%.o: ogles3/%.c $(OGLES3_HDR) $(GEN_STAMP) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -c $< -o $@
 $(B)/obj/gen/%.o: $(B)/gen/ogles3/%.c $(GEN_STAMP) Makefile
