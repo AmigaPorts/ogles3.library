@@ -753,6 +753,11 @@ static void *claim(V3DContext *v, ULONG size, ULONG align)
     return v3d_cl_claim_fast(ogles2_device(), &v->state_mem[s], sb, size, &v->frame);
 }
 
+void *ogles2_state_claim(struct OGLES3Context *ctx, ULONG bytes, ULONG align)
+{
+    return claim(ctx->v3d, bytes, align);
+}
+
 static ULONG le32(ULONG x)
 {
     return (x >> 24) | ((x >> 8) & 0xff00UL) | ((x << 8) & 0xff0000UL) | (x << 24);
@@ -910,15 +915,21 @@ static BOOL ubo_copies(struct OGLES3Context *ctx, const struct OGLES3Program *p,
     for (k = 0; k < nv; k++) {
         si = var_slot(v[k]);
         row = var_row(v[k]);
-        if (ts->ubo[row])
-            continue;
-        if (v[k]->uses_ubo) {
+        if (v[k]->uses_ubo && !ts->ubo[row]) {
             UWORD n = p->image->cbuf_words[si];
             ULONG *c = claim(ctx->v3d, n * 4UL + 16, 16);
             if (!c)
                 return FALSE;
             memcpy(c, p->cbuf_le[si], n * 4UL);
             ts->ubo[row] = (ULONG)c;
+        }
+        /* The uniform buffers its blocks read, where a change has left the
+         * GPU's words behind (it may claim memory: here, too) */
+        if (v[k]->uses_blocks && p->block_binding) {
+            const struct OGLES3Image *im = p->image;
+            UBYTE j;
+            for (j = 0; j < im->stage_nblocks[si]; j++)
+                ogles2_buffer_uniform_ready(ctx, p->block_binding[im->stage_block[si][j]]);
         }
         /* A uniform block (GLSL ES 3.00) with no buffer bound reads zeros:
          * one block of the context's, made once. Only the GPU reads it; the
@@ -981,7 +992,7 @@ static ULONG block_buffer(struct OGLES3Context *ctx, const struct OGLES3Program 
     if (k >= im->stage_nblocks[si])
         return tst->zero_ubo;
     b = im->stage_block[si][k];
-    if (p->block_binding && (a = ogles2_buffer_uniform(ctx, p->block_binding[b], &n)) != 0) {
+    if (p->block_binding && (a = ogles2_buffer_uniform_draw(ctx, p->block_binding[b], &n)) != 0) {
         if (size)
             *size = n;
         return a;

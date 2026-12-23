@@ -109,6 +109,11 @@ struct OGLES3Share
     GLuint nsmp;
     struct OGLES3Sync *syncs;         /* sync.c: ES 3.0's sync objects */
     struct OGLES3Buffer *orphans;     /* buffer.c: deleted buffers vertex array objects still use */
+    struct OGLES3Buffer *acting[16];  /* buffer.c: static buffers that act as dynamic ones now */
+    UBYTE nacting;
+#define OGLES3_SPARED_MAX 16
+    struct OGLES3Texture *spared[OGLES3_SPARED_MAX]; /* texture.c: textures that keep earlier GPU copies */
+    UBYTE nspared;
     struct OGLES3Label *labels;       /* debug_khr.c: KHR_debug's object labels */
 };
 
@@ -1247,6 +1252,7 @@ struct OGLES3TexParams
     GLenum gl_swizzle[4];
 };
 void ogles2_texture_params_copy(struct OGLES3Texture *t, struct OGLES3TexParams *saved);
+void ogles2_texture_params_blit(struct OGLES3Texture *t, int level, BOOL linear, int comps);
 void ogles2_texture_params_restore(struct OGLES3Texture *t, const struct OGLES3TexParams *saved);
 BOOL ogles2_copy_gpu(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int level, GLint xoffset,
                      GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height);
@@ -1256,6 +1262,8 @@ struct OGLES3Framebuffer;
 struct OGLES3Framebuffer *ogles2_fbo_copy_target(struct OGLES3Context *ctx, struct OGLES3Texture *t, int face,
                                                  int level);
 BOOL ogles2_fbo_color_image(struct OGLES3Context *ctx, struct OGLES3Texture **t, int *face, int *level);
+int ogles2_fbo_color_comps(struct OGLES3Context *ctx);
+BOOL ogles2_fbo_draw_image(struct OGLES3Context *ctx, int rt, struct OGLES3Texture **t, int *face, int *level);
 BOOL ogles2_fbo_default_read_none(struct OGLES3Context *ctx);
 /* The image as a render target, its GPU storage made first; FALSE: none. */
 BOOL ogles2_texture_surface(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l,
@@ -1351,7 +1359,8 @@ void ogles2_read_format(struct OGLES3Context *ctx, GLenum *format, GLenum *type)
 UBYTE ogles2_fbo_samples(const struct OGLES3Framebuffer *fb);
 BOOL ogles2_fbo_blit_same_format(struct OGLES3Context *ctx, UBYTE draw);
 GLenum ogles2_fbo_zs_format(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb, BOOL stencil);
-void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, BOOL stencil, GLint sx0, GLint sy0, GLint sx1, GLint sy1,
+BOOL ogles2_fbo_zs_packed(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb);
+void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, int what, GLint sx0, GLint sy0, GLint sx1, GLint sy1,
                         GLint dx0, GLint dy0, GLint dx1, GLint dy1, LONG ox0, LONG oy0, LONG ox1, LONG oy1);
 /* glBlitFramebuffer's writes (blit.c): a box of a draw buffer, of a texture
  * level, of the default framebuffer's bitmap. */
@@ -1474,6 +1483,17 @@ ULONG ogles2_buffer_texels(struct OGLES3Context *ctx, struct OGLES3Buffer *b, in
 void ogles2_buffer_image_written(struct OGLES3Context *ctx, struct OGLES3Buffer *b, int cs, ULONG serial);
 BOOL ogles2_texture_uses_buffer(struct OGLES3Context *ctx, const struct OGLES3Buffer *b);
 ULONG ogles2_buffer_uniform(struct OGLES3Context *ctx, ULONG index, ULONG *size);
+/* A draw's: made ready before its uniforms are written, then read */
+void ogles2_buffer_uniform_ready(struct OGLES3Context *ctx, ULONG index);
+ULONG ogles2_buffer_uniform_draw(struct OGLES3Context *ctx, ULONG index, ULONG *size);
+/* A job has begun: static buffers that acted as dynamic ones, and changed
+ * no more, are static again. */
+void ogles2_buffers_quiet(struct OGLES3Context *ctx);
+void ogles2_textures_quiet(struct OGLES3Context *ctx);
+/* runtime.c: AllocVec, cleared (exec's MEMF_CLEAR takes five times as long) */
+APTR ogles2_alloc_clear(ULONG bytes);
+/* `bytes` of the open job's state buffer (draw.c) */
+void *ogles2_state_claim(struct OGLES3Context *ctx, ULONG bytes, ULONG align);
 /* Uniform buffer binding `index`'s buffer was written by transform feedback
  * in the open job (its GPU words, which a draw's block reads) */
 BOOL ogles2_buffer_uniform_fed_back(struct OGLES3Context *ctx, ULONG index);

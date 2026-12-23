@@ -112,6 +112,19 @@ struct OGLES3Buffer
     ULONG tex_job;
     BOOL tex_cs_written;
     struct OGLES3Buffer *next_orphan;
+    /* The words behind the data by changes a job reading them kept from
+     * them: bytes [words_lo, words_hi), current up to data serial
+     * words_pend (0: unknown, all of them). Bytes given to draws as copies
+     * of their ranges at data serial snap_serial (uniform_range). */
+    ULONG words_pend, words_lo, words_hi, snap_serial, snap_bytes;
+    /* The usage glBufferData gave (GL_BUFFER_USAGE); `usage` is how draws
+     * treat it: a static buffer changed again and again while the open job
+     * reads it acts as a dynamic one for a while (act_dynamic), `acting`
+     * then, act_job the job of its last change; the job whose use cost it
+     * its copies at a change, and how often. */
+    GLenum usage_given;
+    BOOL acting;
+    ULONG act_job, busy_job, busy_times;
 };
 
 #define MAX_UNIFORM_BINDINGS 108 /* GL_MAX_UNIFORM_BUFFER_BINDINGS (state.c) */
@@ -124,6 +137,9 @@ struct buf_range
 {
     struct OGLES3Buffer *b;
     ULONG offset, size;
+    /* A uniform binding: the range's bytes copied into job snap_job's state
+     * buffer (uniform_range), of buffer snap_uid at data serial snap_serial */
+    ULONG snap_addr, snap_job, snap_uid, snap_serial, snap_offset, snap_size;
 };
 
 struct OGLES3BufState
@@ -207,7 +223,55 @@ static void drop_words(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
         return;
     ogles2_share_defer_free(ctx, b->words_job, &b->words);
     memset(&b->words, 0, sizeof(b->words));
-    b->words_bytes = b->words_serial = b->words_job = 0;
+    b->words_bytes = b->words_serial = b->words_job = b->words_pend = 0;
+}
+
+/* b no longer acts as a dynamic buffer (act_dynamic). */
+static void act_end(struct OGLES3Share *sh, struct OGLES3Buffer *b)
+{
+    UBYTE i;
+    b->acting = FALSE;
+    b->usage = b->usage_given;
+    b->busy_times = 0;
+    b->copied = FALSE; /* it has none */
+    for (i = 0; sh && i < sh->nacting; i++)
+        if (sh->acting[i] == b) {
+            sh->acting[i] = sh->acting[--sh->nacting];
+            break;
+        }
+}
+
+/* A static buffer whose copies a change has dropped twice while the same job
+ * read them: each such change costs the next draw the conversion of the
+ * whole buffer (128 bytes of 96 KB before each draw: 53 us a draw, a dynamic
+ * buffer 9; tests/perf/apibench, 2026-12-23). From now on draws take the
+ * vertices they read from its data, as from a dynamic one's. */
+static void act_dynamic(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
+{
+    struct OGLES3Share *sh = ctx->share;
+    int k;
+    if (!sh || sh->nacting >= sizeof(sh->acting) / sizeof(sh->acting[0]))
+        return;
+    sh->acting[sh->nacting++] = b;
+    for (k = 0; k < OGLES3_BUFFER_COPIES; k++)
+        drop_copy(ctx, &b->copy[k]);
+    b->usage = GL_DYNAMIC_DRAW;
+    b->acting = TRUE;
+    b->copied = TRUE; /* patch_copies notes its changes */
+    b->act_job = ctx->job_serial;
+}
+
+/* A job has begun (job.c): the buffers not changed for the last few are
+ * static ones again, their copies kept. */
+void ogles2_buffers_quiet(struct OGLES3Context *ctx)
+{
+    struct OGLES3Share *sh = ctx->share;
+    UBYTE i = 0;
+    while (sh && i < sh->nacting)
+        if (ctx->job_serial - sh->acting[i]->act_job > 8)
+            act_end(sh, sh->acting[i]); /* the last one takes its place */
+        else
+            i++;
 }
 
 /* The CPU reads or writes b next: if a job not known rendered writes its
@@ -259,7 +323,7 @@ static void texels_back(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
 static __attribute__((noinline)) void gpu_written_now(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
 {
     struct OGLES3Context *user;
-    ULONG i, n, len;
+    ULONG n, len;
     if (b && (b->tex_job || b->tex_cs_written))
         texels_back(ctx, b);
     if (!b || (!b->xfb_job && !b->cs_written))
@@ -276,8 +340,7 @@ static __attribute__((noinline)) void gpu_written_now(struct OGLES3Context *ctx,
     len = b->words_bytes;
     CachePostDMA(b->words.hostptr, &len, 0);
     n = b->size / 4;
-    for (i = 0; i < n; i++)
-        ((ULONG *)b->data)[i] = LE32(((const ULONG *)b->words.hostptr)[i]);
+    ogles2_swap_longs((ULONG *)b->data, (const ULONG *)b->words.hostptr, n);
     if (b->size & 3) {
         ULONG w = LE32(((const ULONG *)b->words.hostptr)[n]);
         memcpy(b->data + 4 * n, &w, b->size & 3);
@@ -329,6 +392,8 @@ static inline __attribute__((always_inline)) void drop_copies(struct OGLES3Conte
 
 static void free_buffer(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
 {
+    if (b->acting)
+        act_end(ctx->share, b);
     drop_copies(ctx, b);
     free_blocks(b);
     if (b->data)
@@ -539,7 +604,7 @@ static struct OGLES3Buffer *create(struct OGLES3BufState *bs, GLuint name)
         return 0;
     }
     b->name = name;
-    b->usage = GL_STATIC_DRAW;
+    b->usage = b->usage_given = GL_STATIC_DRAW;
     Forbid(); /* every context's buffers: one counter */
     b->uid = ++next_uid ? next_uid : ++next_uid;
     Permit();
@@ -721,6 +786,9 @@ static void buffer_data(struct OGLES3Context *ctx, GLenum target, GLsizeiptr siz
      * nothing waits; GL leaves the contents undefined without data. */
     b->xfb_job = 0; /* new contents: what transform feedback wrote is gone */
     b->sto_job = 0;
+    if (b->acting)
+        act_end(ctx->share, b);
+    b->usage_given = usage;
     if (size && b->data && (ULONG)size == b->size && !b->mapped) {
         if (data)
             memcpy(b->data, data, (ULONG)size);
@@ -729,7 +797,7 @@ static void buffer_data(struct OGLES3Context *ctx, GLenum target, GLsizeiptr siz
         changed_all(b);
         return;
     }
-    if (size && !(shadow = AllocVec((ULONG)size, data ? MEMF_ANY : MEMF_ANY | MEMF_CLEAR))) {
+    if (size && !(shadow = data ? AllocVec((ULONG)size, MEMF_ANY) : ogles2_alloc_clear((ULONG)size))) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return;
     }
@@ -761,9 +829,9 @@ void ogles2_glBufferData(struct OGLES3Context *ctx, GLenum target, GLsizeiptr si
  * GPU's byte order at dst (a partial last word padded with zeros). */
 static void swap_words(ULONG *dst, const UBYTE *src, ULONG size, ULONG from, ULONG to)
 {
-    ULONG i, end = (to > size ? size : to) / 4;
-    for (i = from / 4; i < end; i++)
-        dst[i] = LE32(((const ULONG *)src)[i]);
+    ULONG i = from / 4, end = (to > size ? size : to) / 4;
+    if (i < end)
+        ogles2_swap_longs(dst + i, (const ULONG *)src + i, end - i);
     if (to >= size && (size & 3)) {
         UBYTE w[4] = { 0, 0, 0, 0 };
         memcpy(w, src + (size & ~3UL), size & 3);
@@ -790,14 +858,21 @@ static inline void patch_copies(struct OGLES3Context *ctx, struct OGLES3Buffer *
 
 static void patch_copies_now(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG off, ULONG len)
 {
+    ULONG busy = 0;
     int k;
-    for (k = 0; k < OGLES3_BUFFER_COPIES; k++) {
+    if (b->acting)
+        b->act_job = ctx->job_serial;
+    else for (k = 0; k < OGLES3_BUFFER_COPIES; k++) {
         struct gpu_copy *c = &b->copy[k];
         ULONG stride, i0, i1, n;
         if (!c->mem.hostptr)
             continue;
-        if (c->serial != b->serial - 1 || !c->convert ||
-            (c->used_job && ogles2_job_uses(ctx, c->used_job))) {
+        if (c->serial != b->serial - 1 || !c->convert) {
+            drop_copy(ctx, c);
+            continue;
+        }
+        if (c->used_job && ogles2_job_uses(ctx, c->used_job)) {
+            busy = c->used_job;
             drop_copy(ctx, c);
             continue;
         }
@@ -818,12 +893,31 @@ static void patch_copies_now(struct OGLES3Context *ctx, struct OGLES3Buffer *b, 
         c->convert((UBYTE *)c->mem.hostptr + i0 * c->dst_stride, c->dst_stride,
                    b->data + c->offset + i0 * stride, stride, n, c->size, c->type);
     }
+    if (busy) {
+        b->busy_times = b->busy_job == busy ? b->busy_times + 1 : 1;
+        b->busy_job = busy;
+        if (b->busy_times >= 2)
+            act_dynamic(ctx, b);
+    }
     /* The words the GPU reads: those the bytes touch swapped again, unless
-     * a job not yet rendered reads them (then made anew at the next use). */
-    if (b->words.hostptr && b->words_serial == b->serial - 1 &&
-        !(b->words_job && ogles2_job_uses(ctx, b->words_job))) {
-        swap_words((ULONG *)b->words.hostptr, b->data, b->size, off & ~3UL, off + len);
-        b->words_serial = b->serial;
+     * a job not yet rendered reads them: then noted, for the next use. */
+    if (b->words.hostptr) {
+        if (b->words_serial == b->serial - 1) {
+            if (!(b->words_job && ogles2_job_uses(ctx, b->words_job))) {
+                swap_words((ULONG *)b->words.hostptr, b->data, b->size, off & ~3UL, off + len);
+                b->words_serial = b->serial;
+            } else {
+                b->words_pend = b->serial;
+                b->words_lo = off & ~3UL;
+                b->words_hi = off + len;
+            }
+        } else if (b->words_pend && b->words_pend == b->serial - 1) {
+            b->words_pend = b->serial;
+            if ((off & ~3UL) < b->words_lo)
+                b->words_lo = off & ~3UL;
+            if (off + len > b->words_hi)
+                b->words_hi = off + len;
+        }
     }
 }
 
@@ -887,7 +981,7 @@ void ogles2_glGetBufferParameteriv(struct OGLES3Context *ctx, GLenum target, GLe
     if (pname == GL_BUFFER_SIZE)
         *params = (GLint)b->size;
     else if (pname == GL_BUFFER_USAGE)
-        *params = (GLint)b->usage;
+        *params = (GLint)b->usage_given;
     else if (pname == GL_BUFFER_ACCESS_OES && !ogles2_es3(ctx)) /* not ES 3.0's */
         *params = GL_WRITE_ONLY_OES;
     else if (pname == GL_BUFFER_MAPPED_OES)
@@ -1157,7 +1251,7 @@ UBYTE *ogles2_buffer_pixels(struct OGLES3Context *ctx, BOOL pack, ULONG offset, 
  * Its address; 0 without data or memory. */
 ULONG ogles2_buffer_words(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
 {
-    ULONG bytes = (b->size + 63) & ~63UL;
+    ULONG bytes = (b->size + 63) & ~63UL, lo = 0, hi = b->size;
     if (!b->data || !b->size)
         return 0;
     if (b->words.hostptr && b->words_serial == b->serial) {
@@ -1167,13 +1261,19 @@ ULONG ogles2_buffer_words(struct OGLES3Context *ctx, struct OGLES3Buffer *b)
     if (b->words.hostptr && (b->words_bytes != bytes || (b->words_job && ogles2_job_uses(ctx, b->words_job))))
         drop_words(ctx, b);
     if (!b->words.hostptr) {
-        if (v3d_mem_alloc(ogles2_device(), &b->words, bytes) < 0) {
+        if (v3d_mem_alloc_dirty(ogles2_device(), &b->words, bytes) < 0) { /* written below */
             memset(&b->words, 0, sizeof(b->words));
             return 0;
         }
         b->words_bytes = bytes;
+        if (bytes - b->size >= 4) /* the padding: a storage block's last array may read it */
+            memset((UBYTE *)b->words.hostptr + ((b->size + 3) & ~3UL), 0, bytes - ((b->size + 3) & ~3UL));
+    } else if (b->words_pend == b->serial) { /* behind by these alone */
+        lo = b->words_lo;
+        hi = b->words_hi;
     }
-    swap_words((ULONG *)b->words.hostptr, b->data, b->size, 0, b->size);
+    swap_words((ULONG *)b->words.hostptr, b->data, b->size, lo, hi);
+    b->words_pend = 0;
     b->words_serial = b->serial;
     b->words_job = ctx->job_serial;
     return (ULONG)b->words.hostptr;
@@ -1382,6 +1482,91 @@ void ogles2_buffer_image_written(struct OGLES3Context *ctx, struct OGLES3Buffer 
     } else {
         b->cs_written = TRUE;
     }
+}
+
+/* The GPU writes b's words or texels, or wrote them and the shadow is
+ * stale: a draw settles that, not a preparing (it would wait). */
+static BOOL gpu_has_it(const struct OGLES3Buffer *b)
+{
+    return b->xfb_job || b->sto_job || b->cs_written || b->tex_job || b->tex_cs_written;
+}
+
+/* The range of a uniform binding: its bytes, 0 for none (no buffer, an empty
+ * one, a range starting past its end). */
+static inline ULONG range_bytes(const struct buf_range *r)
+{
+    ULONG n;
+    if (!r->b || r->offset >= r->b->size)
+        return 0;
+    n = r->b->size - r->offset;
+    return r->size && r->size < n ? r->size : n;
+}
+
+/* Before a draw writes its uniforms (draw.c, ubo_copies; claims state
+ * memory): the uniform buffer range bound at `index` where the buffer's
+ * words are behind its data. While a job not yet rendered reads the words
+ * they cannot be brought up to date, and another copy of the whole buffer for
+ * each draw that changes a part of it was dear (a 64 KB ring, 256 bytes new a
+ * draw: 111 us a draw, and 64 KB each until the job had rendered;
+ * tests/perf/apibench, 2026-12-23): the range alone is copied into the job's
+ * state buffer, once for each data serial and binding. Also where the words
+ * are free but further behind than the range is long. When the ranges given so
+ * from the same data add up to what the words would take, those are made. */
+void ogles2_buffer_uniform_ready(struct OGLES3Context *ctx, ULONG index)
+{
+    struct OGLES3BufState *bs = ctx->buf;
+    struct buf_range *r;
+    struct OGLES3Buffer *b;
+    ULONG n, cost, *d;
+    if (!bs || index >= MAX_UNIFORM_BINDINGS)
+        return;
+    r = &bs->ubo[index];
+    b = r->b;
+    if (!(n = range_bytes(r)) || b->words_serial == b->serial || n > 16384 || !b->data || gpu_has_it(b))
+        return; /* ogles2_buffer_words has or makes them */
+    if (r->snap_job == ctx->job_serial && r->snap_uid == b->uid && r->snap_serial == b->serial &&
+        r->snap_offset == r->offset && r->snap_size == n)
+        return;
+    cost = b->size;
+    if (!b->words.hostptr) {
+        if (b->usage_given == GL_STATIC_DRAW)
+            return;
+    } else if (b->words_pend == b->serial && !(b->words_job && ogles2_job_uses(ctx, b->words_job))) {
+        cost = b->words_hi - b->words_lo;
+    }
+    if (b->snap_serial != b->serial) {
+        b->snap_serial = b->serial;
+        b->snap_bytes = 0;
+    }
+    if (b->snap_bytes + n > cost)
+        return;
+    if (!(d = ogles2_state_claim(ctx, (n + 3) & ~3UL, 64)))
+        return;
+    b->snap_bytes += n;
+    swap_words(d, b->data + r->offset, n, 0, n);
+    r->snap_addr = (ULONG)d;
+    r->snap_job = ctx->job_serial;
+    r->snap_uid = b->uid;
+    r->snap_serial = b->serial;
+    r->snap_offset = r->offset;
+    r->snap_size = n;
+}
+
+/* The same binding as the draw then reads it: its copy, or the words. */
+ULONG ogles2_buffer_uniform_draw(struct OGLES3Context *ctx, ULONG index, ULONG *size)
+{
+    struct OGLES3BufState *bs = ctx->buf;
+    struct buf_range *r;
+    ULONG n;
+    if (!bs || index >= MAX_UNIFORM_BINDINGS)
+        return 0;
+    r = &bs->ubo[index];
+    if (r->snap_job == ctx->job_serial && r->b && r->b->words_serial != r->b->serial && r->snap_uid == r->b->uid &&
+        r->snap_serial == r->b->serial && r->snap_offset == r->offset && r->snap_size == (n = range_bytes(r))) {
+        *size = n;
+        return r->snap_addr;
+    }
+    return ogles2_buffer_uniform(ctx, index, size);
 }
 
 /* Uniform buffer binding `index` as a draw reads it (§5 item 6): the GPU
@@ -1996,13 +2181,6 @@ ULONG ogles2_buffer_copy(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULON
     *dst_stride = c->dst_stride;
     *vertices = n - skip;
     return (ULONG)c->mem.hostptr + skip * c->dst_stride;
-}
-
-/* The GPU writes b's words or texels, or wrote them and the shadow is
- * stale: a draw settles that, not a preparing (it would wait). */
-static BOOL gpu_has_it(const struct OGLES3Buffer *b)
-{
-    return b->xfb_job || b->sto_job || b->cs_written || b->tex_job || b->tex_cs_written;
 }
 
 /* OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY (draw.c, ogles2_arrays_prepare):

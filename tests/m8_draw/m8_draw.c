@@ -5337,6 +5337,24 @@ static void test_screen_auto(ULONG mode, int vsync)
     }
     check(ok && glGetError() == GL_NO_ERROR, "screen, auto: light frames stay on one buffer");
     glBindFramebuffer(GL_READ_FRAMEBUFFER, fb);
+    for (k = 0; k < 20; k++) { /* blits by the GPU: short renders like any other */
+        int x = 20 + k % 10 * 60, y = 340 + k / 10 * 60;
+        glBlitFramebuffer(0, 0, 16, 16, x, y, x + 32, y + 32, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        aglSwapBuffers();
+        Delay(2);
+        ok = scr_win->WScreen->ViewPort.RasInfo->BitMap == one && ok;
+    }
+    check(ok && glGetError() == GL_NO_ERROR, "screen, auto: frames of only a blit by the GPU stay on one buffer");
+    /* of 32-bit floats: by the CPU, into the picture on display */
+    glDeleteTextures(1, &t);
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 16, 16);
+    glBindFramebuffer(GL_FRAMEBUFFER, fb);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+    glClearBufferfv(GL_COLOR, 0, red);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fb);
     for (k = 0; k < 40; k++) {
         int x = 20 + k % 10 * 60, y = 100 + k / 10 * 60;
         glBlitFramebuffer(0, 0, 16, 16, x, y, x + 32, y + 32, GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -5348,11 +5366,13 @@ static void test_screen_auto(ULONG mode, int vsync)
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     Delay(50);
     printf("     another buffer on display from blit %d of 40 on\n", at + 1);
-    check(at > 0 && glGetError() == GL_NO_ERROR, "screen, auto: frames of only a blit bring three buffers");
+    check(at > 0 && glGetError() == GL_NO_ERROR, "screen, auto: frames of only a blit by the CPU bring three buffers");
     for (k = 0, ok = 1; k < 40; k++)
         ok = shown_is(36 + k % 10 * 60, 116 + k / 10 * 60, 255, 0, 0) && ok;
+    for (k = 0; k < 20; k++)
+        ok = shown_is(36 + k % 10 * 60, 356 + k / 10 * 60, 255, 0, 0) && ok;
     check(ok && shown_is(10, 10, 0, 0, 255) && glGetError() == GL_NO_ERROR,
-          "screen, auto: the 40 blits' squares kept through the switch");
+          "screen, auto: the 60 blits' squares kept through the switch");
     glDeleteFramebuffers(1, &fb);
     glDeleteTextures(1, &t);
     glDeleteProgram(p);

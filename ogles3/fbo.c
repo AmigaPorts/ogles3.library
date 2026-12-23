@@ -198,6 +198,8 @@ static BOOL table_room(void ***tab, GLuint *n, GLuint name)
     return TRUE;
 }
 
+static void att_clear(struct OGLES3Context *ctx, struct OGLES3Attachment *at, BOOL now);
+
 static struct OGLES3Framebuffer *fb_by_name(struct OGLES3FboState *fs, GLuint name)
 {
     GLuint slot = name ? ogles2_name_slot(&fs->far_fb, name, FALSE) : OGLES3_NO_SLOT;
@@ -212,10 +214,27 @@ static struct OGLES3Renderbuffer *rb_by_name(struct OGLES3FboState *fs, GLuint n
 
 /* ---- renderbuffer storage ---- */
 
+/* The framebuffer of the GPU's copies (copy_fb) lets go of t, a
+ * renderbuffer's own texture about to be freed: no name of the
+ * application's is deleted, so nothing else tells it (a blit into two draw
+ * buffers attached it, and the next one's detach wrote into freed memory:
+ * tests/m8_blit, 2026-12-23). */
+static void copy_fb_forget(struct OGLES3Context *ctx, struct OGLES3Texture *t)
+{
+    struct OGLES3Framebuffer *fb = ctx->fbo ? ctx->fbo->copy_fb : 0;
+    if (fb && fb->att[ATT_COLOR].type == GL_TEXTURE && fb->att[ATT_COLOR].tex == t)
+        att_clear(ctx, &fb->att[ATT_COLOR], FALSE);
+}
+
 static void rb_free_storage(struct OGLES3Context *ctx, struct OGLES3Renderbuffer *rb)
 {
-    if (rb->color)
+    struct OGLES3Context *m;
+    if (rb->color) {
+        for (m = ctx->share ? ctx->share->first : 0; m; m = m->share_next)
+            copy_fb_forget(m, rb->color);
+        copy_fb_forget(ctx, rb->color); /* being destroyed: not in the list */
         ogles2_texture_hidden_free(ctx, rb->color);
+    }
     rb->color = 0;
     if (rb->mem.hostptr)
         v3d_mem_free(ogles2_device(), &rb->mem);
@@ -337,9 +356,12 @@ static void before_fb_change(struct OGLES3Context *ctx, struct OGLES3Framebuffer
 /* The open job draws into a framebuffer that uses rb. */
 static void before_rb_change(struct OGLES3Context *ctx, struct OGLES3Renderbuffer *rb)
 {
-    struct OGLES3Framebuffer *fb = ctx->job_fb;
+    struct OGLES3Framebuffer *fb;
     int a;
     fb_gen++;
+    if (rb->color)
+        ogles2_fbo_texture_changing(ctx, rb->color); /* a copy's job, whose framebuffer has the texture, not rb */
+    fb = ctx->job_fb;
     if (ctx->pend && (ctx->pend_fb || (ctx->pp_active && ctx->pp_fb)))
         ogles2_job_finish(ctx);
     if (!ctx->v3d || !ctx->v3d->frame_active || !fb)
@@ -486,6 +508,29 @@ BOOL ogles2_fbo_color_image(struct OGLES3Context *ctx, struct OGLES3Texture **t,
         return TRUE;
     }
     return FALSE;
+}
+
+/* The components ogles2_fbo_color_image's image has for a read: a 16F
+ * renderbuffer without some (kept as RGBA16F) has the others stored too. */
+int ogles2_fbo_color_comps(struct OGLES3Context *ctx)
+{
+    const struct OGLES3Attachment *c = ctx->draw_fb ? read_attachment(ctx->draw_fb) : 0;
+    GLenum f = c && c->type == GL_RENDERBUFFER ? c->rb->format : GL_NONE;
+    return f == GL_R16F_EXT ? 1 : f == GL_RG16F_EXT ? 2 : f == GL_RGB16F_EXT ? 3 : 4;
+}
+
+/* Draw buffer rt's image of the bound framebuffer object, for
+ * glBlitFramebuffer on the GPU (blit.c); FALSE without. */
+BOOL ogles2_fbo_draw_image(struct OGLES3Context *ctx, int rt, struct OGLES3Texture **t, int *face, int *level)
+{
+    const struct OGLES3Attachment *c;
+    if (!ctx->draw_fb || rt < 0 || rt >= OGLES3_MAX_DRAW_BUFFERS)
+        return FALSE;
+    c = &ctx->draw_fb->att[ATT_COLOR + rt];
+    *t = c->type == GL_TEXTURE ? c->tex : c->type == GL_RENDERBUFFER ? c->rb->color : 0;
+    *face = c->type == GL_TEXTURE ? c->face : 0;
+    *level = c->type == GL_TEXTURE ? c->level : 0;
+    return *t != 0;
 }
 
 /* ---- names and binding ---- */
@@ -2118,23 +2163,58 @@ static BOOL zs_side(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb, BOO
     return TRUE;
 }
 
-/* The depth or stencil blit: the destination box ox0..ox1, oy0..oy1 (in
- * the draw framebuffer, clipped) takes, byte by byte, the nearest texel
- * of the source rectangle mapped as glBlitFramebuffer maps it; texels
- * whose sample is outside the read framebuffer's image are left. The
- * default framebuffer's are those it keeps across a mid-frame flush (job.c):
- * none before anything was drawn or cleared, and none with 4x MSAA. */
-void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, BOOL stencil, GLint sx0, GLint sy0, GLint sx1, GLint sy1,
+/* The depth or stencil of a D24S8 image or both (`what`: 0, 1, 2) in one
+ * image: can both be blitted as one? */
+BOOL ogles2_fbo_zs_packed(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb)
+{
+    const struct OGLES3Attachment *z, *s;
+    if (!fb)
+        return ctx->depth_format == OGLES3_DEPTH_24;
+    z = &fb->att[ATT_DEPTH];
+    s = &fb->att[ATT_STENCIL];
+    return z->type == GL_RENDERBUFFER && s->type == GL_RENDERBUFFER && z->rb == s->rb &&
+           z->rb->format == GL_DEPTH24_STENCIL8_OES;
+}
+
+/* n texels of cpp bytes: the bytes `bytes` marks (bit i: byte i) of s into d */
+static void zs_row(UBYTE *d, const UBYTE *s, ULONG n, ULONG cpp, UBYTE bytes)
+{
+    ULONG m;
+    int b;
+    if (bytes == (1 << cpp) - 1) {
+        memcpy(d, s, n * cpp);
+        return;
+    }
+    if (cpp != 4) /* one of 2 bytes: none is masked */
+        return;
+    for (m = 0, b = 0; b < 4; b++)
+        if (bytes & (1 << b))
+            m |= 0xff000000UL >> (8 * b);
+    for (; n; n--, d += 4, s += 4)
+        *(ULONG *)d = (*(ULONG *)d & ~m) | (*(const ULONG *)s & m);
+}
+
+/* The depth or stencil blit (`what`: 0 depth, 1 stencil, 2 both of a D24S8
+ * image): the destination box ox0..ox1, oy0..oy1 (in the draw framebuffer,
+ * clipped) takes, byte by byte, the nearest texel of the source rectangle
+ * mapped as glBlitFramebuffer maps it; texels whose sample is outside the
+ * read framebuffer's image are left. The default framebuffer's are those it
+ * keeps across a mid-frame flush (job.c): none before anything was drawn or
+ * cleared, and none with 4x MSAA. A whole image onto one of the same size
+ * (a depth buffer handed on to the next pass) is copied as it lies. */
+void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, int what, GLint sx0, GLint sy0, GLint sx1, GLint sy1,
                         GLint dx0, GLint dy0, GLint dx1, GLint dy1, LONG ox0, LONG oy0, LONG ox1, LONG oy1)
 {
     static BOOL logged;
     struct zs_side sz, dz;
-    ULONG cpp, sw, sh, dw, dh;
-    UBYTE *src, *dst;
+    ULONG cpp, bw, bh, dw, dh;
+    LONG bx0, by0, bx1, by1;
+    UBYTE *src = 0, *dst = 0, bytes;
+    LONG *col = 0;
     GLfloat scx = (GLfloat)(sx1 - sx0) / (GLfloat)(dx1 - dx0), scy = (GLfloat)(sy1 - sy0) / (GLfloat)(dy1 - dy0);
     LONG x, y;
-    int b;
-    if (!zs_side(ctx, ctx->read_fb, stencil, &sz) || !zs_side(ctx, ctx->draw_fb, stencil, &dz)) {
+    BOOL part = FALSE;
+    if (!zs_side(ctx, ctx->read_fb, what == 1, &sz) || !zs_side(ctx, ctx->draw_fb, what == 1, &dz)) {
         if (!logged) {
             logged = TRUE;
             ogles2_log("glBlitFramebuffer: the default framebuffer's depth and stencil are blitted only once "
@@ -2143,39 +2223,98 @@ void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, BOOL stencil, GLint sx0, GLin
         return;
     }
     cpp = dz.v.cpp;
-    sw = sz.v.width;
-    sh = sz.v.height;
-    dw = dz.v.width;
-    dh = dz.v.height;
+    if (ox1 > (LONG)dz.w)
+        ox1 = (LONG)dz.w;
+    if (oy1 > (LONG)dz.h)
+        oy1 = (LONG)dz.h;
     if (sz.v.cpp != cpp || sz.bytes != dz.bytes || ox0 >= ox1 || oy0 >= oy1)
         return;
-    if (!(src = AllocVec(sw * sh * cpp, MEMF_ANY)) || !(dst = AllocVec(dw * dh * cpp, MEMF_ANY))) {
+    bytes = what == 2 ? 0x0f : dz.bytes;
+    dw = (ULONG)(ox1 - ox0);
+    dh = (ULONG)(oy1 - oy0);
+
+    /* The images alike, the box all of them */
+    if (sx0 == dx0 && sy0 == dy0 && sx1 == dx1 && sy1 == dy1 && dw == dz.w && dh == dz.h && sz.w == dz.w &&
+        sz.h == dz.h && sz.flip == dz.flip && sz.scale == 1 && dz.scale == 1 &&
+        sz.v.levels[0].padded_w == dz.v.levels[0].padded_w && sz.v.levels[0].padded_h == dz.v.levels[0].padded_h &&
+        sz.v.levels[0].tiling_format == dz.v.levels[0].tiling_format) {
+        ULONG len = (ULONG)dz.v.levels[0].stride * dz.v.levels[0].padded_h, n = len;
+        UBYTE *s = (UBYTE *)V3D_ALIGN_UP((v3d_uintptr)sz.v.texture_mem.hostptr, 256) + sz.v.levels[0].offset;
+        UBYTE *d = (UBYTE *)V3D_ALIGN_UP((v3d_uintptr)dz.v.texture_mem.hostptr, 256) + dz.v.levels[0].offset;
+        if (s == d)
+            return;
+        CachePostDMA(s, &n, 0); /* the GPU wrote both past the cache */
+        n = len;
+        CachePostDMA(d, &n, 0);
+        zs_row(d, s, len / cpp, cpp, bytes);
+        return;
+    }
+
+    /* the source rectangle in its image, a texel more around it (roundings) */
+    bx0 = (sx0 < sx1 ? sx0 : sx1) - 1;
+    bx1 = (sx0 < sx1 ? sx1 : sx0) + 1;
+    by0 = (sy0 < sy1 ? sy0 : sy1) - 1;
+    by1 = (sy0 < sy1 ? sy1 : sy0) + 1;
+    if (bx0 < 0) bx0 = 0;
+    if (by0 < 0) by0 = 0;
+    if (bx1 > (LONG)sz.w) bx1 = (LONG)sz.w;
+    if (by1 > (LONG)sz.h) by1 = (LONG)sz.h;
+    if (bx0 >= bx1 || by0 >= by1)
+        return;
+    bw = (ULONG)(bx1 - bx0) * sz.scale;
+    bh = (ULONG)(by1 - by0) * sz.scale;
+    if (!(src = AllocVec(bw * bh * cpp, MEMF_ANY)) || !(dst = AllocVec(dw * dh * cpp, MEMF_ANY)) ||
+        !(col = AllocVec(dw * sizeof(*col), MEMF_ANY))) {
+        if (dst)
+            FreeVec(dst);
         if (src)
             FreeVec(src);
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return;
     }
-    v3d_texture_load(ogles2_device(), &sz.v, 0, src, sw * cpp, 0, 0, (int)sw, (int)sh);
-    v3d_texture_load(ogles2_device(), &dz.v, 0, dst, dw * cpp, 0, 0, (int)dw, (int)dh);
-    for (y = oy0; y < oy1 && y < (LONG)dz.h; y++)
-        for (x = ox0; x < ox1 && x < (LONG)dz.w; x++) {
-            GLfloat u = (GLfloat)sx0 + ((GLfloat)x + 0.5f - (GLfloat)dx0) * scx;
-            GLfloat v = (GLfloat)sy0 + ((GLfloat)y + 0.5f - (GLfloat)dy0) * scy;
-            LONG iu = (LONG)(u < 0.0f ? u - 1.0f : u), iv = (LONG)(v < 0.0f ? v - 1.0f : v);
-            ULONG sr, dr;
-            const UBYTE *s;
-            UBYTE *d;
-            if (iu < 0 || iv < 0 || iu >= (LONG)sz.w || iv >= (LONG)sz.h)
-                continue;
-            sr = sz.flip ? sz.h - 1 - (ULONG)iv : (ULONG)iv;
-            dr = dz.flip ? dz.h - 1 - (ULONG)y : (ULONG)y;
-            s = src + (sr * sz.scale * sw + (ULONG)iu * sz.scale) * cpp;
-            d = dst + (dr * dw + (ULONG)x) * cpp;
-            for (b = 0; b < (int)cpp; b++)
-                if (dz.bytes & (1 << b))
-                    d[b] = s[b];
+    /* each column's texel in the source box; -1: none */
+    for (x = ox0; x < ox1; x++) {
+        GLfloat u = (GLfloat)sx0 + ((GLfloat)x + 0.5f - (GLfloat)dx0) * scx;
+        LONG iu = (LONG)(u < 0.0f ? u - 1.0f : u);
+        if (iu < bx0 || iu >= bx1) {
+            col[x - ox0] = -1;
+            part = TRUE;
+        } else {
+            col[x - ox0] = (iu - bx0) * sz.scale;
         }
-    v3d_texture_store(ogles2_device(), &dz.v, 0, dst, dw * cpp, 0, 0, (int)dw, (int)dh);
+    }
+    v3d_texture_load(ogles2_device(), &sz.v, 0, src, bw * cpp, (int)(bx0 * sz.scale),
+                     (int)(sz.flip ? (LONG)sz.h - by1 : by0 * sz.scale), (int)bw, (int)bh);
+    if (bytes != (1 << cpp) - 1)
+        part = TRUE;
+    for (y = oy0; y < oy1 && !part; y++) {
+        GLfloat v = (GLfloat)sy0 + ((GLfloat)y + 0.5f - (GLfloat)dy0) * scy;
+        LONG iv = (LONG)(v < 0.0f ? v - 1.0f : v);
+        part = iv < by0 || iv >= by1;
+    }
+    if (part) /* the box not all written */
+        v3d_texture_load(ogles2_device(), &dz.v, 0, dst, dw * cpp, (int)ox0,
+                         (int)(dz.flip ? (LONG)dz.h - oy1 : oy0), (int)dw, (int)dh);
+    for (y = oy0; y < oy1; y++) {
+        GLfloat v = (GLfloat)sy0 + ((GLfloat)y + 0.5f - (GLfloat)dy0) * scy;
+        LONG iv = (LONG)(v < 0.0f ? v - 1.0f : v);
+        const UBYTE *s;
+        UBYTE *d;
+        if (iv < by0 || iv >= by1)
+            continue;
+        s = src + (sz.flip ? (ULONG)(by1 - 1 - iv) : (ULONG)(iv - by0) * sz.scale) * bw * cpp;
+        d = dst + (ULONG)(dz.flip ? oy1 - 1 - y : y - oy0) * dw * cpp;
+        if (scx == 1.0f && sz.scale == 1 && col[0] >= 0 && col[dw - 1] >= 0) {
+            zs_row(d, s + (ULONG)col[0] * cpp, dw, cpp, bytes);
+            continue;
+        }
+        for (x = 0; x < (LONG)dw; x++, d += cpp)
+            if (col[x] >= 0)
+                zs_row(d, s + (ULONG)col[x] * cpp, 1, cpp, bytes);
+    }
+    v3d_texture_store(ogles2_device(), &dz.v, 0, dst, dw * cpp, (int)ox0, (int)(dz.flip ? (LONG)dz.h - oy1 : oy0),
+                      (int)dw, (int)dh);
+    FreeVec(col);
     FreeVec(dst);
     FreeVec(src);
 }

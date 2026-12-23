@@ -54,11 +54,11 @@ GEN_STAMP := $(B)/gen/.stamp
 LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/device.c ogles3/runtime.c \
              ogles3/state.c ogles3/display.c ogles3/job.c ogles3/frame.c ogles3/program.c \
              ogles3/draw.c ogles3/v3dp.c ogles3/blake3.c ogles3/texture.c \
-             ogles3/buffer.c ogles3/convert.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
+             ogles3/buffer.c ogles3/convert.c ogles3/texels.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
              ogles3/debug.c ogles3/debug_khr.c ogles3/gles2_ext.c ogles3/variant_key.c ogles3/vao.c ogles3/sync.c ogles3/query.c ogles3/blit.c ogles3/xfb.c \
              ogles3/compute.c
 # Library files that use v3dcore directly
-V3D_USERS := device job draw v3dp texture buffer fbo share sync query xfb compute
+V3D_USERS := device job draw v3dp texture texels buffer fbo share sync query xfb compute
 GEN_LIB   := $(B)/gen/ogles3/dispatch_table.c $(B)/gen/ogles3/stubs.c
 CLIENT_SRC := client/ogles3_open.c client/agl.c
 GEN_CLIENT := $(B)/gen/client/agl_gen.c $(B)/gen/client/procaddr.c
@@ -71,7 +71,7 @@ CLIENT_OBJ := $(patsubst %.c,$(B)/obj/%.o,$(CLIENT_SRC)) $(B)/obj/client/lvo.o \
 .PHONY: all gen clean vbcc
 all: $(B)/fpcheck.ok $(B)/libv3dcore.a $(B)/ogles3.library $(B)/libogles3.a $(B)/tests/abi_layout $(B)/tests/smoke \
      $(B)/tests/abi_probe $(B)/tests/m1_clear $(B)/tests/m1_probe $(B)/tests/m1_draw $(B)/tests/m1_hwprobe $(B)/tests/m1_soak $(B)/tests/m2_link $(B)/tests/m2_texture $(B)/tests/m2_elements $(B)/tests/m2_buffers $(B)/tests/m4_stress $(B)/tests/m4_depth $(B)/tests/m4_setbitmap $(B)/tests/gears_gles2 $(B)/tests/cachetime $(B)/tests/emuspeed $(B)/tests/m5_fbo \
-     $(B)/tests/rtt_churn $(B)/tests/m6_share $(B)/tests/m6_tasks $(B)/tests/m6_ext $(B)/tests/m6_tfu $(B)/tests/m9_tilestate $(B)/tests/m6_flip $(B)/tests/m6_vsync $(B)/tests/m6_msaa $(B)/tests/m7_points $(B)/tests/m7_s3tc $(B)/tests/m7_clip $(B)/tests/m7_mrt $(B)/tests/m7_half $(B)/tests/m7_copy $(B)/tests/m8_es3 $(B)/tests/m8_draw $(B)/tests/m8_es31 $(B)/tests/m8_indirect $(B)/tests/m8_queue $(B)/cmd/OGLES3Log $(B)/amictl/amictld \
+     $(B)/tests/rtt_churn $(B)/tests/m6_share $(B)/tests/m6_tasks $(B)/tests/m6_ext $(B)/tests/m6_tfu $(B)/tests/m9_tilestate $(B)/tests/m6_flip $(B)/tests/m6_vsync $(B)/tests/m6_msaa $(B)/tests/m7_points $(B)/tests/m7_s3tc $(B)/tests/m7_clip $(B)/tests/m7_mrt $(B)/tests/m7_half $(B)/tests/m7_copy $(B)/tests/m8_es3 $(B)/tests/m8_draw $(B)/tests/m8_es31 $(B)/tests/m8_indirect $(B)/tests/m8_queue $(B)/tests/m8_updates $(B)/tests/m8_blit $(B)/cmd/OGLES3Log $(B)/amictl/amictld \
      $(B)/amictl/v3dglslc-remote
 
 # ---- generated code (plan section 6.6). Re-run when the inputs or the set of
@@ -233,6 +233,14 @@ $(B)/tests/m8_es31: tests/m8_es31/m8_es31.c $(B)/libogles3.a
 $(B)/tests/m8_indirect: tests/m8_indirect/m8_indirect.c $(B)/libogles3.a
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) $< -L$(B) -logles3 -o $@
+# Random changes of buffers and textures between draws, and blits, against a
+# model and the CPU's (docs/GLES3_PLAN.md, "What else was slow"; package m8-5)
+$(B)/tests/m8_updates: tests/m8_updates/m8_updates.c $(B)/libogles3.a
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -fno-builtin $(INC) $< -L$(B) -logles3 -o $@
+$(B)/tests/m8_blit: tests/m8_blit/m8_blit.c $(B)/libogles3.a
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -fno-builtin $(INC) $< -L$(B) -logles3 -o $@
 # The GLES3 headers with <proto/ogles3.h> in every order (docs/GLES3_PLAN.md
 # §3): GCC 6.5 and GCC 16 with -Werror, vbcc without a message but its
 # warnings inside Khronos' headers (gl2ext.h's GL_MESA_sampler_objects repeats

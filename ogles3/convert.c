@@ -230,3 +230,9 @@ void ogles2_convert_elems(UBYTE *dst, ULONG dst_stride, const UBYTE *src, ULONG 
         return;
     }
 }
+
+/* buffer.c's words (uniform and storage blocks, 32-bit indices) */
+void ogles2_swap_longs(ULONG *d, const ULONG *s, ULONG n)
+{
+    swap_longs(d, s, n);
+}

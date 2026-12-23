@@ -1394,9 +1394,10 @@ void ogles2_display_buffers_on(struct OGLES3Display *d)
 
 /* aglSwapBuffers with au_on: every fourth frame's render (running: its
  * frame number) given to the task to look at; TRUE: switch now, half of the
- * last eight looks found the render still running. A frame blitted into the
- * screen (glBlitFramebuffer) counts as such a look: the CPU wrote into the
- * picture on display, however short the frame's renders were. So does,
+ * last eight looks found the render still running. A frame the CPU blitted
+ * into the screen (the glBlitFramebuffer cases the GPU does not do, blit.c)
+ * counts as such a look: it wrote into the picture on display, however
+ * short the frame's renders were. So does,
  * without vsync, a frame longer than a refresh (frame_us since the last
  * swap): its render of the screen may be short, the long ones into textures
  * (Boing 2026), but it starts anywhere in the scan and tears; with vsync it

@@ -20,4 +20,6 @@ void ogles2_convert_elems(UBYTE *dst, ULONG dst_stride, const UBYTE *src, ULONG 
                           GLenum type);
 /* n long words of two 16-bit values each */
 void ogles2_swap_halves(ULONG *d, const ULONG *s, ULONG n);
+/* n long words in the other byte order */
+void ogles2_swap_longs(ULONG *d, const ULONG *s, ULONG n);
 #endif

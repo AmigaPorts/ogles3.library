@@ -308,6 +308,10 @@ void ogles2_job_begin(struct OGLES3Context *ctx)
         ++OGLES3LibBase->serial; /* 0: never used */
     ctx->job_serial = OGLES3LibBase->serial;
     ReleaseSemaphore(&OGLES3LibBase->lock);
+    if (ctx->share && ctx->share->nacting)
+        ogles2_buffers_quiet(ctx);
+    if (ctx->share && ctx->share->nspared)
+        ogles2_textures_quiet(ctx);
     v->ez_state = V3D_EZ_UNDECIDED;
     v->first_ez_state = V3D_EZ_UNDECIDED;
     v->pending_clear_color = FALSE;

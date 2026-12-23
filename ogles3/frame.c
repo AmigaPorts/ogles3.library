@@ -326,25 +326,28 @@ static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei wid
     if (!ok)
         ogles2_error(ctx, GL_INVALID_OPERATION); /* an object without a colour image */
     else if (format == GL_BGRA_EXT) {
-        LONG i, j;
+        LONG i, j, n = x1 - x0;
         for (j = 0; j < y1 - y0; j++) {
-            UBYTE *s = rgba + (ULONG)j * rgba_stride, *d = first + (ULONG)j * stride;
-            for (i = 0; i < x1 - x0; i++, s += 4) {
-                UBYTE r = s[0], g = s[1], b = s[2], a = s[3];
-                UWORD v;
-                if (bpp == 4) { /* in place: B, G, R, A */
-                    s[0] = b;
-                    s[2] = r;
-                    continue;
+            ULONG *s = (ULONG *)(rgba + (ULONG)j * rgba_stride), c;
+            UWORD *d = (UWORD *)(first + (ULONG)j * stride);
+            if (bpp == 4) /* in place: B, G, R, A */
+                for (i = 0; i < n; i++, s++) {
+                    c = *s;
+                    *s = (c & 0x00ff00ffUL) | (c >> 16 & 0xff00) | (c & 0xff00) << 16;
                 }
-                /* The reversed packings hold blue in the lowest bits (EXT_read_format_bgra). */
-                if (type == GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT)
-                    v = (UWORD)((b >> 4) | ((g >> 4) << 4) | ((r >> 4) << 8) | ((a >> 4) << 12));
-                else
-                    v = (UWORD)((b >> 3) | ((g >> 3) << 5) | ((r >> 3) << 10) | ((a >> 7) << 15));
-                *(UWORD *)d = v; /* the 68k's own byte order, as GL's packed types are */
-                d += 2;
-            }
+            /* The reversed packings hold blue in the lowest bits
+             * (EXT_read_format_bgra), in the 68k's own byte order, as GL's
+             * packed types are. */
+            else if (type == GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT)
+                for (i = 0; i < n; i++) {
+                    c = *s++;
+                    *d++ = (UWORD)((c >> 12 & 15) | (c >> 16 & 0xf0) | (c >> 20 & 0xf00) | (c << 8 & 0xf000));
+                }
+            else
+                for (i = 0; i < n; i++) {
+                    c = *s++;
+                    *d++ = (UWORD)((c >> 11 & 31) | (c >> 14 & 0x3e0) | (c >> 17 & 0x7c00) | (c << 8 & 0x8000));
+                }
         }
     }
     if (bpp != 4)

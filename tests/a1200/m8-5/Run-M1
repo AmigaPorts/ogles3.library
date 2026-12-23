@@ -36,21 +36,33 @@ Assign LIBS: M8R5:libs ADD
 Avail FLUSH >NIL:
 
 If NOT {FROM} GT 1 VAL
-  Echo "Step 1 of 3: OpenGL ES 3.1's state, a few seconds."
+  Echo "Step 1 of 5: OpenGL ES 3.1's state, a few seconds."
   M8R5:bin/m8_es31 ES31 >M8R5:results/1-m8_es31.txt
   Echo "step 1 done" >>M8R5:results/00-progress.txt
 EndIf
 If NOT {FROM} GT 2 VAL
-  Echo "Step 2 of 3: the ES 3.1 limits, a second."
+  Echo "Step 2 of 5: the ES 3.1 limits, a second."
   M8R5:bin/m8_es31 LIMITS >M8R5:results/2-limits.txt
   Echo "step 2 done" >>M8R5:results/00-progress.txt
 EndIf
 If NOT {FROM} GT 3 VAL
-  Echo "Step 3 of 3: OpenGL ES 3 programs drawn into a hidden bitmap in an"
+  Echo "Step 3 of 5: OpenGL ES 3 programs drawn into a hidden bitmap in an"
   Echo "  OpenGL ES 3.1 context, a few seconds; then coloured squares on a"
   Echo "  640x480 screen with one, two and three buffers, about a minute."
   M8R5:bin/m8_draw >M8R5:results/3-m8_draw.txt
   Echo "step 3 done" >>M8R5:results/00-progress.txt
+EndIf
+If NOT {FROM} GT 4 VAL
+  Echo "Step 4 of 5: buffers and textures changed at random between draws, in"
+  Echo "  a hidden bitmap, about a minute."
+  M8R5:bin/m8_updates >M8R5:results/4-m8_updates.txt
+  Echo "step 4 done" >>M8R5:results/00-progress.txt
+EndIf
+If NOT {FROM} GT 5 VAL
+  Echo "Step 5 of 5: random blits by the GPU and by the CPU, compared, half a"
+  Echo "  minute."
+  M8R5:bin/m8_blit >M8R5:results/5-m8_blit.txt
+  Echo "step 5 done" >>M8R5:results/00-progress.txt
 EndIf
 
 Avail FLUSH >NIL:

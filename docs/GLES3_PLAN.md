@@ -337,6 +337,72 @@ log's counts; screenshots; their vertex formats). On our A1200 in `LIBS:`: `m5-1
 dEQP-GLES3 `buffer` 695, `draw` 323, `vertex_arrays` 1,005, `vertex_array_objects` 10, `instanced` 45, `primitive_restart` 504, dEQP-GLES31
 `draw_base_vertex` 114, `draw_indirect` 203 (18 not supported), `vertex_attribute_binding` 31, dEQP-GLES2 `buffer` 49, `draw` 101, `vertex_arrays` 571:
 none failed. `LIBS:` on the station holds the 1.3 of `32282d7` again.
+**What else was slow, and what was done (2026-12-23; on `es32`, the commit after `ea2e2dd`, not released):** `tests/perf/apibench.c` (new) times the calls
+drawbench leaves out: uploads in 33 formats, whole, aligned and odd boxes, mipmaps, 31 kinds of draw, buffers changed between draws, framebuffer
+objects at 640x480, jobs, state calls, memory. `apibench [MS=60] [TEST=part of a name]`. Nine things stood out; all nine are done, here with the times on our
+A1200 before and after:
+1. *Memory was cleared by exec, 1.10 ns a byte*; now by the library's `memset` (`movem`, `ogles2_alloc_clear`, `v3d_mem_allocvec.c`).
+2. *`memmove` and `memcpy` between addresses of different phase went byte by byte* (`runtime.c`): `glCopyBufferSubData` 64 KB 61.6 -> 16.3 us.
+3. *A uniform buffer changed while the open job reads it* was copied whole again. The GPU's words of a buffer a job still
+   reads now stay as they are, the bytes they are behind by noted (`words_pend`), and the bound range alone is copied into the job's state buffer (`ogles2_buffer_uniform_ready`), until such
+   ranges add up to what the words would take. A 64 KB ring, 256 new bytes a draw, 110.9 -> 9.9 us a
+   draw; a 4 KB buffer 23.5 -> 9.6. That ring also took 64 KB of GPU memory a draw until the job ended.
+4. *A static buffer changed while the open job reads it* lost its copies, and the next draw converted all of it. After a few such changes it acts as a dynamic one
+   (`acting`, until it is left alone, `ogles2_buffers_quiet`): 128 bytes of 96 KB 53 -> 8.6 us a draw, a 64 KB ring 42.6 -> 8.2.
+5. *A texture changed after a draw used it* got a new GPU copy, stored whole. A texture changed so again and again keeps its retired copies (`struct tex_spare`: two,
+   more for small ones, dropped when it is left alone) with the box each is behind by; the next change takes one whose job is done and stores that
+   box (`rename_copy`). A 16x16 box of a 512x512 atlas between draws 708 -> 454 us, RGB565 471 -> 200, with mip levels 1,202 -> 922, a box a frame 1,630 -> 1,130 with
+   its flush. Most of what is left is waiting for the GPU.
+6. *`glBlitFramebuffer` was all on the 68k*, in floats. Colour is now drawn by the GPU (`blit.c`, `blit_gpu`; the 4x resolve by the linear filter between each 2x2
+   samples), depth and stencil copied as they lie (`ogles2_fbo_blit_zs`): 640x480 104 -> 2.8 ms, linear 144 -> 2.8, **the 4x resolve 231 -> 3.7**, depth 40 ->
+   3.4. The CPU keeps integers, 32-bit floats, cube faces and layers as the source, an image into itself, and probe `K`.
+7. *Texels one at a time* where a box is not whole UIF blocks, and in every read-back: `v3d_hw.c`'s `v3d_move_blocks` takes any box both ways, a part of a block a
+   utile at a time; checked against the general path when the device opens (`v3d_uif_fast_check`, which keeps the general path if they differ). A 61x61 `glTexSubImage2D` of RGBA8 50 ->
+   9.5 ns a texel, RGB565 40 -> 8.2.
+8. *`glTexSubImage2D` read back the levels* the GPU had made: the box goes straight into the GPU's copy, the level stays marked (`before_box`). 4x4
+   texels and `glGenerateMipmap` on 256x256 1,096 -> 213 us, rgba16f 4,266 -> 331.
+9. *Float, integer and 10-bit formats were converted a call a texel into a RAM copy of 16 bytes a texel*. The loops are rows now, one a format, on the values' bits
+   (`ogles3/texels.c`), and every level given in its own encoding keeps those texels, its RAM copy made only when something reads it, as the 16-bit
+   packings since 2026-11-19 (`own_encoding`, `raw_fmt`, RGB10_A2 added). Aligned box, ns a texel: rgba16f 133 -> 8.3, rg16f 89 -> 5.1, rgb10_a2 167 -> 4.9, r11g11b10f 180 -> 5.3,
+   rgb9_e5 54 -> 5.1, rgba8_snorm 66 -> 5.0, rgba32f 123 -> 23, rgba8ui 128 -> 26, r32f 95 -> 25, depth 22 to 28 -> 12 to 17; r11f given as halves 259 -> 119. `glReadPixels` 640x480 11.9 -> 3.1 ms,
+   as floats 172 -> 37 ns a pixel.
+Slightly slower: odd boxes of luminance, alpha and R8, 0 to 7%. Left as they are: `glCopyTexSubImage3D` and copies into LUMINANCE levels (128x128 1.0 to 1.2 ms, on the CPU).
+Looked at, nothing to gain: getters 0.3 to 0.5 us, state changes 1 to 3 us a draw, buffers mapped, filled and orphaned, compressed uploads 1.2 to 2.9 ns a texel, the other
+draws, the client arrays, `glDispatchCompute` 71 us, queries, fences. A program linked from the cache 1.9 ms: 94% outside the library
+(AmigaDOS reads the file). A flush 265 to 275 us: known, mostly the GPU's start and end; the whole data cache cleaned 34 us of it, and refilled after.
+**What it gives:** little to the port's race (its 1.5 probe log): after loading no texture renamed, buffers 0.13 to 0.18 ms a frame and textures next to
+nothing, against 8 to 16 ms in its draws, which these do not touch. They matter to
+programs that use ES 3.0 as it is meant (uniform buffer rings, multisampling, post-processing), text and lightmap atlases, render targets made anew.
+**How it was checked:** four new programs, each comparing with a model or with the old code. `tests/perf/memcheck.c`: `runtime.c`'s copies at every phase, length and overlap (36,600 checks).
+`tests/perf/texelcheck.c`: `texels.c`'s rows against the per-texel code they replaced (`texels_ref.h`), special values too (3,528 checks; compile it with the library's
+flags, without their `-fbbb` GCC drops truncations). `tests/m8_updates` (package `m8-5`): buffers and textures of 11 formats changed at random between draws, every draw and read-back
+against a model, guard bytes round the read-backs. `tests/m8_blit` (`m8-5`): random blits by the GPU and by the CPU. Broken on purpose, one piece at a time, the library failed them
+(the retired copies' boxes, the GPU-made levels not copied, the exact texels not kept current, a store without a new copy, a strip off by a row, a blit off by half a texel, the RAM copy
+left behind its exact texels: this one only once a masked clear beside a 32-bit float target was among the changes, about the only thing that reads that copy).
+**A use after free it brought, found and fixed the same day:** `m8_blit` restarted the A1200 twice. A blit into two draw buffers attaches a renderbuffer's own texture to
+the library's copy framebuffer (`copy_fb`); the renderbuffer deleted, its texture was freed, and the next blit's detach wrote into it. Now the copy framebuffer
+lets go first (`copy_fb_forget`), and a job that still samples the deleted renderbuffer keeps its memory (`ogles2_texture_hidden_free`). Looked for more of the kind with a debug build whose
+`AllocVec` and `FreeVec` keep 128 marked bytes behind each block and freed blocks for up to 300 MB, filled and checked again later: it reports that error in every
+run with the fix taken out, and none with it.
+**Screen buffers on `auto`:** frames of only a blit now stay on one buffer: the GPU's blit is a short render like any other, where the CPU wrote into the picture on
+display; the blits left to the CPU still bring three (`m8_draw` checks both).
+**An older fault it showed, not fixed:** a sized format is stored by the type the texels are given in, so `GL_RGBA16F` given as `GL_FLOAT` is kept as RGBA32F: `glGenerateMipmap`
+on it gives `GL_INVALID_OPERATION`, and levels of one format given in two types make the texture incomplete (black). ES 3.0 3.8.13 asks for the same internal format only.
+`glTexStorage*` is right.
+**Results so far (2026-12-23, this commit's library, `c4`):** `m5-1` 304 PASS, `m8-5` 458 PASS (`results/ogles2-m8-5-20261223-190112`). dEQP-GLES3 `pbo` 54, `read_pixels` 48, `samplers` 42,
+`color_clear` 19, `depth_stencil_clear` 11, `multisample` 32 (32 not supported), `lifetime` 58, `fragment_out` 940, `ubo` 2,357, `buffer` 695, `draw` 323, `transform_feedback` 987 (333), `negative_api` 314;
+with the guarded build `fbo` 2,025 (44; 6 quality warnings), `texture` 5,831 (64), dEQP-GLES31 `fbo` 110 (8), `srgb_texture_decode` 7 (14): none failed, no guard report.
+On `c4` also (2026-12-23): dEQP-GLES2 `fbo` 709 (4 quality warnings), `buffer` 49, `draw` 101, `vertex_arrays` 571, `read_pixels` 8, dEQP-GLES3 `vertex_arrays` 1,005, `shaders-texture_functions` 586: none failed;
+dEQP-GLES2 `texture` 783 and the 24 known failures, the same as on 2026-12-22.
+Paused by the developer; not run yet, all dEQP-GLES31 (`m8-3c`): `texture`, `stencil_texturing`, `copy_image` (a sample, every 8th case: 1,550), `ubo`, `draw_indirect`, `compute`, `image_load_store`, `ssbo`, `fbo`, `multisample`.
+*Speed, `ea2e2dd` against `c4`:* `drawbench MS=100`, six layouts of each, five boots, 29 tests: -0.6% on average (faster), every one within its spread but `glUseProgram` (-2.8%) and `glBufferData_960B`
+(+1.3% +-0.5, 7 ns: the usage it now keeps; left so). The 2 to 5% that single builds showed for `draw_client_arrays` and `glBufferSubData_960B` were code placement (+0.1%, +0.7%). Quake III `four` (`m6-5`,
+640x480, 1260 frames, twice each) 113.7 and 113.4 fps before, 113.7 and 113.6 now; Doom 3 `demo1` (1280x720, 2148 frames) 32.3 and 32.4 before, 32.4 and 32.5 now. Games that do none of the changed calls keep their speed.
+The station has `ENVARC:OGLES3/buffers` 3 (since 2026-12-21): flips at the refresh, so every timedemo shows 60 fps; `SetEnv OGLES3/Buffers 1` before benchmarks (RAM only).
+**Different builds of the library loaded one after another in one boot crash the A1200: Emu68 1.1.0-beta.1's (2026-12-21) JIT, not the library.** `Avail FLUSH`, another build copied to `LIBS:`, `drawbench MS=100`, six builds in turn:
+a crash within a dozen runs in nearly every boot (`SysBase` read as 0 in `ogles2_log`; exec's free lists with nearly all memory allocated). The builds load at the same address, and the flush LoadSeg asks for leaves translations of the
+one before in use. With `EmuControl NOCACHE SILENT` and `EmuControl CACHE SILENT` after each copy, which empty the JIT cache (52,568 units -> 1,939), 24 runs in two boots and no damage; with `CACHE` twice instead, the crash as before.
+A soft flush switched off (JITCTRL bit 0) does not help. For tests: empty the cache so after every change of library, or reboot; one build alone is safe (150 loads).
 **The base vertex of GPU-written indices (fixed 2026-12-21; not released yet):** `gpu_elements` (32-bit indices a
 compute shader or transform feedback wrote, read where they lie) put the base vertex into INDEXED_PRIM_LIST's index
 offset, which on V3D 4.2 is a byte offset into the index buffer (Mesa's `v3dx_draw.c`: `index_offset = start *
