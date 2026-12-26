@@ -1,5 +1,5 @@
 Boing 2026, Boing Ocean, Boing Swarm, Juggler RT and Boing Fluid Storm for OpenGL ES 3
-(ogles3.library 1.1)
+(ogles3.library 1.3, release 1.1)
 =======================================================================================
 
 Five demos of ogles3.library, OpenGL ES 3.1+ for AmigaOS 3.x on PiStorm with a
@@ -27,9 +27,10 @@ Raspberry Pi 4 (Emu68, a 32-bit RTG screen).
 
 Unpack anywhere and double-click, or start from a Shell (FULLSCREEN for a
 1280 x 720 screen). Nothing needs installing: each finds ogles3.library in
-libs/ beside it, and its compiled shaders in shaders/. Esc quits; in the
-first four, E switches to the OpenGL ES 2.0 way of drawing the same scene,
-to compare.
+libs/ beside it, and its compiled shaders in shaders/. Esc quits (stopped
+with Ctrl-C, juggler-ogles3 and boingswarm-ogles3 keep their GPU memory until
+the next reboot); in the first four, E switches to the OpenGL ES 2.0 way of
+drawing the same scene, to compare.
 
 The full release (installer, shader compiler, SDK, more examples):
 https://github.com/ladislawv/ogles3

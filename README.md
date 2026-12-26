@@ -9,25 +9,32 @@ It is the same API that phones, browsers and game engines use, and the same `agl
 AmigaOS 4's ogles2.library has: OpenGL ES 2.0, 3.0 and 3.1 code from Linux, Android, the web or
 OS4 compiles and runs on the classic Amiga.
 
-**Version 1.3, release 1.0.4 beta 2.** New in beta 2: faster drawing of scenes of many meshes, each with its own vertex
-array object and static buffers (a scene of 400 meshes on our A1200: 15.2 to about 7.5 us a draw). New in 1.0.4: a
-program drawing with ogles3 no longer writes
-over the GPU memory of another program using the GPU at the same time, a fault of all earlier
-releases. New in 1.0.3: double and triple buffering full screen, without
-tearing (`ENV:OGLES3/Buffers auto` for the programs you have, the tag `OGLES3_CCT_PISTORM_BUFFERS`
-for new ones; off by default), and a fragment shader's writes into storage buffers no longer lost
-after a frame still being drawn. New in 1.0.2: the picture undefined after `aglSwapBuffers`
-(EGL's `EGL_BUFFER_DESTROYED`, as on phones), so a program that does not clear each frame no longer
-reads the last one back (Quake III at 1920x1080: 60 to 65 fps; `ENV:OGLES3/SwapPreserve 1` or the
-tag `OGLES3_CCT_PISTORM_SWAP_BEHAVIOR` keep it), and compute dispatches that no longer copy back
-the storage buffers earlier ones wrote. New since 1.0: extensions toward OpenGL ES 3.2 (geometry
-shaders, texture buffers, cube map arrays, ASTC, `glCopyImageSubData`, advanced blending, sample
-shading and others: `release/ogles3.doc`), vsync without lost refreshes, 16-bit textures
-uploaded as fast a byte as RGBA8, a frame's render queued behind the running one, the shader
-cache kept per compiler (`release/ReadMe`). The complete conformance runs of OpenGL ES 2.0, 3.0
-and 3.1 were made on 1.0 (dEQP-GLES31: none failed; see below); 1.0.1's runs are of the groups
-its changes touch. Known issue: twice in 1.0's runs the whole Amiga stopped hours in, on a case
-that passes when run again; that is still being looked at. Please report what goes wrong.
+**Current release: 1.1** (library 1.3), in [`release/dist/`](release/dist/).
+
+New in 1.1, since 1.0.3 (the whole list: [`release/ReadMe`](release/ReadMe)):
+
+- **Safe beside other GPU programs.** A program drawing with ogles3 no longer writes over the GPU
+  memory of another program using the GPU at the same time, a fault of all earlier releases.
+- **Scenes of many meshes twice as fast.** 400 meshes, each with its own vertex array object, went
+  from 15.2 to about 7.5 us a draw on our A1200.
+- **Slow paths made fast.** `glBlitFramebuffer` drawn by the GPU (640x480: 104 to 2.8 ms),
+  `glReadPixels`, uploads of float and 10-bit textures, draws into framebuffer objects, 16-bit
+  vertex arrays.
+- **Loading ahead.** New tags make a texture or a mesh ready for the GPU before its first draw.
+- **Right pictures.** Textures of OpenGL ES 3 programs are kept in the sized format asked for
+  (`GL_RGBA16F` given as floats is filtered and has mipmaps), and 4x MSAA keeps its edges in a frame
+  that is read from or flushed.
+
+*One change to know:* in OpenGL ES 3 programs `GL_RGB565`, `GL_RGBA4` and `GL_RGB5_A1` textures given
+as bytes are really 16-bit now, as asked for. Ask for `GL_RGB8` or `GL_RGBA8` to keep all colours.
+
+Earlier: 1.0.3 brought double and triple buffering full screen without tearing (off by default:
+`ENV:OGLES3/Buffers auto`); 1.0.2 faster frames for programs that do not clear each one, and faster
+compute; 1.0.1 extensions toward OpenGL ES 3.2 (geometry shaders, texture buffers, cube map arrays,
+ASTC, advanced blending and others) and vsync without lost refreshes.
+
+*Known issue:* a few times, hours into conformance runs, the whole Amiga stopped on a case that
+passes when run again; that is still being looked at. Please report what goes wrong.
 
 Upgrading from 1.0-beta1: ogles3's shader compiler now has its own message port (beta1's shared
 ogles2's, so with both libraries in use one sent its shaders to the other's compiler). Install
@@ -52,11 +59,11 @@ once, and programs written for ogles2 keep using it.
   renderer runs about **30% faster** than on MiniGL (timedemo `four` at 640x480: 80.4 against
   61.3 fps); the gears scene at 1734 fps against MiniGL's 791, and with 32,000 triangles 445 fps
   against 47.
-- **Proven against the standard.** Khronos' dEQP-GLES31 tests on a real A1200, group by group:
-  every case that applies passes (only those of OpenGL ES 3.2 and of extensions not offered report
-  "not supported"). dEQP-GLES3 passed group by group as OpenGL ES 3.0 was built, and all 17,165
-  dEQP-GLES2 cases passed in ogles2 1.3, but for 25 cube-map cases where the GPU filters edges
-  seamlessly (as GLES 3 requires).
+- **Proven against the standard.** Khronos' dEQP tests, each list run whole on a real A1200:
+  dEQP-GLES31 30,334 passed and none failed, dEQP-GLES3 44,281 passed and one failed once (it passes
+  when run again), both with 1.1's first beta, the groups later changes touch run again since;
+  dEQP-GLES2 passes but for 25 cube-map cases, where the GPU filters edges seamlessly (as GLES 3
+  requires). Cases of OpenGL ES 3.2 and of extensions not offered report "not supported".
 - **Complete.** All of OpenGL ES 3.1 (366 GL entry points) and 51 extensions: KHR_debug,
   float and half-float render targets, S3TC/DXT and ETC1 compression, clip control, anisotropic
   filtering, 4x MSAA with alpha-to-coverage, debug markers and more. OpenGL ES 2.0 contexts get
@@ -71,7 +78,7 @@ once, and programs written for ogles2 keep using it.
 
 ## The demos
 
-Five demos made for OpenGL ES 3 come with the library (and in `ogles3-1.0.4-beta2-demos.zip`):
+Five demos made for OpenGL ES 3 come with the library (and in `ogles3-1.1-demos.zip`):
 
 - **Juggler RT**: Eric Graham's 1987 Juggler ray traced in real time. In 1987 one picture took
   his Amiga about an hour; here compute shaders trace every pixel of every frame, with shadows
@@ -106,11 +113,11 @@ code.
 
 | Archive | For | Contents |
 |---|---|---|
-| `ogles3-1.0.4-beta2.lha` | users | the library, the shader compiler, `Install-ogles3`, `OGLES3Log`, nine examples |
-| `ogles3-1.0.4-beta2-sdk.lha` | Amiga programmers | the same plus the SDK: headers, import libraries for GCC and vbcc, the autodoc `ogles3.doc`, the guide `GettingStarted.txt`, example sources |
-| `ogles3-1.0.4-beta2-sdk.zip` | cross-development on a PC | the SDK alone |
-| `ogles3-1.0.4-beta2-demos.zip` | trying it out | the five demos, ready to run from their drawer: the library beside them in `libs/`, their shaders, Workbench icons |
-| `ogles3-1.0.4-beta2-sdl.lha` / `.zip` | SDL programmers | SDL2 and SDL3 with the ogles3 backend, the MiniGL SDK SDL links, two examples; unpacks over the SDK |
+| `ogles3-1.1.lha` | users | the library, the shader compiler, `Install-ogles3`, `OGLES3Log`, nine examples |
+| `ogles3-1.1-sdk.lha` | Amiga programmers | the same plus the SDK: headers, import libraries for GCC and vbcc, the autodoc `ogles3.doc`, the guide `GettingStarted.txt`, example sources |
+| `ogles3-1.1-sdk.zip` | cross-development on a PC | the SDK alone |
+| `ogles3-1.1-demos.zip` | trying it out | the five demos, ready to run from their drawer: the library beside them in `libs/`, their shaders, Workbench icons |
+| `ogles3-1.1-sdl.lha` / `.zip` | SDL programmers | SDL2 and SDL3 with the ogles3 backend, the MiniGL SDK SDL links, two examples; unpacks over the SDK |
 
 The current archives are in [`release/dist/`](release/dist/). ogles2.library 1.3's are in [its repository](https://github.com/ladislawv/ogles2).
 
@@ -203,9 +210,9 @@ with GCC 16.2 and software floating point. GCC 16.1 miscompiles and must not be 
 ## Testing
 
 Every change is tested on a real A1200, either by hand (copy a package from `tests/a1200/out/`,
-run its `Run-*` script, send back `results/`) or remotely through the test station in
-`tools/amictl` (a small server on the Amiga, reached over the LAN with a token and an address
-allow list). Each package's `ReadMe.txt` says what it does and what to look for; the results of
+run its `Run-*` script, send back `results/`) or remotely with `tests/a1200/a_run.sh`, through a
+test station on the LAN (amigent, a small server on the Amiga, which took over from
+`tools/amictl`). Each package's `ReadMe.txt` says what it does and what to look for; the results of
 every run are in `tests/a1200/results/`. The dEQP conformance tests run watched from the PC
 (`ports/deqp/run_pc.sh`, `ports/deqp/run_full.sh` for whole lists, `tools/amictl/deqp_watch.py`), with the shaders compiled on the PC.
 Real programs are checked against Mesa's reference images (`tests/corpus`).

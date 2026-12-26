@@ -513,6 +513,20 @@ gain against 1.5 measurable (the sampler: placement, not the work); (4) the unif
 a window that is all of a screen of its own (no copy, `window_is_screen`), and its framebuffer object drawn before the
 default framebuffer's first draw (two jobs a frame, not three).
 
+**Release 1.1 (2026-12-26, the user's request; tag `v1.1` on `es32` and a GitHub release with the six archives and `SHA256SUMS`, the latest one now; next, put off by the user to 2026-12-27: `es32` renamed `main` and made the default branch in place of `gles3`, which has no commit of its own):** the library 1.3 (26.12.2026), all of `es32`'s work since 1.0.3; the compiler unchanged (1.1, its binary and every shipped shader
+the same files as beta2's). `release/ReadMe` section 1 is one "New in 1.1" for a user of 1.0.3 (the two betas' lists in it), with the one change to know (RGB565, RGBA4 and RGB5_A1 given as bytes are 16-bit in ES 3 contexts);
+`README.md`, the guide (texels in the format's own type, the prepare tags) and the autodoc (texture formats, `OGLES3OpenVersion(1, 3)`, conformance, what brings `auto` to three buffers: the blits left to the CPU) follow.
+`build_release.sh dist sdl`: the six archives in `release/dist/`, beta2's gone from there.
+**Tested on the A1200 from the archives** (`tests/a1200/out/rel11/`, not in git): the demos zip with no ogles3.library in `LIBS:` (the one in its `libs/`): five demos, 0 frames dropped. The user archive unpacked with its LhA, `Execute
+Install-ogles3 ALL`, the installed file compared with the archive's; the nine examples: every context freed to 0 bytes of GPU memory, 0 dropped. Frames a second, FRAMES=600, beta2 and 1.1 in turn, three runs each: boing2026-ogles3
+34.1 / 33.9, boing2026 57.7 / 56.8, boingocean-ogles3 49.6 / 49.2, boingocean 54.6 / 54.6, juggler 85.7 / 84.7, Boing Fluid Storm 41.5 / 41.6, Boing Swarm 100.2 / 97.7: the last looked like 2% lost, but beta2 itself
+gave 97.2 to 100.4 from one load to the next (six other builds in turn: 96.9 to 100.2). The SDL archive's `sdl2_sprites` 59.0 and `sdl3_gles2` 59.5 fps.
+Packages with the installed 1.1 (its line in each log): `m5-1` 293 PASS, `m6-6` 391, `m6-8` 121, `m6-10` 270, `m7-2` 66, `m7-3` 105, `m7-4` 129, `m8-5` 480, `m8-7` 10, no FAIL; `m8-6` as before; `m8-4` 14 and its 2 known failures;
+`m9-1` 3 and `m8-1` 1,234 with its 7 known failures (both rebuilt; the older `m8-1`'s `m8_draw` still wanted three buffers for frames of only a blit, 3 failures more). Games, beta2 / 1.1: Quake III 111.4, 111.5 / 112.5, 112.8, 112.8 fps,
+with 4x MSAA 109.5, 109.0 / 110.3, 110.1; Doom 3 32.0 / 32.5, 32.4.
+Stopped with Ctrl-C, `juggler-ogles3` and `boingswarm-ogles3` still do not free their contexts (as in 1.0.3; the other three demos do): in both ReadMes now, not fixed.
+*Traps:* a comparison that ends on the old library leaves it in `LIBS:` (a whole round of packages ran on beta2 and was thrown away: the script now compares the installed file first); `m9-1` opens its own `libs/` on purpose, so its package
+must be built with the library under test; the first program to start the compiler in a boot fails "destroy returns the memory" by the compiler's 27.9 MB. Not run: the whole dEQP lists on 1.1 (the last whole ones: 2026-12-12).
 **Release 1.0.4-beta2 (2026-12-18, the user's request; tag `v1.0.4-beta2` on `b5915fc` and a GitHub pre-release with the six archives and `SHA256SUMS`, 1.0.3 still the latest):** the library 1.3 (18.12.2026;
 the number kept, the user's choice: an installed beta1 1.3 wins over a program's own beta2 1.3, `OGLES3Open`; the
 installer replaces it whatever its version) with the draw path's work since beta1 (`2ba5bb7`, `03bccf8`, `724d7a4`,

@@ -1,4 +1,4 @@
-ogles3.library 1.3 (release 1.0.4-beta2) for AmigaOS 3.x on PiStorm
+ogles3.library 1.3 (release 1.1) for AmigaOS 3.x on PiStorm
 ===================================================================
 
 By Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
@@ -20,7 +20,7 @@ is still being looked at. Please report what goes wrong, with the log
 
 Contents
 --------
-   1. New in 1.0.4 beta 2
+   1. New in 1.1
    2. Requirements
    3. What is in this archive
    4. Installing
@@ -36,53 +36,75 @@ Contents
   14. Credits
 
 
-1. New in 1.0.4 beta 2
-----------------------
-This is the second beta of release 1.0.4. The library is 1.3 of
-18.12.2026: the same number as beta 1's (1.3 of 10.12.2026), so tell them
-apart by the date (Version LIBS:ogles3.library FILE FULL). The shader
-compiler is unchanged, so the shaders compiled into OGLES3Cache: stay.
+1. New in 1.1
+-------------
+The library is 1.3 of 26.12.2026. The shader compiler is 1.0.1's (1.1),
+unchanged, so the shaders compiled into OGLES3Cache: stay. Install with
+Execute Install-ogles3, as before. If a beta of 1.0.4 or a test build is
+in LIBS:, do install this one: programs go on using the one in LIBS:
+otherwise. The betas are 1.3 too, tell them apart by the date
+(Version LIBS:ogles3.library FILE FULL).
 
-Faster drawing of scenes of many meshes, each with its own vertex array
-object and static buffers (from a game port's measurements):
+Fixed:
 
-- A draw's index range is no longer found again by scanning its indices:
-  the ranges are kept, and a change to the element buffer scans again
-  only the ranges it touched.
-- glBindVertexArray no longer copies the object's arrays.
-- The indices of GL_STATIC_DRAW element buffers are read by the GPU where
-  they lie, no longer copied into every frame.
-- Static vertex arrays find their GPU copy without a search.
-- Draws and glBufferData, glBufferSubData, glTexImage2D and
-  glTexSubImage2D no longer read the Pi's timer; only the probe letters P
-  and W (new) time them for the log.
+- While another program was using the GPU, a program drawing with ogles3
+  could write over part of that program's GPU memory (wrong pictures, a
+  stall or a crash there). All earlier releases have the fault. MiniGL
+  programs and those with an older ogles2 or ogles3 can be used before
+  and after ogles3 programs as before.
+- OpenGL ES 3 programs: a texture is kept in the sized format the
+  program asks for, whatever type its texels come in. GL_RGBA16F given
+  as GL_FLOAT was kept as 32-bit floats: not filtered, and refused by
+  glGenerateMipmap; levels or cube faces of one format given in two
+  types made the texture black. See also "Changed", below.
+- 4x antialiasing (MSAA): edges came out wrong in a frame the program
+  reads from, flushes, or interrupts to draw into a framebuffer object;
+  and a 16-bit depth buffer lost single samples then.
+- Indices written by a compute shader or by transform feedback, drawn
+  with a base vertex, read the wrong ones.
 
-On our A1200 a scene of 400 meshes, each with its vertex array object,
-one uniform and one glDrawElements, went from 15.2 to about 7.5 us a
-draw, glBindVertexArray from 0.84 to 0.20 us, and a glBufferSubData of
-960 bytes from 0.56 to 0.38 us. Draws from dynamic buffers or client
-arrays are within a few per cent of before. The game port's race took 7%
-less 68k time a frame with the indices read where they lie.
+Faster (measured on our A1200):
 
-Tested with dEQP's buffer, draw and vertex array groups (the first of
-these changes), the draw tests of our own and Quake III and Doom 3.
+- Scenes of many meshes, each with its own vertex array object and
+  static buffers: a draw with one uniform went from 15.2 to about 7.5
+  us, glBindVertexArray from 0.84 to 0.20 us.
+- Draws into a framebuffer object 9.0 to 5.9 us each, as fast as into
+  the screen; glUniformMatrix4fv a quarter faster.
+- The first draw with a new texture (1.6 to 6 times) or a new mesh (up
+  to twice); converting vertex arrays of 16-bit values and half floats
+  for the GPU (about ten times).
+- glBlitFramebuffer is drawn by the GPU: 640x480 104 to 2.8 ms, the
+  resolve of a 4x framebuffer object 231 to 3.7 ms. glReadPixels of
+  640x480 12 to 3 ms.
+- Uploads of float, integer and 10-bit textures (up to 30 times), of
+  boxes of odd sizes (5 times), and textures and uniform buffers changed
+  between the draws of a frame.
 
-New in 1.0.4 beta 1:
+Programs that draw from client arrays or dynamic buffers gain little:
+Quake III and Doom 3 run as fast as before.
 
-The library was 1.3 of 10.12.2026; the shader compiler was unchanged.
+New for programmers (SDK/doc/ogles3.doc, aglCreateContext2 and
+aglSetParams2; OGLES3OpenVersion(1, 3) asks for a library that has them):
 
-- Fixed: while another program was using the GPU, a program drawing with
-  ogles3 could write over part of that program's GPU memory (wrong
-  pictures, a stall or a crash there). All earlier releases have the
-  fault. MiniGL programs and those with an older ogles2 or ogles3 can be
-  used before and after ogles3 programs as before.
-- SetEnv OGLES3/Buffers auto no longer goes to three buffers because of
-  slow frames while a program loads.
+- OGLES3_CCT_PISTORM_PREPARE_TEXTURE and
+  OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY make a texture or a mesh ready
+  for the GPU ahead of its first draw, while a game loads.
+- OGLES3_CCT_PISTORM_SHARE_ONE_TASK: contexts that share objects, all
+  used by one task, no longer lock at every call.
 - Programs built with this SDK use the library in their own drawer when
   it is newer than the installed one (see 6).
 
-Tested with dEQP's framebuffer, layered and multisample groups; the rest
-of the conformance tests and the examples' speed not since 1.0.3.
+Changed:
+
+- In OpenGL ES 3 programs GL_RGB565, GL_RGBA4 and GL_RGB5_A1 textures
+  given as bytes are now 16 bits a texel, as asked for; they were kept
+  as 32-bit ones. Gradients may show steps, and the upload takes about
+  three times as long. Ask for GL_RGB8 or GL_RGBA8 to keep all colours.
+  OpenGL ES 2.0 programs are not affected.
+- SetEnv OGLES3/Buffers auto no longer goes to three buffers because of
+  slow frames while a program loads, or for a glBlitFramebuffer the GPU
+  draws. It now also works with RGB2RTG's VideoCore.card 1.20 or later
+  (written from its version string, not tried with that card).
 
 New in 1.0.3:
 
@@ -167,7 +189,7 @@ New in 1.0.1: library and shader compiler 1.1.
   Examples/            small programs with their compiled shaders (see 9)
   SDK/                 headers, import libraries, documentation and the
                        examples' sources, for programmers (only in
-                       ogles3-1.0.4-beta2-sdk.lha; see 11)
+                       ogles3-1.1-sdk.lha; see 11)
   LICENSE, licences/   licences and notices
 
 
@@ -259,7 +281,9 @@ compiler. Programs that make shaders at run time need it.
 
 9. The examples
 ---------------
-Close the window or press Esc to quit. Their .v3dp files are in
+Close the window or press Esc to quit. Do not stop juggler-ogles3 and
+boingswarm-ogles3 with Ctrl-C: they then keep their GPU memory (about 21
+and 37 MB) until the next reboot. The examples' .v3dp files are in
 Examples/shaders/: they run without the compiler.
 
   triangle
@@ -337,9 +361,9 @@ T:ogles3.log.old and a new one starts. OGLES3/LogMax sets the cap in KB
 -------------------
 The SDK comes in two forms:
 
-  ogles3-1.0.4-beta2-sdk.lha  this archive with SDK/ added
-  ogles3-1.0.4-beta2-sdk.zip  the SDK alone, for building on a PC with a
-                        cross compiler
+  ogles3-1.1-sdk.lha  this archive with SDK/ added
+  ogles3-1.1-sdk.zip  the SDK alone, for building on a PC with a cross
+                      compiler
 
 It holds:
 
@@ -368,17 +392,21 @@ included, is at https://github.com/ladislawv/ogles3.
 
 12. Conformance
 ---------------
-The Khronos dEQP conformance lists, each run whole on an A1200 (October
-2026, every shader compiled by this library's compiler):
+The Khronos dEQP conformance lists, each run whole on an A1200, every
+shader compiled by this library's compiler (OpenGL ES 3.1 and 3.0 in
+December 2026 with 1.0.4 beta 1's library, 2.0 in October 2026):
 
-  dEQP-GLES31  13,746 passed, none failed (24,056 cases are OpenGL ES
+  dEQP-GLES31  30,334 passed, none failed (7,468 cases are OpenGL ES
                3.2's or of extensions not offered: "not supported")
-  dEQP-GLES3   42,860 passed, 2 failed once (not seen again in reruns),
-               1,892 not supported
+  dEQP-GLES3   44,281 passed, 1 failed once (not seen again in reruns),
+               473 not supported, 13 warnings
   dEQP-GLES2   17,091 passed, 25 cube map cases fail by design (below);
-               the other failures of that run are fixed in this release
+               the other failures of that run are fixed since
 
-Twice in those runs the whole Amiga stopped, hours into a run, on a case
+After each later change the groups it touches were run again: no new
+failures. The whole lists have not been run again on 1.1.
+
+A few times, hours into such runs, the whole Amiga stopped on a case
 that passes when run again; that is still being looked at.
 
 The SDK's ogles3.doc lists the deviations: cube maps always filter

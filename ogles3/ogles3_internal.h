@@ -26,19 +26,20 @@
  * ogles2.library 1.x. */
 /* 1.2 (release 1.0.3): the screen buffers; no new entries. For programs that
  * ask for them by OGLES3OpenVersion(1, 2).
- * 1.3 (release 1.0.4): the binner's tile state address (ogles2 issue 7); no
- * new entries. A number of its own, so that OGLES3Open takes a program's 1.3
- * before an installed 1.2. */
+ * 1.3 (release 1.1; its betas 1.0.4-beta1 and -beta2 have the same number):
+ * the binner's tile state address (ogles2 issue 7), the draw path's work,
+ * three context tags; no new entries. A number of its own, so that OGLES3Open
+ * takes a program's 1.3 before an installed 1.2. */
 #define OGLES3_LIB_VERSION  1
 #define OGLES3_LIB_REVISION 3
-#define OGLES3_LIB_DATE     "18.12.2026"
+#define OGLES3_LIB_DATE     "26.12.2026"
 /* v3dglslc3's revision (its version is the library's): its own, so that a new
  * library does not need a new compiler, whose new id would have every cache
  * compiled again. */
 #define OGLES3_COMPILER_REVISION 1
 /* the release's name (its archives, release/build_release.sh): a release may
    rebuild a library without a new version.revision */
-#define OGLES3_RELEASE      "1.0.4-beta2"
+#define OGLES3_RELEASE      "1.1"
 
 struct OGLES3Library
 {

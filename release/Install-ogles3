@@ -1,4 +1,4 @@
-; Install-ogles3 - installs ogles3.library 1.3 (release 1.0.4-beta2). See ReadMe.
+; Install-ogles3 - installs ogles3.library 1.3 (release 1.1). See ReadMe.
 ; From a Shell, in this drawer:   Execute Install-ogles3
 ; It asks before each step; with ALL it does every step without asking:
 ;                                 Execute Install-ogles3 ALL
@@ -13,7 +13,7 @@ If NOT EXISTS Libs/ogles3.library
   Quit 20
 EndIf
 
-Echo "ogles3.library 1.3 (release 1.0.4-beta2): OpenGL ES 3.1+ for PiStorm (Raspberry Pi 4)"
+Echo "ogles3.library 1.3 (release 1.1): OpenGL ES 3.1+ for PiStorm (Raspberry Pi 4)"
 Echo "It goes beside ogles2.library 1.x, which stays as it is."
 Echo ""
 
