@@ -52,6 +52,11 @@ struct OGLES3Library
     struct OGLES3Context *pend_ctx;       /* a context whose render may still run (job.c), */
     struct Task *pend_task;               /* the task that submitted it, */
     UBYTE pend_frame;                     /* and its v3d_submit_render count */
+    /* The bitmaps last rendered into as a context's default framebuffer, and
+     * the last job (its serial) that did: two contexts may draw into the same
+     * one (job.c, bitmap_rendered; under Forbid). */
+    struct { struct BitMap *bitmap; ULONG job; } rendered[16];
+    UBYTE rendered_next;                  /* the entry a bitmap not there takes */
 };
 
 /* Objects shared between contexts (OGLES3_CCT_SHARE_WITH; GLES 2.0 appendix
@@ -1084,6 +1089,10 @@ struct OGLES3Context
                                      * OGLES3_CCT_PISTORM_PREPARE_TEXTURE (texture.c) */
     ULONG n_buf_made, n_buf_prepared; /* static buffers' GPU copies (an array's, the indices') made, and those
                                      * of them by OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY (buffer.c) */
+    void *ms_save;                  /* job.c: memory for the 4x MSAA default framebuffer's samples (colour)
+                                     * across a mid-frame flush, as zs_save */
+    BOOL ms_saved;                  /* the next job of this frame loads them, not the resolved bitmap */
+    ULONG ms_job;                   /* the last job that rendered into the default framebuffer (its serial) */
 };
 
 #define OGLES3_DISCARD_COLOR   1

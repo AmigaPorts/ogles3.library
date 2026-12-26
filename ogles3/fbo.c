@@ -2065,8 +2065,10 @@ BOOL ogles2_fbo_write(struct OGLES3Context *ctx, int rt, int x, int y, int w, in
         /* The next job loads what was written here: a colour discarded
          * before (the swap's, frame.c, or the program's, discard above)
          * is defined again (a frame that starts with this blit and then
-         * draws over it). */
+         * draws over it). And the bitmap, not the samples kept of a 4x MSAA
+         * frame's last job (job.c). */
         ctx->default_discarded &= (UBYTE)~OGLES3_DISCARD_COLOR;
+        ctx->ms_saved = FALSE;
         return TRUE;
     }
     if (rt < 0 || rt >= OGLES3_MAX_DRAW_BUFFERS)

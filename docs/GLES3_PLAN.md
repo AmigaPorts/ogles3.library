@@ -418,12 +418,18 @@ display; the blits left to the CPU still bring three (`m8_draw` checks both).
 **An older fault it showed, not fixed:** a sized format is stored by the type the texels are given in, so `GL_RGBA16F` given as `GL_FLOAT` is kept as RGBA32F: `glGenerateMipmap`
 on it gives `GL_INVALID_OPERATION`, and levels of one format given in two types make the texture incomplete (black). ES 3.0 3.8.13 asks for the same internal format only.
 `glTexStorage*` is right.
-**Another older fault, not fixed (found 2026-12-26): a frame of the 4x MSAA default framebuffer rendered in two parts loses its samples' colours.** Depth and stencil are kept for all four samples across a mid-frame flush
-(`job.c`'s `zs_save`), the colour is resolved to the bitmap (`V3D_DECIMATE_MODE_4X`, `build_render`) and loaded back the same for all four, so what is drawn later over partly covered pixels leaves some of the old colour there.
-The first run of dEQP-GLES31 `multisample` with a 4x context showed it (`results/ogles2-m8-3c-20261226-143513`, with pictures): `constancy_*` (4) and `sample_mask_non_effective_bits` fail, in quads 127 and 254 of 256 only. The test
-makes and deletes two buffers a draw; at 1,016 blocks to free (`V3D_RETIRE_MAX` less 8, `ogles2_share_defer_free`) the frame so far is rendered: draws 508 and 1,016, those quads. The sample mask itself is right.
-Any mid-frame flush does it: `glReadPixels`, `glFlush`, a framebuffer object drawn between two parts of the screen's frame. Framebuffer objects with multisampled renderbuffers keep their samples. To do: keep the 4x colour as
-`zs_save` keeps depth (four times the colour's memory, only made at the first such flush of an MSAA context), then the group with `MSAA=1` and `m6_msaa`, `m6-10`.
+**Another older fault, found and fixed 2026-12-26 (not released yet): a frame of the 4x MSAA default framebuffer rendered in two parts lost its samples' colours.** Depth and stencil were kept for all four samples across a mid-frame
+flush (`job.c`'s `zs_save`), the colour only resolved, in the bitmap, and loaded back from there the same for all four: what was drawn later over partly covered pixels left some of the old colour there. Any mid-frame flush did it:
+`glReadPixels`, `glFlush`, `glFinish`, a framebuffer object drawn between two parts of the screen's frame, 1,016 deleted blocks (`V3D_RETIRE_MAX` less 8: how dEQP-GLES31 `multisample` showed it, with a 4x context, never run before).
+Now a job that drew and ends before its frame stores the four samples too, beside the resolved picture (`ms_get`: 16 bytes a pixel, taken at the first such flush), and the frame's next job loads them (`ms_load`), unless the
+bitmap is newer: another context rendered into it (`bitmap_rendered`, a list of 16 in the library base), or a blit by the CPU wrote it (`ogles2_fbo_write`). What a program draws into its own bitmap between two such parts is lost
+(between frames it stays): the header says so.
+*A second fault behind it:* 16-bit depth of a multisampled framebuffer lost single samples when loaded back, on triangles' edges (28 of 60 random scenes, 96 pixels at 256x128), on the screen and in framebuffer objects. The stored
+depth is right; it is erratum GFXH-1918: early Z can load wrong depth for an odd size, which the library knew, and for 16-bit multisampled depth, which it did not. Early Z is off now for a job that loads such depth
+(`emit_state_all`, from its first draw, so in the draws and the render list alike, as Mesa's `v3d_update_job_ez`; for odd sizes too, where only the render list had it off).
+*Checked:* `m6_msaa`'s new `samples` draws random scenes whole and in parts (four kinds of flush, depth 24, 16, 32 and 0, four sizes, framebuffer objects too) and compares to the bit; `outside` checks what others write into the bitmap.
+Without the first fix up to 231,609 pixels differ, without the second up to 50, now 0.
+*Cost* (`e2` against `d1`, us a frame): a frame in one part, and any without MSAA, as before (1280x720 with 4x: 6.0 ms); a 4x frame's every further part about 1.2 ms more at 640x480, 3.6 to 4 at 1280x720, 8 to 9 at 1920x1080.
 **Results so far (2026-12-23, this commit's library, `c4`):** `m5-1` 293 PASS, `m8-5` 458 PASS (`results/ogles2-m8-5-20261223-190112`). dEQP-GLES3 `pbo` 54, `read_pixels` 48, `samplers` 42,
 `color_clear` 19, `depth_stencil_clear` 11, `multisample` 32 (32 not supported), `lifetime` 58, `fragment_out` 940, `ubo` 2,357, `buffer` 695, `draw` 323, `transform_feedback` 987 (333), `negative_api` 314;
 with the guarded build `fbo` 2,025 (44; 6 quality warnings), `texture` 5,831 (64), dEQP-GLES31 `fbo` 110 (8), `srgb_texture_decode` 7 (14): none failed, no guard report.
@@ -432,7 +438,12 @@ dEQP-GLES2 `texture` 783 and the 24 known failures, the same as on 2026-12-22.
 On the next library, `d1` (with the large buffers' copies above; 2026-12-26, one boot, `results/ogles2-m8-2c-20261226-125001` to `ogles2-m8-3c-20261226-133200`), every listed case run, in brackets the unsupported: dEQP-GLES31
 `texture` 2,048 (521), `stencil_texturing` 14, `copy_image` 1,466 (84; a sample, every 8th case), `ubo` 836, `draw_indirect` 203 (18), `compute` 195, `image_load_store` 747, `ssbo` 2,061, `fbo` 110 (8),
 `vertex_attribute_binding` 31; dEQP-GLES3 `vertex_arrays` 1,005, `buffer` 695, `draw` 323, `transform_feedback` 987 (333), `instanced` 45; dEQP-GLES2 `vertex_arrays` 571, `draw` 101: none failed.
-With `MSAA=1`: dEQP-GLES3 `multisample` 48 (16), dEQP-GLES31 `multisample` 3 of 8: the older fault above, the same five on `c4` and on the published 1.0.4-beta2.
+With `MSAA=1`: dEQP-GLES3 `multisample` 48 (16), dEQP-GLES31 `multisample` 3 of 8: the 4x MSAA fault above, the same five on `c4` and on the published 1.0.4-beta2.
+On the next library, `e2` (the 4x MSAA fixes; 2026-12-26, one boot, `results/ogles2-m8-2c-20261226-154528` to `ogles2-m8-3c-20261226-163212`), none failed. With `MSAA=1`: dEQP-GLES31 `multisample` 8 of 8, `sample_shading` 20 (8),
+`shaders-sample_variables` 143 (64), `shaders-multisample_interpolation` 127 (42); dEQP-GLES3 `multisample` 48 (16), `color_clear` 19, `depth_stencil_clear` 11, `fragment_ops` 3,171 (3), `read_pixels` 48, `occlusion_query` 62,
+`polygon_offset` 20, `dither` 20, `rasterization` 108 (2 quality warnings: lines in single-sampled framebuffer objects, the same two on `d1`), `rasterizer_discard` 51, `primitive_restart` 504, `shaders-discard` 25, `shaders-fragdepth` 18, `clipping` 602. Without: dEQP-GLES3 `fbo` 2,025 (44; 6 quality
+warnings), `fragment_ops` 3,174, `draw` 323, `multisample` 32 (32), `depth_stencil_clear` 11, `read_pixels` 48, dEQP-GLES31 `fbo` 110 (8). `m6-10` 270, `m5-1` 293, `m8-5` 469 PASS, no FAIL.
+*Games, `d1` against `e2`* (`Buffers` 1): Quake III 113.3 and 113.3 fps before, 113.3 and 113.0 now; with `MSAA=1` 110.4 before (the first run, 78.1, had one frame of 3 s), 110.1 and 110.3 now, its samples kept; Doom 3 32.5 and 32.6.
 *Games, `c4` against `d1`* (`Buffers` 1, twice each): Quake III 111.9 and 111.7 fps on both; Doom 3 32.6 and 32.5 before, 32.4 and 32.5 now.
 *Speed, `ea2e2dd` against `c4`:* `drawbench MS=100`, six layouts of each, five boots, 29 tests: -0.6% on average (faster), every one within its spread but `glUseProgram` (-2.8%) and `glBufferData_960B`
 (+1.3% +-0.5, 7 ns: the usage it now keeps; left so). The 2 to 5% that single builds showed for `draw_client_arrays` and `glBufferSubData_960B` were code placement (+0.1%, +0.7%). Quake III `four` (`m6-5`,

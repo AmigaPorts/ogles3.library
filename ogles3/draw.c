@@ -2288,6 +2288,12 @@ static void emit_state_all(struct OGLES3Context *ctx, struct dedup *dd, int prim
     cp = y_down(ctx) ? s->front_face == GL_CCW : s->front_face == GL_CW;
     dtf = depth_on ? (UBYTE)(s->depth_func - GL_NEVER) : V3D_COMPARE_FUNC_ALWAYS;
     zue = depth_on && s->depth_mask;
+    /* GFXH-1918 (Mesa's v3d_update_job_ez): early Z can load wrong depth into
+     * a frame of odd size, and 16-bit depth of a multisampled one: off for the
+     * whole job then, here (its first draw) and so in its render list. */
+    if (!v->draw_state_configured &&
+        (((ctx->fb_w | ctx->fb_h) & 1) || (ctx->fb_msaa && ctx->fb_depth_bits == 16 && !v->pending_clear_depth)))
+        v->ez_state = V3D_EZ_DISABLED;
     update_ez(v, depth_on, s->depth_func, stencil_on, s);
     /* Mesa: a fragment shader that computes its own Z can go against the
      * frame's early-Z direction. */

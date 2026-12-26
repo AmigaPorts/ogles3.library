@@ -66,7 +66,12 @@ extern "C" {
  * the environment variable OGLES3/MSAA (4 or 0) decides, so a program can
  * be given it from the Shell. Framebuffer objects are multisampled by their
  * renderbuffers' samples (glRenderbufferStorageMultisample, OpenGL ES 3.0
- * contexts), whatever this tag says. */
+ * contexts), whatever this tag says. A frame rendered in parts (glReadPixels,
+ * glFlush, glFinish, or a framebuffer object drawn before its end) keeps its
+ * samples in GPU memory in between, width x height x 16 bytes from the first
+ * such frame on; into its own bitmap (OGLES3_CCT_BITMAP) a program draws
+ * between frames, after aglSwapBuffers, not between such parts: the next
+ * part's samples replace that. */
 #define OGLES3_CCT_PISTORM_MSAA             (OGLES3_CCT_PISTORM_MIN + 5)
 /* ULONG: the OpenGL ES version the context offers, major x 10 + minor: 20
  * (the default) an OpenGL ES 2.0 context; 30 or 31 an OpenGL ES 3.x one, the
