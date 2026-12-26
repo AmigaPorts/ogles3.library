@@ -55,6 +55,8 @@ static const char *fs_col = "precision mediump float; varying vec4 v_c; void mai
 static GLuint p_tex, p_skin, p_ubo, tex[8], fbo[2], fbotex[2], sb, db, si8, si16, si32, inst, ubo, big, big2, rubo, upt, qry;
 static GLint u_m, u_c, u_b, u_t;
 static UBYTE *src, *dst; /* 1 MB, 2 MB (640x480 RGBA is 1.2) */
+static UBYTE *fsrc; /* 1 MB of floats from 0 to 16, as a picture's: src's bits are mostly floats below a half's
+                     * normal ones, which the library converts apart, several times slower */
 static UBYTE ci8[120];
 static UWORD ci16[120];
 static ULONG ci32[120]; /* a program's own indices */
@@ -95,20 +97,27 @@ static const struct { const char *name; GLenum ifmt, fmt, type; int bits, comp; 
     {"rgb565", GL_RGB, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, 16, 0},
     {"rgb565<rgb8", GL_RGB565, GL_RGB, GL_UNSIGNED_BYTE, 24, 0},
     {"rgba4", GL_RGBA, GL_RGBA, GL_UNSIGNED_SHORT_4_4_4_4, 16, 0},
+    {"rgba4<rgba8", GL_RGBA4, GL_RGBA, GL_UNSIGNED_BYTE, 32, 0},
     {"rgb5_a1", GL_RGBA, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1, 16, 0},
+    {"rgb5a1<rgba8", GL_RGB5_A1, GL_RGBA, GL_UNSIGNED_BYTE, 32, 0},
     {"rgb10_a2", GL_RGB10_A2, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, 32, 0},
     {"r11g11b10f", GL_R11F_G11F_B10F, GL_RGB, GL_UNSIGNED_INT_10F_11F_11F_REV, 32, 0},
     {"r11fb10f<half", GL_R11F_G11F_B10F, GL_RGB, GL_HALF_FLOAT, 48, 0},
+    {"r11fb10f<flt", GL_R11F_G11F_B10F, GL_RGB, GL_FLOAT, 96, 0},
     {"rgb9_e5", GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, 32, 0},
+    {"rgb9e5<flt", GL_RGB9_E5, GL_RGB, GL_FLOAT, 96, 0},
     {"r16f", GL_R16F, GL_RED, GL_HALF_FLOAT, 16, 0},
     {"rg16f", GL_RG16F, GL_RG, GL_HALF_FLOAT, 32, 0},
     {"rgba16f", GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, 64, 0},
     {"rgba16f<flt", GL_RGBA16F, GL_RGBA, GL_FLOAT, 128, 0},
+    {"rgb16f<flt", GL_RGB16F, GL_RGB, GL_FLOAT, 96, 0},
+    {"r16f<flt", GL_R16F, GL_RED, GL_FLOAT, 32, 0},
     {"r32f", GL_R32F, GL_RED, GL_FLOAT, 32, 0},
     {"rgba32f", GL_RGBA32F, GL_RGBA, GL_FLOAT, 128, 0},
     {"rgba8ui", GL_RGBA8UI, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, 32, 0},
     {"r32ui", GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, 32, 0},
     {"depth16", GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, 16, 0},
+    {"depth16<u32", GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 32, 0},
     {"depth24", GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 32, 0},
     {"d24s8", GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, 32, 0},
     {"etc2_rgb", GL_COMPRESSED_RGB8_ETC2, 0, 0, 4, 1},
@@ -116,13 +125,14 @@ static const struct { const char *name; GLenum ifmt, fmt, type; int bits, comp; 
     {"bc1", 0x83F0, 0, 0, 4, 1},
     {"bc3", 0x83F3, 0, 0, 8, 1}};
 #define NTF (int)(sizeof(tf) / sizeof(tf[0]))
+#define TEXELS(f) (tf[f].type == GL_FLOAT ? fsrc : src)
 
 static void image(int f)
 {
     if (tf[f].comp)
         glCompressedTexImage2D(GL_TEXTURE_2D, 0, tf[f].ifmt, TS, TS, 0, TS * TS * tf[f].bits / 8, src);
     else
-        glTexImage2D(GL_TEXTURE_2D, 0, (GLint)tf[f].ifmt, TS, TS, 0, tf[f].fmt, tf[f].type, src);
+        glTexImage2D(GL_TEXTURE_2D, 0, (GLint)tf[f].ifmt, TS, TS, 0, tf[f].fmt, tf[f].type, TEXELS(f));
 }
 static void t_image(int f, int n) /* the whole image and its GPU copy */
 {
@@ -136,7 +146,7 @@ static void sub(int f, int x, int y, int s)
     if (tf[f].comp)
         glCompressedTexSubImage2D(GL_TEXTURE_2D, 0, x, y, s, s, tf[f].ifmt, s * s * tf[f].bits / 8, src);
     else
-        glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, s, s, tf[f].fmt, tf[f].type, src);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, s, s, tf[f].fmt, tf[f].type, TEXELS(f));
 }
 static void t_sub(int f, int n) { while (n--) sub(f, 64, 64, 64); }
 static void t_subodd(int f, int n) { while (n--) tf[f].comp ? sub(f, 4, 8, 60) : sub(f, 5, 7, 61); }
@@ -850,8 +860,9 @@ int main(int argc, char **argv)
         bm = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
     src = AllocVec(1048576 + 64, MEMF_ANY | MEMF_CLEAR);
     dst = AllocVec(2097152 + 64, MEMF_ANY | MEMF_CLEAR);
-    if (!bm || !src || !dst || !OGLES3Open()) {
-        printf("needs a 32-bit bitmap, 2 MB and ogles3.library\n");
+    fsrc = AllocVec(1048576 + 64, MEMF_ANY);
+    if (!bm || !src || !dst || !fsrc || !OGLES3Open()) {
+        printf("needs a 32-bit bitmap, 4 MB and ogles3.library\n");
         goto out;
     }
     ctx = aglCreateContextTags2(&err, OGLES2_CCT_BITMAP, (ULONG)bm, OGLES2_CCT_DEPTH, 24, OGLES2_CCT_STENCIL, 8,
@@ -860,6 +871,8 @@ int main(int argc, char **argv)
         printf("aglCreateContext2 failed (%lu)\n", (unsigned long)err);
         goto out;
     }
+    for (i = 0; i < 262144; i++)
+        ((float *)fsrc)[i] = (float)((ULONG)i * 2654435761UL >> 20) / 256.0f;
     aglMakeCurrent(ctx);
     p_tex = link2(vs_src, fs_src);
     p_skin = link2(vs_skin, fs_col);
@@ -898,7 +911,8 @@ int main(int argc, char **argv)
         aglSetParamsTags2(OGLES3_CCT_PISTORM_PREPARE_TEXTURE, upt, TAG_DONE);
         run("sub64_", tf[i].name, t_sub, i, 64 * 64, "a texel");
         run("sub61_", tf[i].name, t_subodd, i, tf[i].comp ? 60 * 60 : 61 * 61, "a texel");
-        if (!tf[i].comp && i != 23 && i != 24 && i != 25 && i < 26)
+        if (!tf[i].comp && tf[i].ifmt != GL_RGBA32F && tf[i].ifmt != GL_RGBA8UI && tf[i].ifmt != GL_R32UI &&
+            tf[i].fmt != GL_DEPTH_COMPONENT && tf[i].fmt != GL_DEPTH_STENCIL)
             run("mipmap_", tf[i].name, t_mip, i, TS * TS / 3, "a texel made");
         glDeleteTextures(1, &upt); /* the next format starts from nothing */
         glGenTextures(1, &upt);
@@ -976,6 +990,8 @@ out:
     OGLES3Close();
     if (dst)
         FreeVec(dst);
+    if (fsrc)
+        FreeVec(fsrc);
     if (src)
         FreeVec(src);
     if (bm)

@@ -15,8 +15,12 @@
  * static buffers larger than the strips the library makes their GPU copies
  * in (buffer.c, convert_copies), in layouts of every kind, drawn, prepared
  * (OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY), changed across a strip's end;
- * transform feedback gives every vertex back, compared to the bit.
- *   usage: m8_updates [TEST=ubo|vbo|tex|mesh] [SEED=n] [FRAMES=n]
+ * transform feedback gives every vertex back, compared to the bit. `fmt`:
+ * the sized formats given in each type ES 3.0's table 3.2 allows, a type of
+ * its own for every level and face (an image is stored in its internal
+ * format, whatever type its texels came in: until 2026-12-27 in the type's,
+ * so that such levels made the texture incomplete).
+ *   usage: m8_updates [TEST=ubo|vbo|tex|mesh|fmt] [SEED=n] [FRAMES=n]
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -507,7 +511,7 @@ static int box_given(struct mtex *m, int l, int x, int y, int w, int h, int whol
     const struct tfmt *f = m->f;
     GLenum t;
     ULONG bytes = other_type(f, &t);
-    int other = bytes && !whole && !rnd(5); /* a whole image's type is the storage's here: sub-images only */
+    int other = bytes && !rnd(5);
     if (!other) {
         bytes = f->bytes;
         t = f->t;
@@ -797,6 +801,352 @@ static void test_tex(int frames)
     glDeleteProgram(p[1]);
 }
 
+/* ---- sized formats, each level in a type of its own */
+#define FLEV 4 /* 8x8, 4x4, 2x2, 1x1 */
+static const struct ffmt {
+    GLenum in, f, t[3];
+    UBYTE n, bits[4], kind;     /* kind: 0 normalized, 1 floats, 2 depth */
+    UBYTE mip, fb;              /* glGenerateMipmap takes it; colour-renderable (2: not asked) */
+    const char *name;
+} ff[] = {
+    {GL_RGB5_A1, GL_RGBA, {GL_UNSIGNED_SHORT_5_5_5_1, GL_UNSIGNED_BYTE, GL_UNSIGNED_INT_2_10_10_10_REV}, 4, {5, 5, 5, 1}, 0, 1, 1, "RGB5_A1"},
+    {GL_RGBA4, GL_RGBA, {GL_UNSIGNED_SHORT_4_4_4_4, GL_UNSIGNED_BYTE, 0}, 4, {4, 4, 4, 4}, 0, 1, 1, "RGBA4"},
+    {GL_RGB565, GL_RGB, {GL_UNSIGNED_SHORT_5_6_5, GL_UNSIGNED_BYTE, 0}, 3, {5, 6, 5, 0}, 0, 1, 1, "RGB565"},
+    {GL_RGBA16F, GL_RGBA, {GL_HALF_FLOAT, GL_FLOAT, 0}, 4, {16, 16, 16, 16}, 1, 1, 1, "RGBA16F"},
+    {GL_RGB16F, GL_RGB, {GL_HALF_FLOAT, GL_FLOAT, 0}, 3, {16, 16, 16, 0}, 1, 0, 2, "RGB16F"},
+    {GL_RG16F, GL_RG, {GL_HALF_FLOAT, GL_FLOAT, 0}, 2, {16, 16, 0, 0}, 1, 1, 1, "RG16F"},
+    {GL_R16F, GL_RED, {GL_HALF_FLOAT, GL_FLOAT, 0}, 1, {16, 0, 0, 0}, 1, 1, 1, "R16F"},
+    {GL_R11F_G11F_B10F, GL_RGB, {GL_UNSIGNED_INT_10F_11F_11F_REV, GL_HALF_FLOAT, GL_FLOAT}, 3, {11, 11, 10, 0}, 1, 1, 1, "R11F_G11F_B10F"},
+    {GL_RGB9_E5, GL_RGB, {GL_UNSIGNED_INT_5_9_9_9_REV, GL_HALF_FLOAT, GL_FLOAT}, 3, {9, 9, 9, 0}, 1, 0, 0, "RGB9_E5"},
+    {GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, {GL_UNSIGNED_SHORT, GL_UNSIGNED_INT, 0}, 1, {16, 0, 0, 0}, 2, 0, 0, "DEPTH_COMPONENT16"},
+};
+static GLubyte flook[FLEV][8][64][4]; /* level, face or slice, texel */
+
+static UWORD half32(ULONG q) /* q / 32 of 0 to 32 as a half float: exact */
+{
+    return q == 32 ? 0x3C00 : half_of(q * 8);
+}
+
+/* A random texel of format f in type t, exact in every type, and its look */
+static GLubyte *ftexel(const struct ffmt *f, GLenum t, GLubyte *d, GLubyte *look)
+{
+    ULONG q[4], k, w = 0;
+    for (k = 0; k < 4; k++) {
+        ULONG max = f->kind == 1 ? 32 : (1UL << f->bits[k]) - 1;
+        q[k] = f->bits[k] ? rnd(max + 1) : 0;
+        look[k] = !f->bits[k] ? (k == 3 ? 255 : 0) : (GLubyte)((q[k] * 510 + max) / (2 * max));
+    }
+    switch (t) {
+    case GL_UNSIGNED_BYTE:
+        memcpy(d, look, f->n);
+        return d + f->n;
+    case GL_HALF_FLOAT:
+        for (k = 0; k < f->n; k++)
+            ((UWORD *)d)[k] = half32(q[k]);
+        return d + f->n * 2;
+    case GL_FLOAT:
+        for (k = 0; k < f->n; k++)
+            ((GLfloat *)d)[k] = (GLfloat)q[k] / 32.0f;
+        return d + f->n * 4;
+    case GL_UNSIGNED_SHORT_5_6_5:   w = q[0] << 11 | q[1] << 5 | q[2]; break;
+    case GL_UNSIGNED_SHORT_4_4_4_4: w = q[0] << 12 | q[1] << 8 | q[2] << 4 | q[3]; break;
+    case GL_UNSIGNED_SHORT_5_5_5_1: w = q[0] << 11 | q[1] << 6 | q[2] << 1 | q[3]; break;
+    case GL_UNSIGNED_SHORT:         w = q[0]; break;
+    case GL_UNSIGNED_INT:           *(ULONG *)d = q[0] << 16 | q[0]; return d + 4;
+    case GL_UNSIGNED_INT_2_10_10_10_REV: /* 5 bits as the nearest of 10 */
+        for (k = 0; k < 3; k++)
+            w |= (q[k] * 2046 + 31) / 62 << (10 * k);
+        *(ULONG *)d = w | (q[3] ? 3UL << 30 : 0);
+        return d + 4;
+    case GL_UNSIGNED_INT_10F_11F_11F_REV:
+        *(ULONG *)d = (ULONG)(half32(q[0]) >> 4) | (ULONG)(half32(q[1]) >> 4) << 11 | (ULONG)(half32(q[2]) >> 5) << 22;
+        return d + 4;
+    case GL_UNSIGNED_INT_5_9_9_9_REV:
+        *(ULONG *)d = q[0] * 8 | q[1] * 8 << 9 | q[2] * 8 << 18 | 16UL << 27;
+        return d + 4;
+    }
+    *(UWORD *)d = (UWORD)w;
+    return d + 2;
+}
+
+static const GLenum ftarget[4] = {GL_TEXTURE_2D, GL_TEXTURE_CUBE_MAP, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_3D};
+static const char *const ftname[4] = {"2D", "cube", "array", "3D"};
+static int fslices(int g, int l) { return g == 0 ? 1 : g == 1 ? 6 : g == 2 ? 3 : 8 >> l; }
+
+/* Level l of the bound texture: ta and tb the types of its faces in turn (an
+ * array or 3D texture: ta alone). how 0: images; 1: empty images in ta, then
+ * sub-images in tb; 2: sub-images only (glTexStorage made it) */
+static void fgive(const struct ffmt *f, int g, int l, GLenum ta, GLenum tb, int how)
+{
+    int w = 8 >> l, n = fslices(g, l), k, i;
+    if (g < 2) {
+        for (k = 0; k < n; k++) {
+            GLenum tg = g ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + k : GL_TEXTURE_2D, t = how || (k & 1) ? tb : ta;
+            GLubyte *d = tmp;
+            for (i = 0; i < w * w; i++)
+                d = ftexel(f, t, d, flook[l][k][i]);
+            if (how == 1)
+                glTexImage2D(tg, l, (GLint)f->in, w, w, 0, f->f, ta, 0);
+            if (how)
+                glTexSubImage2D(tg, l, 0, 0, w, w, f->f, t, tmp);
+            else
+                glTexImage2D(tg, l, (GLint)f->in, w, w, 0, f->f, t, tmp);
+        }
+    } else {
+        GLubyte *d = tmp;
+        GLenum t = how ? tb : ta;
+        for (k = 0; k < n; k++)
+            for (i = 0; i < w * w; i++)
+                d = ftexel(f, t, d, flook[l][k][i]);
+        if (how == 1)
+            glTexImage3D(ftarget[g], l, (GLint)f->in, w, w, n, 0, f->f, ta, 0);
+        if (how)
+            glTexSubImage3D(ftarget[g], l, 0, 0, 0, w, w, n, f->f, t, tmp);
+        else
+            glTexImage3D(ftarget[g], l, (GLint)f->in, w, w, n, 0, f->f, t, tmp);
+    }
+}
+
+static const char *const fmt_fs[5] = {
+    "#version 300 es\nprecision highp float; precision highp sampler2D; uniform sampler2D s; uniform ivec4 at; out vec4 o;\n"
+    "void main() { o = texelFetch(s, ivec2(gl_FragCoord.xy) - at.xy, at.w); }\n",
+    "#version 300 es\nprecision highp float; precision highp samplerCube; uniform samplerCube s; uniform ivec4 at; out vec4 o;\n"
+    "void main() { vec2 p = (gl_FragCoord.xy - vec2(at.xy)) * 2.0 / float(8 >> at.w) - 1.0;\n"
+    "vec3 d = at.z == 0 ? vec3(1.0, -p.y, -p.x) : at.z == 1 ? vec3(-1.0, -p.y, p.x) : at.z == 2 ? vec3(p.x, 1.0, p.y)\n"
+    ": at.z == 3 ? vec3(p.x, -1.0, -p.y) : at.z == 4 ? vec3(p.x, -p.y, 1.0) : vec3(-p.x, -p.y, -1.0);\n"
+    "o = textureLod(s, d, float(at.w)); }\n",
+    "#version 300 es\nprecision highp float; precision highp sampler2DArray; uniform sampler2DArray s; uniform ivec4 at; out vec4 o;\n"
+    "void main() { o = texelFetch(s, ivec3(ivec2(gl_FragCoord.xy) - at.xy, at.z), at.w); }\n",
+    "#version 300 es\nprecision highp float; precision highp sampler3D; uniform sampler3D s; uniform ivec4 at; out vec4 o;\n"
+    "void main() { o = texelFetch(s, ivec3(ivec2(gl_FragCoord.xy) - at.xy, at.z), at.w); }\n",
+    /* between four texels, filtered */
+    "#version 300 es\nprecision highp float; precision highp sampler2D; uniform sampler2D s; uniform ivec4 at; out vec4 o;\n"
+    "void main() { o = textureLod(s, (gl_FragCoord.xy - vec2(at.xy) - 0.5) / 8.0, 0.0); }\n"};
+static GLuint fprog[5];
+static GLint fat[5];
+
+static void fdraw(int prog, int x, int y, int z, int l, int w)
+{
+    glUseProgram(fprog[prog]);
+    glUniform4i(fat[prog], x, y, z, l);
+    glScissor(x, y, w, w);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
+static int fsay; /* messages left for a format */
+static int fwrong(const char *what, const char *tex, const GLubyte *a, const GLubyte *b)
+{
+    if (fsay-- > 0) {
+        if (a)
+            printf("     %s: %s: %d %d %d %d, not %d %d %d %d\n", tex, what, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]);
+        else
+            printf("     %s: %s\n", tex, what);
+    }
+    return 1;
+}
+
+/* The bound texture's levels against flook */
+static int flevels(int g, const char *tex)
+{
+    int l, k, i, w, bad = 0;
+    char what[60];
+    glScissor(0, 0, W, H);
+    glClear(GL_COLOR_BUFFER_BIT);
+    for (l = 0; l < FLEV; l++)
+        for (k = 0, w = 8 >> l; k < fslices(g, l); k++)
+            fdraw(g, l * 8, k * 8, k, l, w);
+    glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    for (l = 0; l < FLEV; l++)
+        for (k = 0, w = 8 >> l; k < fslices(g, l); k++)
+            for (i = 0; i < w * w; i++) {
+                const GLubyte *p = px + ((k * 8 + i / w) * W + l * 8 + i % w) * 4;
+                if (!near_px(p, flook[l][k][i], 1)) {
+                    sprintf(what, "level %d face %d texel %d %d", l, k, i % w, i / w);
+                    return bad + fwrong(what, tex, p, flook[l][k][i]);
+                }
+            }
+    return bad;
+}
+
+/* The rest of a 2D texture's: filtered between its texels, as a render
+ * target, then its levels made by glGenerateMipmap */
+static int f2d(const struct ffmt *f, const char *tex)
+{
+    int bad = 0, i, k;
+    GLuint fb;
+    GLint red = 0;
+    if (f->kind != 2) {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        fdraw(4, 64, 0, 0, 0, 8);
+        glReadPixels(64, 0, 8, 8, GL_RGBA, GL_UNSIGNED_BYTE, px);
+        for (i = 0; i < 64 && !bad; i++) {
+            int x = i % 8, y = i / 8, x0 = x ? x - 1 : 0, y0 = y ? y - 1 : 0;
+            GLubyte c[4];
+            for (k = 0; k < 4; k++)
+                c[k] = (GLubyte)((flook[0][0][y * 8 + x][k] + flook[0][0][y * 8 + x0][k] + flook[0][0][y0 * 8 + x][k] +
+                                  flook[0][0][y0 * 8 + x0][k] + 2) / 4);
+            if (!near_px(px + i * 4, c, 2))
+                bad += fwrong("filtered", tex, px + i * 4, c);
+        }
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    }
+    if (f->fb < 2 && f->kind != 2) {
+        GLint name;
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &name);
+        glGenFramebuffers(1, &fb);
+        glBindFramebuffer(GL_FRAMEBUFFER, fb);
+        for (i = 0; i < 2; i++) {
+            int ok;
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, (GLuint)name, i);
+            ok = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+            if (ok != f->fb)
+                bad += fwrong(ok ? "a complete framebuffer" : "an incomplete framebuffer", tex, 0, 0);
+            glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE, &red);
+            if (f->fb && red != f->bits[0])
+                bad += fwrong("the framebuffer's bits", tex, 0, 0);
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDeleteFramebuffers(1, &fb);
+    }
+    if (glGetError())
+        bad += fwrong("an error before glGenerateMipmap", tex, 0, 0);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    i = (int)glGetError();
+    if (i != (f->mip ? GL_NO_ERROR : GL_INVALID_OPERATION))
+        return bad + fwrong(i ? "glGenerateMipmap refused" : "glGenerateMipmap taken", tex, 0, 0);
+    if (!f->mip)
+        return bad;
+    fdraw(0, 80, 0, 0, 1, 4);
+    glReadPixels(80, 0, 4, 4, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    for (i = 0; i < 16; i++) {
+        const GLubyte (*q)[4] = (const GLubyte (*)[4])flook[0][0] + i / 4 * 16 + i % 4 * 2;
+        GLubyte c[4];
+        for (k = 0; k < 4; k++) { /* to a step of the format; one bit of alpha as it comes */
+            int m = (q[0][k] + q[1][k] + q[8][k] + q[9][k] + 2) / 4, b = f->bits[k], tol = b > 9 && b < 12 ? 4 : f->kind || !b ? 2 : 255 / ((1 << b) - 1) + 1;
+            c[k] = b == 1 || abs(m - (int)px[i * 4 + k]) <= tol ? px[i * 4 + k] : (GLubyte)m;
+        }
+        if (memcmp(c, px + i * 4, 4))
+            return bad + fwrong("glGenerateMipmap's level 1", tex, px + i * 4, c);
+    }
+    return bad;
+}
+
+/* What the table does not allow is refused still, and glCopyTexImage2D's
+ * levels in a sized format go with glTexImage2D's */
+static void test_fmt_rest(void)
+{
+    static const GLenum no[][3] = {
+        {GL_RGBA16F, GL_RGBA, GL_UNSIGNED_BYTE}, {GL_RGBA4, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1},
+        {GL_RGB565, GL_RGB, GL_UNSIGNED_INT_2_10_10_10_REV}, {GL_RGBA8, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV},
+        {GL_RGBA4, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV}, {GL_R11F_G11F_B10F, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV},
+        {GL_RGBA32F, GL_RGBA, GL_HALF_FLOAT}, {GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT},
+        {GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, GL_FLOAT}, {GL_RGB5_A1, GL_RGB, GL_UNSIGNED_INT_2_10_10_10_REV}};
+    GLuint t[2], fb;
+    int i, l, bad = 0;
+    glGenTextures(2, t);
+    glBindTexture(GL_TEXTURE_2D, t[0]);
+    for (i = 0; i < (int)(sizeof(no) / sizeof(no[0])); i++) {
+        glTexImage2D(GL_TEXTURE_2D, 0, (GLint)no[i][0], 8, 8, 0, no[i][1], no[i][2], 0);
+        if (glGetError() != GL_INVALID_OPERATION)
+            printf("     pair %d taken\n", i), bad++;
+    }
+    check(!bad, "fmt: the types the table does not allow are refused");
+    glDeleteTextures(2, t);
+    fsay = 6;
+    for (i = bad = 0; i < 3; i++) { /* RGB5_A1, RGBA4, RGB565 */
+        const struct ffmt *f = &ff[i];
+        char tex[60];
+        sprintf(tex, "%s copied", f->name);
+        glGenTextures(2, t);
+        glGenFramebuffers(1, &fb);
+        glBindTexture(GL_TEXTURE_2D, t[0]);
+        fgive(f, 0, 0, f->t[0], f->t[0], 0);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glBindFramebuffer(GL_FRAMEBUFFER, fb);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t[0], 0);
+        glBindTexture(GL_TEXTURE_2D, t[1]);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        for (l = 1; l < FLEV; l++) {
+            int w = 8 >> l, k;
+            glCopyTexImage2D(GL_TEXTURE_2D, l, f->in, 1, 0, w, w, 0);
+            for (k = 0; k < w * w; k++)
+                memcpy(flook[l][0][k], flook[0][0][k / w * 8 + k % w + 1], 4);
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        fgive(f, 0, 0, f->t[1], f->t[1], 0);
+        bad += flevels(0, tex);
+        glDeleteFramebuffers(1, &fb);
+        glDeleteTextures(2, t);
+    }
+    i = (int)glGetError();
+    check(!bad && !i, "fmt: levels made by glCopyTexImage2D and glTexImage2D in one sized format go together");
+}
+
+static void test_fmt(void)
+{
+    static const GLfloat cover[6] = {-1, -1, 3, -1, -1, 3};
+    static const char *const hows[4] = {"images", "images, the last first", "sub-images", "glTexStorage"};
+    int i, g, how, a, b, l;
+    for (i = 0; i < 5; i++) {
+        if (!(fprog[i] = link2(tex_vs, fmt_fs[i]))) {
+            check(0, "fmt: links");
+            return;
+        }
+        fat[i] = glGetUniformLocation(fprog[i], "at");
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, cover);
+    glEnableVertexAttribArray(0);
+    for (i = 0; i < (int)(sizeof(ff) / sizeof(ff[0])); i++) {
+        const struct ffmt *f = &ff[i];
+        int n = 0, bad = 0;
+        char msg[160], tex[100];
+        fsay = 6;
+        for (g = 0; g < (f->kind == 2 ? 3 : 4); g++)
+            for (how = 0; how < 4; how++)
+                for (a = 0; a < 3 && f->t[a]; a++)
+                    for (b = 0; b < 3 && f->t[b]; b++) {
+                        GLuint t;
+                        int one = 0, e;
+                        glGenTextures(1, &t);
+                        glBindTexture(ftarget[g], t);
+                        if (how == 3 && g < 2)
+                            glTexStorage2D(ftarget[g], FLEV, f->in, 8, 8);
+                        else if (how == 3)
+                            glTexStorage3D(ftarget[g], FLEV, f->in, 8, 8, fslices(g, 0));
+                        for (l = 0; l < FLEV; l++) {
+                            int lv = how == 1 ? FLEV - 1 - l : l;
+                            fgive(f, g, lv, f->t[lv & 1 ? b : a], f->t[lv & 1 ? a : b], how > 1 ? how - 1 : 0);
+                        }
+                        glTexParameteri(ftarget[g], GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
+                        glTexParameteri(ftarget[g], GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                        glTexParameteri(ftarget[g], GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                        glTexParameteri(ftarget[g], GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                        sprintf(tex, "%s %s, types %d %d, %s", f->name, ftname[g], a, b, hows[how]);
+                        if ((e = (int)glGetError()) != 0) {
+                            sprintf(msg, "GL error %x", e);
+                            one += fwrong(msg, tex, 0, 0);
+                        }
+                        one += flevels(g, tex);
+                        if (!g && !one)
+                            one += f2d(f, tex);
+                        while (glGetError())
+                            ;
+                        glDeleteTextures(1, &t);
+                        bad += one != 0;
+                        n++;
+                    }
+        sprintf(msg, "fmt: %s: %d textures, their levels and faces in different types, %d wrong", f->name, n, bad);
+        check(!bad, msg);
+    }
+    test_fmt_rest();
+    check(glGetError() == GL_NO_ERROR, "fmt: no GL error left");
+    for (i = 0; i < 5; i++)
+        glDeleteProgram(fprog[i]);
+    glDisableVertexAttribArray(0);
+}
+
 /* ---- large static meshes */
 #define MESH_N 11003 /* a prime: no layout ends on a strip's end */
 struct mesh_arr { int n; GLenum type; GLboolean norm; int stride, off, elems; }; /* off + elems * MESH_N */
@@ -1082,6 +1432,8 @@ int main(int argc, char **argv)
         test_tex(frames ? frames : 60);
     if (!only || !strcmp(only, "mesh"))
         test_mesh();
+    if (!only || !strcmp(only, "fmt"))
+        test_fmt();
     printf("%d checks, %d failed (%ld ms to start, %ld ms)\n", checks, failures, (long)(t1 - t0), (long)(ms() - t1));
     rc = failures ? 10 : 0;
 out:

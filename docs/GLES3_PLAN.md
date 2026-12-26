@@ -415,9 +415,24 @@ lets go first (`copy_fb_forget`), and a job that still samples the deleted rende
 run with the fix taken out, and none with it.
 **Screen buffers on `auto`:** frames of only a blit now stay on one buffer: the GPU's blit is a short render like any other, where the CPU wrote into the picture on
 display; the blits left to the CPU still bring three (`m8_draw` checks both).
-**An older fault it showed, not fixed:** a sized format is stored by the type the texels are given in, so `GL_RGBA16F` given as `GL_FLOAT` is kept as RGBA32F: `glGenerateMipmap`
-on it gives `GL_INVALID_OPERATION`, and levels of one format given in two types make the texture incomplete (black). ES 3.0 3.8.13 asks for the same internal format only.
-`glTexStorage*` is right.
+**An older fault it showed, fixed 2026-12-26 (not released yet): a sized format was stored by the type its texels were given in.** `GL_RGBA16F` given as `GL_FLOAT` was kept as RGBA32F: no linear
+filter, `glGenerateMipmap` refused (`GL_INVALID_OPERATION`), wrong bits reported for a framebuffer; and levels or cube faces of one format given in two types made the texture incomplete (black). The same for
+RGB16F, RG16F, R16F, R11F_G11F_B10F, RGB9_E5, RGB565, RGBA4, RGB5_A1 and DEPTH_COMPONENT16: every one ES 3.0's table 3.2 lets a program give in more than one type. `glTexStorage*` was right.
+Now an ES 3 context keeps such a level in the format's own type, as `glTexStorage*` does (`texture.c`: `stored_type`), and converts what is given in another (`convert_as`). Also right now: RGB5_A1 given as
+`GL_UNSIGNED_INT_2_10_10_10_REV` (was refused), `glTexSubImage*` in any type the format allows (`level_takes`; RGB5_A1 as 2_10_10_10 and DEPTH_COMPONENT16 as 32-bit integers were refused, on `glTexStorage*`
+textures too), and `glCopyTexImage2D` keeps the sized format it is asked for, so its levels go with `glTexImage2D`'s. GLES2 contexts are as they were: GLES 2.0 wants one type for all levels, and
+`OES_required_internalformat` lets the library store more.
+*What a program sees:* in an ES 3 context RGB565, RGBA4 and RGB5_A1 given as bytes are really 16 bits a texel (they were kept as RGBA8, finer than asked for), and DEPTH_COMPONENT16 given as 32-bit integers is
+16-bit; RGBA16F given as floats takes half the memory, is filtered and has mipmaps.
+*Cost* (`apibench`, 256x256, ns a texel before / after): bytes into RGB565, RGBA4, RGB5_A1, whole images 5.3 to 5.9 / 16 to 19, 64x64 boxes 6 / 14 to 17; floats into RGBA16F, whole 50 / 56, boxes 23 / 50; into
+R16F 28 / 27, boxes 22 / 28; 32-bit depth into DEPTH_COMPONENT16 8.4 / 18.4; texels given in the format's own type as before. `draw.c`'s code is the same to the instruction. (`apibench`'s float rows read random bits
+until now, mostly numbers below a half float's normal ones, which convert several times slower: they have a picture's values now.)
+*Checked* (`f1`): `m8_updates`' new `fmt`: the ten formats, their levels and faces in every pair of types, 2D, cube, array and 3D, given as images, last level first, as boxes into empty images and into `glTexStorage*`,
+read texel by texel, filtered, attached and mipmapped, against a model: 13 checks, 10 of them fail on the library before (`e3`). `m8-5` 480 PASS, `m6-10` 270, `m5-1` 293, no FAIL. dEQP-GLES3 `texture` 5,831 (64 not
+supported), `fbo` 2,025 (44; 6 quality warnings), `fragment_out` 940, `shaders-texture_functions` 586, `state_query` 952, `negative_api` 314, `pbo` 54, `read_pixels` 48, `samplers` 42; dEQP-GLES31 `texture` 2,048 (521),
+`copy_image` 1,466 (84; every 8th case), `state_query` 1,095 (236), `image_load_store` 747, `fbo` 110 (8), `stencil_texturing` 14, `srgb_texture_decode` 7 (14); dEQP-GLES2 `fbo` 705 and 4 quality warnings, `negative_api` 246:
+none failed; dEQP-GLES2 `texture` 783 and the 24 known failures. Games, `e3` / `f1` in turn, one boot: Quake III 112.1, 111.8 / 112.5, 111.4, 111.3 fps, with 4x MSAA 109.3, 109.3 /
+109.2, 109.0, Doom 3 32.6 / 32.5, 32.5: no difference beyond the runs' own.
 **Another older fault, found and fixed 2026-12-26 (not released yet): a frame of the 4x MSAA default framebuffer rendered in two parts lost its samples' colours.** Depth and stencil were kept for all four samples across a mid-frame
 flush (`job.c`'s `zs_save`), the colour only resolved, in the bitmap, and loaded back from there the same for all four: what was drawn later over partly covered pixels left some of the old colour there. Any mid-frame flush did it:
 `glReadPixels`, `glFlush`, `glFinish`, a framebuffer object drawn between two parts of the screen's frame, 1,016 deleted blocks (`V3D_RETIRE_MAX` less 8: how dEQP-GLES31 `multisample` showed it, with a 4x context, never run before).

@@ -80,7 +80,9 @@ struct OGLES3Face
     UWORD w[MAX_LEVELS], h[MAX_LEVELS];
     ULONG defined;                  /* levels given (bit per level) */
     GLenum format[MAX_LEVELS];      /* each level's internal format (glTexSubImage2D must match it) */
-    GLenum type[MAX_LEVELS];        /* and the type it was given in (picks the stored format) */
+    GLenum type[MAX_LEVELS];        /* and the type it is kept in (picks the stored format): the one it was
+                                     * given in, for a sized format in an ES 3 context that format's own
+                                     * (stored_type) */
     UBYTE *shadow[MAX_LEVELS];      /* RGBA8 copy of each level */
     UBYTE *stencil[MAX_LEVELS];     /* DEPTH32F_STENCIL8: the stencil indices given, a byte a texel
                                      * (the RAM copy keeps the depth only); 0: none given */
@@ -2083,11 +2085,16 @@ static ULONG wide_class(GLenum format, GLenum type)
     return type == GL_FLOAT || format == GL_DEPTH_COMPONENT || format == GL_DEPTH_STENCIL_OES;
 }
 
-/* A level's texels return 32 bits (wide_class), but for the packed floats
- * given as floats (16-bit returns, Mesa's table). */
+/* The texels of a level so kept return 32 bits (wide_class), but for the
+ * packed floats kept as floats (16-bit returns, Mesa's table). */
+static BOOL wide_kept(GLenum format, GLenum type, GLenum sized)
+{
+    return wide_class(format, type) && sized != GL_R11F_G11F_B10F && sized != GL_RGB9_E5;
+}
+
 static BOOL level_wide(const struct OGLES3Face *f, int l)
 {
-    return wide_class(f->format[l], f->type[l]) && f->sized[l] != GL_R11F_G11F_B10F && f->sized[l] != GL_RGB9_E5;
+    return wide_kept(f->format[l], f->type[l], f->sized[l]);
 }
 
 /* Bytes per pixel of a valid format/type pair; 0 and the error to set if not. */
@@ -2562,6 +2569,38 @@ static void convert(UBYTE *dst, ULONG dst_stride, const UBYTE *src, GLenum forma
             case GL_RED:             d[0] = s[0]; d[1] = d[2] = 0; d[3] = 255; s += 1; break;
             case GL_RG:              d[0] = s[0]; d[1] = s[1]; d[2] = 0; d[3] = 255; s += 2; break;
             default: /* GL_ALPHA */  d[0] = d[1] = d[2] = 0; d[3] = s[0]; s += 1; break;
+            }
+        }
+    }
+}
+
+/* The same into a RAM copy of class `cls`, where a sized format may be given
+ * in a type of another (ES 3.0 table 3.2): DEPTH_COMPONENT16 as 32-bit
+ * depth (and the other way round, into a level a GLES2 context made of
+ * such), RGB5_A1 as 2_10_10_10, each value the nearest of 5 bits. */
+static void convert_as(UBYTE *dst, ULONG dst_stride, const UBYTE *src, GLenum format, GLenum type, int w, int h,
+                       ULONG src_stride, int cls)
+{
+    int x;
+    if (class_of(format, type) == cls) {
+        convert(dst, dst_stride, src, format, type, w, h, src_stride);
+        return;
+    }
+    for (; h > 0; h--, src += src_stride, dst += dst_stride) {
+        const ULONG *s = (const ULONG *)src;
+        ULONG *d = (ULONG *)dst;
+        for (x = 0; x < w; x++) {
+            ULONG v;
+            if (cls == CLASS_DEPTH16) {
+                d[x] = s[x] >> 16;
+            } else if (cls == CLASS_DEPTH24) {
+                v = ((const UWORD *)src)[x];
+                d[x] = v << 16 | (v & 0xff00);
+            } else {
+                v = s[x];
+                d[x] = (ULONG)x5((UWORD)(((v & 1023) * 31 + 511) / 1023)) << 24 |
+                       (ULONG)x5((UWORD)(((v >> 10 & 1023) * 31 + 511) / 1023)) << 16 |
+                       (ULONG)x5((UWORD)(((v >> 20 & 1023) * 31 + 511) / 1023)) << 8 | (v >> 31 ? 0xff : 0);
             }
         }
     }
@@ -4753,10 +4792,9 @@ static GLenum sized_color_base(GLenum ifmt)
 
 /* OES_required_internalformat in glTexImage2D: a sized internal format
  * stands for the base format, given a format and type that fill it with at
- * least its precision (the image keeps the type's, as an unsized one: GLES
- * lets an implementation store more). The value as given if it is not a
- * sized format; NOT_FILLED for one that format and type cannot fill
- * (GL_INVALID_OPERATION). */
+ * least its precision (what the image is kept in: stored_type). The value
+ * as given if it is not a sized format; NOT_FILLED for one that format and
+ * type cannot fill (GL_INVALID_OPERATION). */
 #define NOT_FILLED 0xFFFFFFFFUL /* no GL value: 0 is an internal format to refuse too */
 /* OES_texture_stencil8 is an ES 3.1 context's (context.c's EXT_ES31): an
  * ES 3.0 or GLES2 context refuses its stencil textures, GL_INVALID_ENUM
@@ -4771,7 +4809,7 @@ static BOOL stencil8_refused(struct OGLES3Context *ctx, GLenum ifmt, GLenum form
     return TRUE;
 }
 
-static GLenum sized_base(GLenum ifmt, GLenum format, GLenum type)
+static GLenum sized_base(struct OGLES3Context *ctx, GLenum ifmt, GLenum format, GLenum type)
 {
     GLenum base = sized_color_base(ifmt), f, ty;
     BOOL ok;
@@ -4779,7 +4817,10 @@ static GLenum sized_base(GLenum ifmt, GLenum format, GLenum type)
         return f == format && ty == type ? format : NOT_FILLED;
     switch (ifmt) {
     case GL_RGBA4:   ok = type == GL_UNSIGNED_BYTE || type == GL_UNSIGNED_SHORT_4_4_4_4; break;
-    case GL_RGB5_A1: ok = type == GL_UNSIGNED_BYTE || type == GL_UNSIGNED_SHORT_5_5_5_1; break;
+    case GL_RGB5_A1:
+        ok = type == GL_UNSIGNED_BYTE || type == GL_UNSIGNED_SHORT_5_5_5_1 ||
+             (type == GL_UNSIGNED_INT_2_10_10_10_REV && ogles2_es3(ctx));
+        break;
     case GL_RGB565:  ok = type == GL_UNSIGNED_BYTE || type == GL_UNSIGNED_SHORT_5_6_5; break;
     case GL_DEPTH_COMPONENT16:
         return format == GL_DEPTH_COMPONENT && (type == GL_UNSIGNED_SHORT || type == GL_UNSIGNED_INT)
@@ -4836,18 +4877,45 @@ static GLenum sized_base(GLenum ifmt, GLenum format, GLenum type)
     return ok && format == base ? base : NOT_FILLED;
 }
 
+/* The type a level of internal format ifmt, given in `type`, is kept in,
+ * which picks its stored format and what it goes with (consistent). In an
+ * ES 3 context a sized format's own, as glTexStorage makes it: ES 3.0
+ * stores an image in its internal format, whatever type its texels come in,
+ * and asks a mip chain and a cube map for the same internal format only
+ * (3.8.13). RGBA16F given as floats was kept as RGBA32F, neither filtered
+ * nor taken by glGenerateMipmap, and with a level given as half floats the
+ * texture was incomplete (until 2026-12-26). GLES2 contexts keep the
+ * type's: GLES 2.0 (3.7.10) wants every level of one type, and
+ * OES_required_internalformat lets the library store more. */
+static GLenum stored_type(struct OGLES3Context *ctx, GLenum ifmt, GLenum type)
+{
+    GLenum f, t;
+    return ogles2_es3(ctx) && sized_storage(ifmt, &f, &t) ? t : type;
+}
+
+/* glTexSubImage*: level l of face f takes texels of (format, type): its own
+ * format (GLES 2.0 3.7.2), and a type of its RAM copy's class (floats into
+ * a float level, depth into a depth level) or, in an ES 3 context, any its
+ * sized format may be given in (convert_as). */
+static BOOL level_takes(struct OGLES3Context *ctx, const struct OGLES3Face *f, int l, GLenum format, GLenum type)
+{
+    return format == f->format[l] &&
+           (class_of(format, type) == level_class(f, l) ||
+            (ogles2_es3(ctx) && (f->sized_given & (1UL << l)) && sized_base(ctx, f->ifmt[l], format, type) == format));
+}
+
 static void tex_image(struct OGLES3Context *ctx, GLenum target, GLint level, GLint internalformat,
                          GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type,
                          const void *pixels)
 {
     struct OGLES3TexState *ts;
     struct OGLES3Texture *t;
-    GLenum err, keep, f0, t0, given = (GLenum)internalformat; /* as given: GL_TEXTURE_INTERNAL_FORMAT */
+    GLenum err, keep, f0, t0, store, given = (GLenum)internalformat; /* as given: GL_TEXTURE_INTERNAL_FORMAT */
     UBYTE *img;
     const UBYTE *src = 0;
     ULONG cb, row = 0, image;
     BOOL sized, direct;
-    int k;
+    int k, cls;
     if (!ogles2_context_valid(ctx) || !(ts = ts_get(ctx)))
         return;
     type = half_type(ctx, type);
@@ -4875,7 +4943,7 @@ static void tex_image(struct OGLES3Context *ctx, GLenum target, GLint level, GLi
         return;
     /* OES_required_internalformat (GLES 3 programs and dEQP's clip_control
      * cases pass GL_RGBA8). */
-    if (sized_base((GLenum)internalformat, format, type) == NOT_FILLED) {
+    if (sized_base(ctx, (GLenum)internalformat, format, type) == NOT_FILLED) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
@@ -4895,7 +4963,7 @@ static void tex_image(struct OGLES3Context *ctx, GLenum target, GLint level, GLi
     }
     keep = keep_sized((GLenum)internalformat);
     sized = sized_storage((GLenum)internalformat, &f0, &t0);
-    internalformat = (GLint)sized_base((GLenum)internalformat, format, type);
+    internalformat = (GLint)sized_base(ctx, (GLenum)internalformat, format, type);
     if ((GLenum)internalformat != format) {
         ogles2_error(ctx, internalformat == GL_RGBA || internalformat == GL_RGB ||
                           internalformat == GL_LUMINANCE || internalformat == GL_ALPHA ||
@@ -4922,21 +4990,23 @@ static void tex_image(struct OGLES3Context *ctx, GLenum target, GLint level, GLi
         return;
     before_change_ex(ctx, ts, t, FALSE); /* the level replaced, not read */
     t->es3_rules = ogles2_es3(ctx);
-    cb = copy_bytes(class_of(format, type));
+    store = stored_type(ctx, given, type);
+    cls = class_of(format, store);
+    cb = copy_bytes(cls);
     direct = width && height && pixels && own_encoding(ctx, format, type);
     img = !width || !height ? 0 : pixels ? AllocVec((ULONG)width * height * cb, MEMF_ANY) : ogles2_alloc_clear((ULONG)width * height * cb);
     if (width && height && !img) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return;
     }
-    if (class_of(format, type) != CLASS_RGBA8)
-        ogles2_wide_seen |= wide_class(format, type);
+    if (cls != CLASS_RGBA8)
+        ogles2_wide_seen |= wide_kept(format, store, keep);
     if (img && pixels) {
         src = unpack_image(ctx, pixels, format, type, width, height, &row, &image);
         if (!direct)
-            convert(img, (ULONG)width * cb, src, format, type, width, height, row);
+            convert_as(img, (ULONG)width * cb, src, format, type, width, height, row, cls);
     }
-    set_level(ctx, t, k, level, img, width, height, format, type, pixels != 0, keep, sized, given, direct);
+    set_level(ctx, t, k, level, img, width, height, format, store, pixels != 0, keep, sized, given, direct);
     if (src && (type == GL_FLOAT_32_UNSIGNED_INT_24_8_REV || format == GL_STENCIL_INDEX) &&
         !keep_stencil(t, &t->f[k], level, src, row, 0, 0, width, height))
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -4944,7 +5014,7 @@ static void tex_image(struct OGLES3Context *ctx, GLenum target, GLint level, GLi
         if (raw_keep(t, &t->f[k], level, format, type, src, row, 0, 0, width, height))
             t->f[k].stale |= 1UL << level;
         else
-            convert(img, (ULONG)width * cb, src, format, type, width, height, row);
+            convert_as(img, (ULONG)width * cb, src, format, type, width, height, row, cls);
         if (t->gpu && level < t->gpu->num_levels && consistent(&t->f[k], level))
             store_box(t, k, level, img, 0, 0, width, height);
         return;
@@ -5054,7 +5124,7 @@ static void tex_sub_image(struct OGLES3Context *ctx, GLenum target, GLint level,
     UBYTE *sub;
     const UBYTE *src;
     ULONG cb, row, image;
-    int k;
+    int k, cls;
     if (!ogles2_context_valid(ctx) || !(ts = ts_get(ctx)))
         return;
     type = half_type(ctx, type);
@@ -5075,9 +5145,7 @@ static void tex_sub_image(struct OGLES3Context *ctx, GLenum target, GLint level,
         ogles2_error(ctx, level < 0 || level >= MAX_LEVELS ? GL_INVALID_VALUE : GL_INVALID_OPERATION);
         return;
     }
-    /* GLES 2.0 3.7.2: the level's own format; and the RAM copy's class
-     * (float data into a float level, depth into a depth level). */
-    if (format != f->format[level] || class_of(format, type) != level_class(f, level)) {
+    if (!level_takes(ctx, f, level, format, type)) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
@@ -5094,20 +5162,21 @@ static void tex_sub_image(struct OGLES3Context *ctx, GLenum target, GLint level,
     before_box(ctx, ts, t, k, level);
     if (t->spares)
         spares_behind(t, level, xoffset, yoffset, width, height);
-    cb = copy_bytes(level_class(f, level));
+    cls = level_class(f, level);
+    cb = copy_bytes(cls);
     src = unpack_image(ctx, pixels, format, type, width, height, &row, &image);
     sub = f->shadow[level] + ((ULONG)yoffset * f->w[level] + xoffset) * cb;
     if (f->rendered & (1UL << level)) {
         /* The GPU's copy has the level's texels, the RAM copy not: the box
          * goes through the RAM copy, which stays behind (sync), and no
          * exact texels are kept. */
-        convert(sub, (ULONG)f->w[level] * cb, src, format, type, width, height, row);
+        convert_as(sub, (ULONG)f->w[level] * cb, src, format, type, width, height, row, cls);
     } else if (own_encoding(ctx, format, type) &&
         raw_keep(t, f, level, format, type, src, row, xoffset, yoffset, width, height)) {
         f->stale |= 1UL << level; /* the texels as given; the RAM copy behind them */
     } else {
         /* Into the RAM copy where it goes, and the GPU's copy from there. */
-        convert(sub, (ULONG)f->w[level] * cb, src, format, type, width, height, row);
+        convert_as(sub, (ULONG)f->w[level] * cb, src, format, type, width, height, row, cls);
         if ((type == GL_FLOAT_32_UNSIGNED_INT_24_8_REV || format == GL_STENCIL_INDEX) &&
             !keep_stencil(t, f, level, src, row, xoffset, yoffset, width, height))
             ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -5198,10 +5267,10 @@ void ogles2_glTexImage3D(struct OGLES3Context *ctx, GLenum target, GLint level, 
 {
     struct OGLES3TexState *ts;
     struct OGLES3Texture *t;
-    GLenum err, keep, f0, t0, given = (GLenum)internalformat; /* as given: GL_TEXTURE_INTERNAL_FORMAT */
+    GLenum err, keep, f0, t0, store, given = (GLenum)internalformat; /* as given: GL_TEXTURE_INTERNAL_FORMAT */
     ULONG cb, row, in;
     const UBYTE *src;
-    int k, max;
+    int k, max, cls;
     BOOL sized, direct;
     if (!tex3d_entry(ctx, target) || !(ts = ts_get(ctx)) || !(t = image_texture_3d(ctx, ts, target)))
         return;
@@ -5222,7 +5291,7 @@ void ogles2_glTexImage3D(struct OGLES3Context *ctx, GLenum target, GLint level, 
         internalformat = GL_BGRA_EXT;
     if (stencil8_refused(ctx, (GLenum)internalformat, format))
         return;
-    if (sized_base((GLenum)internalformat, format, type) == NOT_FILLED) {
+    if (sized_base(ctx, (GLenum)internalformat, format, type) == NOT_FILLED) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
@@ -5232,7 +5301,7 @@ void ogles2_glTexImage3D(struct OGLES3Context *ctx, GLenum target, GLint level, 
     }
     keep = keep_sized((GLenum)internalformat);
     sized = sized_storage((GLenum)internalformat, &f0, &t0);
-    internalformat = (GLint)sized_base((GLenum)internalformat, format, type);
+    internalformat = (GLint)sized_base(ctx, (GLenum)internalformat, format, type);
     if ((GLenum)internalformat != format) {
         ogles2_error(ctx, internalformat == GL_RGBA || internalformat == GL_RGB ||
                           internalformat == GL_LUMINANCE || internalformat == GL_ALPHA ||
@@ -5259,9 +5328,11 @@ void ogles2_glTexImage3D(struct OGLES3Context *ctx, GLenum target, GLint level, 
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
         return;
     }
-    if (class_of(format, type) != CLASS_RGBA8)
-        ogles2_wide_seen |= wide_class(format, type);
-    cb = copy_bytes(class_of(format, type));
+    store = stored_type(ctx, given, type);
+    cls = class_of(format, store);
+    if (cls != CLASS_RGBA8)
+        ogles2_wide_seen |= wide_kept(format, store, keep);
+    cb = copy_bytes(cls);
     src = unpack_image(ctx, pixels, format, type, width, height, &row, &in);
     direct = pixels && own_encoding(ctx, format, type);
     for (k = 0; k < depth; k++) {
@@ -5272,10 +5343,10 @@ void ogles2_glTexImage3D(struct OGLES3Context *ctx, GLenum target, GLint level, 
             break;
         }
         if (img && pixels && !direct)
-            convert(img, (ULONG)width * cb, src + (ULONG)k * in, format, type, width, height, row);
+            convert_as(img, (ULONG)width * cb, src + (ULONG)k * in, format, type, width, height, row, cls);
         if (!(t->f[k].defined & (1UL << level)))
             ctx->display.au_load = TRUE; /* ENV:OGLES3/Buffers auto */
-        put_level(&t->f[k], level, img, width, height, format, type, pixels != 0, keep, sized, given);
+        put_level(&t->f[k], level, img, width, height, format, store, pixels != 0, keep, sized, given);
         if (img && pixels && (type == GL_FLOAT_32_UNSIGNED_INT_24_8_REV || format == GL_STENCIL_INDEX) &&
             !keep_stencil(t, &t->f[k], level, src + (ULONG)k * in, row, 0, 0, width, height))
             ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -5283,7 +5354,7 @@ void ogles2_glTexImage3D(struct OGLES3Context *ctx, GLenum target, GLint level, 
             if (raw_keep(t, &t->f[k], level, format, type, src + (ULONG)k * in, row, 0, 0, width, height) && direct)
                 t->f[k].stale |= 1UL << level; /* the RAM copy behind them */
             else if (direct)
-                convert(img, (ULONG)width * cb, src + (ULONG)k * in, format, type, width, height, row);
+                convert_as(img, (ULONG)width * cb, src + (ULONG)k * in, format, type, width, height, row, cls);
         }
     }
     for (k = depth; k < t->nf; k++)
@@ -5314,7 +5385,7 @@ void ogles2_glTexSubImage3D(struct OGLES3Context *ctx, GLenum target, GLint leve
     UBYTE *sub;
     ULONG cb, row, in;
     const UBYTE *src;
-    int k;
+    int k, cls;
     BOOL stored, direct;
     if (!tex3d_entry(ctx, target) || !(ts = ts_get(ctx)) || !(t = image_texture_3d(ctx, ts, target)))
         return;
@@ -5332,7 +5403,7 @@ void ogles2_glTexSubImage3D(struct OGLES3Context *ctx, GLenum target, GLint leve
         ogles2_error(ctx, level < 0 || level >= MAX_LEVELS ? GL_INVALID_VALUE : GL_INVALID_OPERATION);
         return;
     }
-    if (format != f->format[level] || class_of(format, type) != level_class(f, level)) {
+    if (!level_takes(ctx, f, level, format, type)) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
@@ -5353,7 +5424,8 @@ void ogles2_glTexSubImage3D(struct OGLES3Context *ctx, GLenum target, GLint leve
     } else {
         before_change_ex(ctx, ts, t, FALSE); /* a box written, the rest not read */
     }
-    cb = copy_bytes(level_class(f, level));
+    cls = level_class(f, level);
+    cb = copy_bytes(cls);
     src = unpack_image(ctx, pixels, format, type, width, height, &row, &in);
     stored = t->gpu && level < t->gpu->num_levels && consistent(f, level) && depth_ok(t, level);
     direct = own_encoding(ctx, format, type);
@@ -5361,7 +5433,8 @@ void ogles2_glTexSubImage3D(struct OGLES3Context *ctx, GLenum target, GLint leve
         struct OGLES3Face *fk = &t->f[k];
         sub = fk->shadow[level] + ((ULONG)yoffset * fk->w[level] + xoffset) * cb;
         if (fk->rendered & (1UL << level)) { /* as glTexSubImage2D's */
-            convert(sub, (ULONG)fk->w[level] * cb, src + (ULONG)(k - zoffset) * in, format, type, width, height, row);
+            convert_as(sub, (ULONG)fk->w[level] * cb, src + (ULONG)(k - zoffset) * in, format, type, width, height, row,
+                       cls);
             if (stored)
                 store_box_from(t, k, level, sub, (ULONG)fk->w[level] * cb, xoffset, yoffset, width, height);
             continue;
@@ -5375,7 +5448,7 @@ void ogles2_glTexSubImage3D(struct OGLES3Context *ctx, GLenum target, GLint leve
             continue;
         }
         /* Into the RAM copy where it goes, and the GPU's copy from there. */
-        convert(sub, (ULONG)fk->w[level] * cb, src + (ULONG)(k - zoffset) * in, format, type, width, height, row);
+        convert_as(sub, (ULONG)fk->w[level] * cb, src + (ULONG)(k - zoffset) * in, format, type, width, height, row, cls);
         fk->blank &= ~(1UL << level);
         if ((type == GL_FLOAT_32_UNSIGNED_INT_24_8_REV || format == GL_STENCIL_INDEX) &&
             !keep_stencil(t, fk, level, src + (ULONG)(k - zoffset) * in, row, xoffset, yoffset, width, height))
@@ -5540,7 +5613,7 @@ static void tex_storage(struct OGLES3Context *ctx, GLenum target, GLsizei levels
             t->d[l] = (UWORD)d;
     }
     if (!bs && class_of(format, type) != CLASS_RGBA8)
-        ogles2_wide_seen |= wide_class(format, type);
+        ogles2_wide_seen |= wide_kept(format, type, keep_sized(ifmt));
     ctx->display.au_load = TRUE; /* ENV:OGLES3/Buffers auto */
     t->immutable_levels = (UBYTE)levels;
     t->es3_rules = TRUE;
@@ -5881,6 +5954,7 @@ static void copy_tex_image(struct OGLES3Context *ctx, GLenum target, GLint level
 {
     UBYTE *img;
     struct OGLES3PixelStore unpack;
+    GLenum ifmt = internalformat; /* the level's: in an ES 3 context as given, to go with glTexImage2D's */
     if (!ogles2_context_valid(ctx))
         return;
     if (target != GL_TEXTURE_2D && target != GL_TEXTURE_RECTANGLE && !face_target(target)) {
@@ -5889,6 +5963,8 @@ static void copy_tex_image(struct OGLES3Context *ctx, GLenum target, GLint level
     }
     if (sized_color_base(internalformat)) /* OES_required_internalformat */
         internalformat = sized_color_base(internalformat);
+    if (!ogles2_es3(ctx))
+        ifmt = internalformat;
     if (!base_components(internalformat)) {
         ogles2_error(ctx, GL_INVALID_ENUM);
         return;
@@ -5907,8 +5983,7 @@ static void copy_tex_image(struct OGLES3Context *ctx, GLenum target, GLint level
         struct OGLES3TexState *ts;
         struct OGLES3Texture *t;
         int k;
-        ogles2_glTexImage2D(ctx, target, level, (GLint)internalformat, width, height, 0, internalformat,
-                            GL_UNSIGNED_BYTE, 0);
+        ogles2_glTexImage2D(ctx, target, level, (GLint)ifmt, width, height, 0, internalformat, GL_UNSIGNED_BYTE, 0);
         if (ctx->error != GL_NO_ERROR)
             return;
         if ((ts = ts_get(ctx)) && (t = image_texture(ctx, ts, target, level, &k)) &&
@@ -5920,8 +5995,7 @@ static void copy_tex_image(struct OGLES3Context *ctx, GLenum target, GLint level
         return;
     }
     unpack_tight(ctx, &unpack);
-    ogles2_glTexImage2D(ctx, target, level, (GLint)internalformat, width, height, 0, internalformat,
-                        GL_UNSIGNED_BYTE, img);
+    ogles2_glTexImage2D(ctx, target, level, (GLint)ifmt, width, height, 0, internalformat, GL_UNSIGNED_BYTE, img);
     ctx->unpack = unpack;
     FreeVec(img);
 }
