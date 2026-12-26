@@ -354,6 +354,18 @@ in three code layouts each, three runs: first draw 1,873 -> 1,244 us and 3,277 -
 pipeline's draw still makes them one at a time.
 Test: `m8_updates TEST=mesh` (new): five layouts of 11,003 vertices (22 to 52 bytes, odd places, one array after the other), drawn and prepared, changed across a strip's end, more layouts than copies; transform feedback gives every
 vertex back, compared to the bit. The library before passes it too; one with a vertex left out at each strip's end fails all 11. `m8-5` 469 PASS (`results/ogles2-m8-5-20261226-124339`), `m5-1` 293.
+**Test build 1.10 for the port (2026-12-26, from `ccfd60d`):** `tests/a1200/out/testbuild/ogles3-1.10-test-20261226.lha` (not in git; `OGLES3_LIB_REVISION` 10, release "1.10 test" only in the build's copy; the release
+stays 1.1, library 1.3), with the header (as in 1.9) and a ReadMe: the large buffers, `c90974b`'s faster calls, one tag for a shared buffer prepares it for all its models. The port is not asked to measure anything (the
+user's wish). `tests/perf/meshfirst.c`, 1.9 -> 1.10, medians of 24 runs at twelve places in memory, first draw / tag, us: 16,000 vertices 538 -> 508 / 494 -> 459,
+42,774 1,649 -> 1,134 / 1,552 -> 1,053, 85,857 3,096 -> 1,886 / 2,942 -> 1,821; to 4,000 level. (Two rebooted runs had shown 502 -> 637 at 16,000: a reboot gives the same addresses every time, so runs after reboots do not average
+that out.) On our A1200 in `LIBS:`: `m5-1` 293 PASS, `m8-5` 469 (`results/ogles2-m8-5-20261226-144503`), dEQP-GLES3 `buffer` 695, `draw` 323, `vertex_arrays` 1,005, `vertex_array_objects` 10, `primitive_restart` 504, dEQP-GLES31
+`vertex_attribute_binding` 31: none failed; its code is that of `d1` (all groups below).
+**Trap:** a library copied to `LIBS:` and the Amiga rebooted at once: the old one is back (the file system had not written it yet; 6 s are enough). Test scripts reboot first and copy then, or wait.
+**The port's display driver and triple buffering (2026-12-26, from sources, nothing run):** the port has "VideoCore 1.17 for RGB2RTG" (RGB2RTG 0.92, `astair86.itch.io/rgb2rtg-amiga1200`; a fork of
+`VideoCore.card` at `e49193a`, just before flype's vertical blank interrupt), so each `ChangeScreenBuffer` polls (25.4 ms there). RGB2RTG 0.93-1 has card 1.20 (24.12.2026), source in its package, with an interrupt of its own
+(`src/vblank.c`: pixel valve 2 through gic400.library 1.3 or later, as 1.17's DMA already needs) that also sends the safe message at the first blank, as our patch in ogles2pi3 `dev/videocore-card` does and 2.0 does not.
+Its `SetPanning` writes the pointer where `hvs_shows` looks (words 5 and 6). So `OGLES3_CCT_PISTORM_BUFFERS` 3 should work with it. `Buffers auto` wanted
+"VideoCore 2" or higher and kept one buffer with 1.20: **fixed** (`display.c`, `card_has_blank_irq`: 2.0 and later, or 1.20 and later "for RGB2RTG"; 19 version strings checked on the PC).
 **What else was slow, and what was done (2026-12-23; on `es32`, the commit after `ea2e2dd`, not released):** `tests/perf/apibench.c` (new) times the calls
 drawbench leaves out: uploads in 33 formats, whole, aligned and odd boxes, mipmaps, 31 kinds of draw, buffers changed between draws, framebuffer
 objects at 640x480, jobs, state calls, memory. `apibench [MS=60] [TEST=part of a name]`. Nine things stood out; all nine are done, here with the times on our
