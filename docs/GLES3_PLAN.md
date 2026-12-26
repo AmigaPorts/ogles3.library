@@ -337,6 +337,23 @@ log's counts; screenshots; their vertex formats). On our A1200 in `LIBS:`: `m5-1
 dEQP-GLES3 `buffer` 695, `draw` 323, `vertex_arrays` 1,005, `vertex_array_objects` 10, `instanced` 45, `primitive_restart` 504, dEQP-GLES31
 `draw_base_vertex` 114, `draw_indirect` 203 (18 not supported), `vertex_attribute_binding` 31, dEQP-GLES2 `buffer` 49, `draw` 101, `vertex_arrays` 571:
 none failed. `LIBS:` on the station holds the 1.3 of `32282d7` again.
+**The port's report on 1.9 (2026-12-24; Emu68 C3 0.6-55be170, 2 GB, one race a run):** game unchanged, their four slow frames 1.7 to 3.6 ms shorter than with 1.8 (31.8 / 29.4 / 30.4 / 40.5 ->
+30.1 / 27.7 / 26.8 / 38.8 ms). With the mesh tag no buffer is converted at a draw (1,772 and 1,658 before it) and the GL calls lose another 5 to 12 ms, but 3 to 9 of them come back as loading: the game loads
+a model and draws it in the same frame (27.4 / 28.7 / 27.1 / 35.7); without any loading in them these frames would be 18 to 19 ms. Theirs to do: send models some frames ahead, as their textures. Race
+averages unchanged, screenshots identical, no GL errors, no frames dropped. Nothing asked of us.
+- *Clearing memory costs them 0.28 to 0.31 ns a byte, us 1.3* (`meshfirst`, loading, 1.8 less 1.9): exec or the firmware differs, so not clearing gains them a quarter of what our table shows; their "no gain" at
+  4,000 vertices (231 -> 236, once) is noise, the range lines show the 37 us expected.
+- *Their layouts:* floats (3, 2, few of 1 and 4), 24 to 52 bytes a vertex, mostly 32; four normalized colour bytes in 4 to 6% of the arrays; no shorts or halves.
+- *Models share large buffers, the first one drawn or prepared pays for the whole:* the longest tags 2.14 ms (42,774 vertices of 32 bytes) and 5.47 ms (85,857 of 36), 50 and 63 ns a vertex, against 25 to 29 in
+  `meshfirst`'s 512 KB. `ogles2_buffer_copy` went through the buffer once for each array, each time from memory.
+**Large static buffers' copies made together (2026-12-26, `buffer.c`, not released):** a buffer over 128 KB gets the copies of all arrays the draw reads (the tag: all enabled ones) in one go, in strips of 128 KB
+of its data, each array's part in turn, so that only the first reads the strip from memory (`copies_together`, `convert_copies`). The copies are what they were: nothing changes for the draws (`funcsizes.sh`:
+of `draw.c` only the tag's function compiles otherwise). `tests/perf/convgroup.c` (new) measured the ways, ns a vertex, 42,774 of 32 bytes and 85,857 of 36: a pass an array 36 and 41, strips of 16 to 128 KB 20 to 24, one pass
+into separate copies 32 to 34 (four streams written), one pass with the layout kept 21 and 18: hardly better than strips, and every draw would read other strides. `meshfirst` (its two new sizes, three arrays of 32 bytes), old and new
+in three code layouts each, three runs: first draw 1,873 -> 1,244 us and 3,277 -> 2,039, the tag 1,775 -> 1,132 and 3,166 -> 1,933; to 16,000 vertices level (-1 to +3%, within the spread). Not more than the buffer's 8 copies at a time; a program
+pipeline's draw still makes them one at a time.
+Test: `m8_updates TEST=mesh` (new): five layouts of 11,003 vertices (22 to 52 bytes, odd places, one array after the other), drawn and prepared, changed across a strip's end, more layouts than copies; transform feedback gives every
+vertex back, compared to the bit. The library before passes it too; one with a vertex left out at each strip's end fails all 11. `m8-5` 469 PASS (`results/ogles2-m8-5-20261226-124339`), `m5-1` 293.
 **What else was slow, and what was done (2026-12-23; on `es32`, the commit after `ea2e2dd`, not released):** `tests/perf/apibench.c` (new) times the calls
 drawbench leaves out: uploads in 33 formats, whole, aligned and odd boxes, mipmaps, 31 kinds of draw, buffers changed between draws, framebuffer
 objects at 640x480, jobs, state calls, memory. `apibench [MS=60] [TEST=part of a name]`. Nine things stood out; all nine are done, here with the times on our
@@ -389,12 +406,22 @@ display; the blits left to the CPU still bring three (`m8_draw` checks both).
 **An older fault it showed, not fixed:** a sized format is stored by the type the texels are given in, so `GL_RGBA16F` given as `GL_FLOAT` is kept as RGBA32F: `glGenerateMipmap`
 on it gives `GL_INVALID_OPERATION`, and levels of one format given in two types make the texture incomplete (black). ES 3.0 3.8.13 asks for the same internal format only.
 `glTexStorage*` is right.
-**Results so far (2026-12-23, this commit's library, `c4`):** `m5-1` 304 PASS, `m8-5` 458 PASS (`results/ogles2-m8-5-20261223-190112`). dEQP-GLES3 `pbo` 54, `read_pixels` 48, `samplers` 42,
+**Another older fault, not fixed (found 2026-12-26): a frame of the 4x MSAA default framebuffer rendered in two parts loses its samples' colours.** Depth and stencil are kept for all four samples across a mid-frame flush
+(`job.c`'s `zs_save`), the colour is resolved to the bitmap (`V3D_DECIMATE_MODE_4X`, `build_render`) and loaded back the same for all four, so what is drawn later over partly covered pixels leaves some of the old colour there.
+The first run of dEQP-GLES31 `multisample` with a 4x context showed it (`results/ogles2-m8-3c-20261226-143513`, with pictures): `constancy_*` (4) and `sample_mask_non_effective_bits` fail, in quads 127 and 254 of 256 only. The test
+makes and deletes two buffers a draw; at 1,016 blocks to free (`V3D_RETIRE_MAX` less 8, `ogles2_share_defer_free`) the frame so far is rendered: draws 508 and 1,016, those quads. The sample mask itself is right.
+Any mid-frame flush does it: `glReadPixels`, `glFlush`, a framebuffer object drawn between two parts of the screen's frame. Framebuffer objects with multisampled renderbuffers keep their samples. To do: keep the 4x colour as
+`zs_save` keeps depth (four times the colour's memory, only made at the first such flush of an MSAA context), then the group with `MSAA=1` and `m6_msaa`, `m6-10`.
+**Results so far (2026-12-23, this commit's library, `c4`):** `m5-1` 293 PASS, `m8-5` 458 PASS (`results/ogles2-m8-5-20261223-190112`). dEQP-GLES3 `pbo` 54, `read_pixels` 48, `samplers` 42,
 `color_clear` 19, `depth_stencil_clear` 11, `multisample` 32 (32 not supported), `lifetime` 58, `fragment_out` 940, `ubo` 2,357, `buffer` 695, `draw` 323, `transform_feedback` 987 (333), `negative_api` 314;
 with the guarded build `fbo` 2,025 (44; 6 quality warnings), `texture` 5,831 (64), dEQP-GLES31 `fbo` 110 (8), `srgb_texture_decode` 7 (14): none failed, no guard report.
 On `c4` also (2026-12-23): dEQP-GLES2 `fbo` 709 (4 quality warnings), `buffer` 49, `draw` 101, `vertex_arrays` 571, `read_pixels` 8, dEQP-GLES3 `vertex_arrays` 1,005, `shaders-texture_functions` 586: none failed;
 dEQP-GLES2 `texture` 783 and the 24 known failures, the same as on 2026-12-22.
-Paused by the developer; not run yet, all dEQP-GLES31 (`m8-3c`): `texture`, `stencil_texturing`, `copy_image` (a sample, every 8th case: 1,550), `ubo`, `draw_indirect`, `compute`, `image_load_store`, `ssbo`, `fbo`, `multisample`.
+On the next library, `d1` (with the large buffers' copies above; 2026-12-26, one boot, `results/ogles2-m8-2c-20261226-125001` to `ogles2-m8-3c-20261226-133200`), every listed case run, in brackets the unsupported: dEQP-GLES31
+`texture` 2,048 (521), `stencil_texturing` 14, `copy_image` 1,466 (84; a sample, every 8th case), `ubo` 836, `draw_indirect` 203 (18), `compute` 195, `image_load_store` 747, `ssbo` 2,061, `fbo` 110 (8),
+`vertex_attribute_binding` 31; dEQP-GLES3 `vertex_arrays` 1,005, `buffer` 695, `draw` 323, `transform_feedback` 987 (333), `instanced` 45; dEQP-GLES2 `vertex_arrays` 571, `draw` 101: none failed.
+With `MSAA=1`: dEQP-GLES3 `multisample` 48 (16), dEQP-GLES31 `multisample` 3 of 8: the older fault above, the same five on `c4` and on the published 1.0.4-beta2.
+*Games, `c4` against `d1`* (`Buffers` 1, twice each): Quake III 111.9 and 111.7 fps on both; Doom 3 32.6 and 32.5 before, 32.4 and 32.5 now.
 *Speed, `ea2e2dd` against `c4`:* `drawbench MS=100`, six layouts of each, five boots, 29 tests: -0.6% on average (faster), every one within its spread but `glUseProgram` (-2.8%) and `glBufferData_960B`
 (+1.3% +-0.5, 7 ns: the usage it now keeps; left so). The 2 to 5% that single builds showed for `draw_client_arrays` and `glBufferSubData_960B` were code placement (+0.1%, +0.7%). Quake III `four` (`m6-5`,
 640x480, 1260 frames, twice each) 113.7 and 113.4 fps before, 113.7 and 113.6 now; Doom 3 `demo1` (1280x720, 2148 frames) 32.3 and 32.4 before, 32.4 and 32.5 now. Games that do none of the changed calls keep their speed.

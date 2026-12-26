@@ -265,6 +265,10 @@ struct OGLES3Array
     GLsizei bc_stride;
 };
 
+/* The format of array a as its fmt_key */
+#define OGLES3_FMT_KEY(a)                                                                          \
+    (((ULONG)(a)->type << 16) | ((ULONG)(a)->size << 8) | ((a)->normalized ? 2 : 0) | ((a)->integer ? 1 : 0))
+
 /* ---- program images (program.c, v3dp.c) ----
  * What a linked program runs: compiled shaders plus what the driver must
  * know to draw with them, Mesa's prog_data in short. Loaded from .v3dp files

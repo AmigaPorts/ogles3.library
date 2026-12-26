@@ -2111,57 +2111,22 @@ static inline __attribute__((always_inline)) BOOL copy_holds(const struct OGLES3
            c->stride == stride && c->normalized == normalized;
 }
 
-/* A GPU copy of buffer `b` read as an attribute array of `size` components
- * of `type` at `offset` with `stride` (0: packed): converted with
- * `convert` (draw.c's, as for client arrays) into tightly packed elements.
- * Returns its GPU address of vertex 0 and its stride; 0 if out of memory or
- * the buffer holds no complete element at `offset`. *vertices: how many. */
-ULONG ogles2_buffer_copy(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG offset, GLint size,
-                         GLenum type, GLboolean normalized, GLsizei stride, ULONG elem_bytes, ULONG out_stride,
-                         ULONG *dst_stride, ULONG *vertices,
-                         void (*convert)(UBYTE *dst, ULONG dst_stride, const UBYTE *src,
-                                         ULONG src_stride, ULONG count, GLint size, GLenum type),
-                         struct OGLES3CopyTag **tag)
+/* Copy c, an empty one, of b's data as an array of `size` components of
+ * `type` has them, elements from `phase` on `stride` (0: packed) apart: its
+ * memory and what it holds; the elements are still to be converted
+ * (convert_copies). FALSE: no memory. */
+static BOOL copy_begin(struct OGLES3Context *ctx, struct OGLES3Buffer *b, struct gpu_copy *c, ULONG phase, GLint size,
+                       GLenum type, GLboolean normalized, GLsizei stride, ULONG elem_bytes, ULONG out_stride,
+                       void (*convert)(UBYTE *dst, ULONG dst_stride, const UBYTE *src, ULONG src_stride, ULONG count,
+                                       GLint size, GLenum type))
 {
-    struct gpu_copy *c, *victim = 0;
-    ULONG src_stride = stride ? (ULONG)stride : elem_bytes, n;
-    /* A copy holds every element of the buffer at the same place within a
-     * vertex (offset modulo stride), from the first: arrays that differ only
-     * by whole vertices share it (ioquake3's renderergl2 keeps all of a
-     * model's animation frames in one buffer and moves the offset a frame
-     * at a time). The array's vertex 0 is element `skip` of the copy. */
-    ULONG phase = offset % src_stride, skip = offset / src_stride;
-    int k;
-    for (k = 0; k < OGLES3_BUFFER_COPIES; k++) {
-        c = &b->copy[k];
-        if (copy_holds(b, c, phase, size, type, stride, normalized)) {
-            if (skip >= c->vertices)
-                return 0;
-            c->used_job = ctx->job_serial;
-            *dst_stride = c->dst_stride;
-            *vertices = c->vertices - skip;
-            *tag = (struct OGLES3CopyTag *)c;
-            return (ULONG)c->mem.hostptr + skip * c->dst_stride;
-        }
-        if (!c->mem.hostptr && !victim)
-            victim = c;
-    }
-    if (!victim) { /* all in use for other layouts: replace the first */
-        victim = &b->copy[0];
-        drop_copy(ctx, victim);
-    }
-    if (!b->data || offset + elem_bytes > b->size)
-        return 0;
-    n = (b->size - phase - elem_bytes) / src_stride + 1;
-    c = victim;
-    c->dst_stride = out_stride; /* the converted element's, a whole number of words */
-    if (v3d_mem_alloc_dirty(ogles2_device(), &c->mem, c->dst_stride * n) < 0) { /* written whole below */
+    ULONG n = (b->size - phase - elem_bytes) / (stride ? (ULONG)stride : elem_bytes) + 1;
+    /* out_stride: the converted element's, a whole number of words */
+    if (v3d_mem_alloc_dirty(ogles2_device(), &c->mem, out_stride * n) < 0) { /* written whole by convert_copies */
         memset(c, 0, sizeof(*c));
-        return 0;
+        return FALSE;
     }
-    /* The job that reads it is flushed after a clean of the whole data
-     * cache (job.c, clean_all): no cache call here. */
-    convert((UBYTE *)c->mem.hostptr, c->dst_stride, b->data + phase, src_stride, n, size, type);
+    c->dst_stride = out_stride;
     c->serial = b->serial;
     c->elem_bytes = elem_bytes;
     c->convert = convert;
@@ -2175,11 +2140,139 @@ ULONG ogles2_buffer_copy(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULON
     if (!++copy_gen)
         copy_gen = 1;
     c->gen = copy_gen;
-    *tag = (struct OGLES3CopyTag *)c;
     b->copied = TRUE;
     ctx->n_buf_made++;
+    return TRUE;
+}
+
+/* The elements of m new copies of b, in strips of its data: a pass over a
+ * large buffer for each array read all of it from memory each time (a game
+ * port's 3 MB of position, normal, texture coordinate and colour: 41 ns a
+ * vertex, in strips 21; tests/perf/convgroup, 2026-12-26). The job that
+ * reads them is flushed after a clean of the whole data cache (job.c,
+ * clean_all): no cache call here. */
+#define COPY_STRIP (128UL << 10) /* it and what is made of it within the CPU's 1 MB second cache */
+static void convert_copies(const struct OGLES3Buffer *b, struct gpu_copy *const *list, int m)
+{
+    ULONG done[OGLES3_BUFFER_COPIES], strip = m > 1 ? COPY_STRIP : b->size, end = 0;
+    int k;
+    memset(done, 0, sizeof(done));
+    do {
+        end = b->size - end > strip ? end + strip : b->size;
+        for (k = 0; k < m; k++) {
+            const struct gpu_copy *c = list[k];
+            ULONG st = c->stride ? (ULONG)c->stride : c->elem_bytes, i = done[k], to = c->vertices;
+            if (end < b->size) { /* the elements that begin before the strip's end */
+                ULONG n = end > c->offset ? (end - c->offset + st - 1) / st : 0;
+                if (n < to)
+                    to = n;
+            }
+            if (i < to)
+                c->convert((UBYTE *)c->mem.hostptr + i * c->dst_stride, c->dst_stride, b->data + c->offset + i * st, st,
+                           to - i, c->size, c->type);
+            done[k] = to;
+        }
+    } while (end < b->size);
+}
+
+/* Copies of b, a large buffer, for the arrays `mask` (a bit each) that read
+ * it and have none, all made in one go (convert_copies). Only empty places
+ * are taken; what is left out (no place, no memory, a format not looked at
+ * yet: draw.c, fmt_current) is made alone when it is asked for. Marked as
+ * read by job `job`. How many. */
+static int copies_together(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG mask, ULONG job)
+{
+    struct gpu_copy *list[OGLES3_BUFFER_COPIES], *c;
+    int i, k, m = 0;
+    for (i = 0; i < OGLES3_MAX_VERTEX_ATTRIBS; i++) {
+        const struct OGLES3Array *a = &ctx->array[i];
+        ULONG es = a->fmt_in_bytes, off = (ULONG)a->pointer, phase;
+        GLboolean norm = (GLboolean)(a->fmt_normalized | (a->integer ? 2 : 0));
+        if (!(mask & (1UL << i)) || !a->enabled || a->buffer != b || a->fmt_key != OGLES3_FMT_KEY(a) || es > b->size ||
+            off > b->size - es)
+            continue;
+        phase = off % (a->stride ? (ULONG)a->stride : es);
+        for (c = 0, k = 0; k < OGLES3_BUFFER_COPIES; k++) {
+            if (copy_holds(b, &b->copy[k], phase, a->fmt_nconv, (GLenum)a->fmt_ctype, a->stride, norm))
+                break;
+            if (!c && !b->copy[k].mem.hostptr)
+                c = &b->copy[k];
+        }
+        if (k == OGLES3_BUFFER_COPIES && c &&
+            copy_begin(ctx, b, c, phase, a->fmt_nconv, (GLenum)a->fmt_ctype, norm, a->stride, es, a->fmt_dst_stride,
+                       ogles2_convert_elems)) {
+            c->used_job = job;
+            list[m++] = c;
+        }
+    }
+    if (m)
+        convert_copies(b, list, m);
+    return m;
+}
+
+/* A GPU copy of buffer `b` read as an attribute array of `size` components
+ * of `type` at `offset` with `stride` (0: packed): converted with
+ * `convert` (draw.c's, as for client arrays) into tightly packed elements.
+ * Returns its GPU address of vertex 0 and its stride; 0 if out of memory or
+ * the buffer holds no complete element at `offset`. *vertices: how many. */
+ULONG ogles2_buffer_copy(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG offset, GLint size,
+                         GLenum type, GLboolean normalized, GLsizei stride, ULONG elem_bytes, ULONG out_stride,
+                         ULONG *dst_stride, ULONG *vertices,
+                         void (*convert)(UBYTE *dst, ULONG dst_stride, const UBYTE *src,
+                                         ULONG src_stride, ULONG count, GLint size, GLenum type),
+                         struct OGLES3CopyTag **tag)
+{
+    struct gpu_copy *c, *victim;
+    ULONG src_stride = stride ? (ULONG)stride : elem_bytes;
+    /* A copy holds every element of the buffer at the same place within a
+     * vertex (offset modulo stride), from the first: arrays that differ only
+     * by whole vertices share it (ioquake3's renderergl2 keeps all of a
+     * model's animation frames in one buffer and moves the offset a frame
+     * at a time). The array's vertex 0 is element `skip` of the copy. */
+    ULONG phase = offset % src_stride, skip = offset / src_stride;
+    BOOL again = FALSE;
+    int k;
+search:
+    for (victim = 0, k = 0; k < OGLES3_BUFFER_COPIES; k++) {
+        c = &b->copy[k];
+        if (copy_holds(b, c, phase, size, type, stride, normalized)) {
+            if (skip >= c->vertices)
+                return 0;
+            c->used_job = ctx->job_serial;
+            *dst_stride = c->dst_stride;
+            *vertices = c->vertices - skip;
+            *tag = (struct OGLES3CopyTag *)c;
+            return (ULONG)c->mem.hostptr + skip * c->dst_stride;
+        }
+        if (!c->mem.hostptr && !victim)
+            victim = c;
+    }
+    if (!b->data || offset + elem_bytes > b->size)
+        return 0;
+    if (b->size > COPY_STRIP && !again) {
+        /* The draw's other arrays in this buffer with it */
+        const struct OGLES3Program *p = ctx->program; /* a pipeline's (none here): one at a time */
+        ULONG mask = 0;
+        for (k = 0; p && p->nslots != 0xff && k < p->nslots; k++)
+            if (p->slot_attrib[k] < OGLES3_MAX_VERTEX_ATTRIBS)
+                mask |= 1UL << p->slot_attrib[k];
+        if (mask & (mask - 1)) {
+            copies_together(ctx, b, mask, ctx->job_serial);
+            again = TRUE;
+            goto search;
+        }
+    }
+    if (!victim) { /* all in use for other layouts: replace the first */
+        victim = &b->copy[0];
+        drop_copy(ctx, victim);
+    }
+    c = victim;
+    if (!copy_begin(ctx, b, c, phase, size, type, normalized, stride, elem_bytes, out_stride, convert))
+        return 0;
+    convert_copies(b, &c, 1);
+    *tag = (struct OGLES3CopyTag *)c;
     *dst_stride = c->dst_stride;
-    *vertices = n - skip;
+    *vertices = c->vertices - skip;
     return (ULONG)c->mem.hostptr + skip * c->dst_stride;
 }
 
@@ -2199,6 +2292,8 @@ BOOL ogles2_buffer_prepare(struct OGLES3Context *ctx, struct OGLES3Buffer *b, UL
     int k;
     if (!b->data || b->mapped || gpu_has_it(b) || elem_bytes > b->size || offset > b->size - elem_bytes)
         return TRUE; /* nothing to make */
+    if (b->size > COPY_STRIP) /* with the other enabled arrays that read it */
+        ctx->n_buf_prepared += copies_together(ctx, b, ~0UL, 0);
     for (k = 0; k < OGLES3_BUFFER_COPIES; k++)
         if (copy_holds(b, &b->copy[k], phase, size, type, stride, normalized))
             return TRUE;

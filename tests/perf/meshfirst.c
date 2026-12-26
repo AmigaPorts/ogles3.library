@@ -13,7 +13,9 @@
  * (OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY for each after the load: its time
  * under "prep"); short (plain, the arrays of 3, 3 and 2 GL_SHORT); frag
  * (plain, with FRAG small blocks in the system's free list).
- *   usage: meshfirst [ROUNDS=3] [FRAG=20000]
+ *   usage: meshfirst [ROUNDS=3] [FRAG=20000] [WAY=plain]
+ * The two largest sizes are the port's shared buffers (2026-12-24: 1.4 and
+ * 3 MB, 128 KB of indices; the first mesh drawn from one pays for all of it).
  * A line per size and way, microseconds a mesh:
  *   MESH <way> <vertices> load <us> prep <us> first <us> other <us> second <us>
  */
@@ -34,7 +36,8 @@
 #define W 128
 #define H 128
 #define MAXN 16
-#define MAXV 16000
+#define MAXV 85857
+#define MAXI 63870 /* indices; as many as the port has with 42774 vertices */
 #define DRAWN 300
 
 struct GfxBase *GfxBase;
@@ -71,7 +74,7 @@ static void run(int way, int nv, int rounds)
 {
     GLuint buf[2 * MAXN], vao[2 * MAXN];
     double load = 0, prep = 0, first = 0, other = 0, second = 0, t0;
-    int n = nv > 4000 ? 4 : nv > 1000 ? 8 : MAXN, ni = (nv - 2) * 3, r, i, k;
+    int n = nv > 16000 ? 2 : nv > 4000 ? 4 : nv > 1000 ? 8 : MAXN, ni = (nv - 2) * 3 > MAXI ? MAXI : (nv - 2) * 3, r, i, k;
     GLenum err;
     for (r = 0; r < rounds; r++) {
         glGenBuffers(2 * n, buf);
@@ -156,7 +159,8 @@ static void unfragment(void)
 
 int main(int argc, char **argv)
 {
-    static const int sizes[] = {128, 1000, 4000, MAXV};
+    static const int sizes[] = {128, 1000, 4000, 16000, 42774, MAXV};
+    const char *only = 0;
     struct BitMap *bm = 0;
     void *ctx = 0;
     ULONG err = 0;
@@ -169,6 +173,8 @@ int main(int argc, char **argv)
             rounds = atoi(argv[i] + 7);
         else if (!strncmp(argv[i], "FRAG=", 5))
             nf = atol(argv[i] + 5);
+        else if (!strncmp(argv[i], "WAY=", 4))
+            only = argv[i] + 4;
     }
     if (OpenDevice((STRPTR)TIMERNAME, UNIT_ECLOCK, (struct IORequest *)&tr, 0))
         return 20;
@@ -180,9 +186,9 @@ int main(int argc, char **argv)
     if ((GfxBase = (struct GfxBase *)OpenLibrary((STRPTR) "graphics.library", 39)))
         bm = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
     verts = AllocVec(MAXV * 32, MEMF_ANY);
-    idx = AllocVec(MAXV * 3 * sizeof(UWORD), MEMF_ANY);
+    idx = AllocVec(MAXI * sizeof(UWORD), MEMF_ANY);
     if (!bm || !verts || !idx || !OGLES3Open()) {
-        printf("needs a 32-bit bitmap, 1 MB and ogles3.library\n");
+        printf("needs a 32-bit bitmap, 3 MB and ogles3.library\n");
         goto out;
     }
     for (i = 0; i < MAXV; i++) {
@@ -192,7 +198,7 @@ int main(int argc, char **argv)
         for (k = 3; k < 8; k++)
             verts[i * 8 + k] = (float)((i * k) & 255) / 255.0f;
     }
-    for (i = 0; i < (MAXV - 2) * 3; i++)
+    for (i = 0; i < MAXI; i++)
         idx[i] = (UWORD)(i / 3 + i % 3);
     ctx = aglCreateContextTags2(&err, OGLES2_CCT_BITMAP, (ULONG)bm, OGLES2_CCT_DEPTH, 0, OGLES2_CCT_VSYNC, FALSE,
                                 TAG_DONE);
@@ -224,9 +230,11 @@ int main(int argc, char **argv)
     run(0, 128, 1); /* the program's own first draw: not counted */
     printf("(the line above: a warm-up)\n");
     for (w = 0; w < 5; w++) {
+        if (only && strcmp(only, ways[w]))
+            continue;
         if (w == 4)
             fragment(nf);
-        for (k = 0; k < 4; k++)
+        for (k = 0; k < 6; k++)
             run(w, sizes[k], rounds);
     }
     printf("DONE\n");

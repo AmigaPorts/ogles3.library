@@ -1481,7 +1481,7 @@ static void fmt_keep(struct OGLES3Array *to, const struct OGLES3Array *from)
 /* The fmt_ fields for the array's format as it is now. */
 static inline __attribute__((always_inline)) void fmt_current(struct OGLES3Array *a)
 {
-    ULONG key = ((ULONG)a->type << 16) | ((ULONG)a->size << 8) | (a->normalized ? 2 : 0) | (a->integer ? 1 : 0);
+    ULONG key = OGLES3_FMT_KEY(a);
     if (a->fmt_key != key)
         array_fmt(a, key);
 }
@@ -5064,6 +5064,9 @@ void ogles2_arrays_prepare(struct OGLES3Context *ctx, GLenum type)
     }
     if (!ctx->v3d)
         return; /* a state-only context */
+    for (i = 0; i < OGLES3_MAX_VERTEX_ATTRIBS; i++) /* the first array's copy in a large buffer brings the others' */
+        if (ctx->array[i].enabled)
+            fmt_current(&ctx->array[i]);
     for (i = 0; i < OGLES3_MAX_VERTEX_ATTRIBS; i++) {
         struct OGLES3Array *a = &ctx->array[i];
         if (!a->enabled)
@@ -5072,7 +5075,6 @@ void ogles2_arrays_prepare(struct OGLES3Context *ctx, GLenum type)
             in_place = FALSE;
             continue;
         }
-        fmt_current(a);
         if (!ogles2_buffer_prepare(ctx, a->buffer, (ULONG)a->pointer, a->fmt_nconv, (GLenum)a->fmt_ctype,
                                    (GLboolean)(a->fmt_normalized | (a->integer ? 2 : 0)), a->stride, a->fmt_in_bytes,
                                    a->fmt_dst_stride, ogles2_convert_elems))
