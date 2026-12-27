@@ -513,7 +513,7 @@ gain against 1.5 measurable (the sampler: placement, not the work); (4) the unif
 a window that is all of a screen of its own (no copy, `window_is_screen`), and its framebuffer object drawn before the
 default framebuffer's first draw (two jobs a frame, not three).
 
-**Release 1.1 (2026-12-26, the user's request; tag `v1.1` on `es32` and a GitHub release with the six archives and `SHA256SUMS`, the latest one now; next, put off by the user to 2026-12-27: `es32` renamed `main` and made the default branch in place of `gles3`, which has no commit of its own):** the library 1.3 (26.12.2026), all of `es32`'s work since 1.0.3; the compiler unchanged (1.1, its binary and every shipped shader
+**Release 1.1 (2026-12-26, the user's request; tag `v1.1` on `es32` and a GitHub release with the six archives and `SHA256SUMS`, the latest one now; on 2026-12-27 `es32` was renamed `main` and made the default branch in place of `gles3`, see §1):** the library 1.3 (26.12.2026), all of `es32`'s work since 1.0.3; the compiler unchanged (1.1, its binary and every shipped shader
 the same files as beta2's). `release/ReadMe` section 1 is one "New in 1.1" for a user of 1.0.3 (the two betas' lists in it), with the one change to know (RGB565, RGBA4 and RGB5_A1 given as bytes are 16-bit in ES 3 contexts);
 `README.md`, the guide (texels in the format's own type, the prepare tags) and the autodoc (texture formats, `OGLES3OpenVersion(1, 3)`, conformance, what brings `auto` to three buffers: the blits left to the CPU) follow.
 `build_release.sh dist sdl`: the six archives in `release/dist/`, beta2's gone from there.
@@ -4188,6 +4188,12 @@ Mesa's driver, so they could follow later as an extension
 
 ## 1. Where the work lives, and releases
 
+- **Branches since 2026-12-27 (the user's decision):** the work is on `main` of
+  `github.com/ladislawv/ogles3`, its default branch: `es32` renamed, with all its
+  commits. `gles3` stays as the 1.0 branch and has no commit that `main` lacks.
+  Text here from before that day says `es32` for today's `main`, `gles3` for the
+  branch before it, and `main` for the `main` of ogles2's repository
+  (`ogles2/main` in this copy), as in the rest of this section.
 - **Private until released.** The branch `gles3` lives in the private
   repository `github.com/ladislawv/ogles3` (named ogles3.1 until 2026-10-28), in a working copy of its own
   beside the ogles2 clone; the public `github.com/ladislawv/ogles2` is a

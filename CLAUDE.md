@@ -4,7 +4,8 @@ OpenGL ES 2.0 for AmigaOS 3 on the PiStorm's V3D 4.2 GPU (Raspberry Pi 4, Emu68)
 
 **Read first:** [`CONTRIBUTING.md`](CONTRIBUTING.md) (the handbook: build machine, building,
 testing on the Amiga, conventions, traps) and [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
-§13 (status; its "Next" list is the work queue). On branch `gles3` (OpenGL ES 3.0/3.1):
+§13 (status; its "Next" list is the work queue). This repository's work is OpenGL ES 3, on branch `main` (`es32` until
+2026-12-27; `gles3` is the old 1.0 branch, no work goes there):
 [`docs/GLES3_PLAN.md`](docs/GLES3_PLAN.md), "Hand-off of 2026-10-29" at its top, first (performance work, `tools/perf/`; then §1's "Hand-off of 2026-10-27"); this copy's
 builds go to `~/ogles3-build` (`. ./local.env`, not in git).
 
@@ -46,14 +47,13 @@ repositories: git in WSL needs credentials (CONTRIBUTING.md, "Access").
 - Windows Python writes CRLF; files here are LF (`.gitattributes`). Make patches to the
   ported sources against the clones the builds use (`~/ioq3-upstream`, `~/ioq3-amiga-ogles3`, in
   WSL), not against a Windows checkout: git on Windows turns LF into CRLF there.
-- An ogles3.library (ogles2.library on `main`) already in memory stays there: test scripts
+- An ogles3.library (or ogles2.library) already in memory stays there: test scripts
   run `Avail FLUSH` first.
 - An ogles3 installed in the Amiga's `LIBS:` (by the release's `Install-ogles3`) wins over a
   package's `libs/` (added after it), unless the program's own drawer has a newer version
   (`OGLES3Open` since 2026-12-08; at the same version the installed one): check `List LIBS:ogles3#? LIBS:v3dglslc3` before tests.
   The station cannot answer the installer's questions: `Execute Install-ogles3 ALL`.
-- On `gles3` the library is `ogles3.library` 1.0 (docs/GLES3_PLAN.md, the release note at its
-  top): its compiler `v3dglslc3`, cache `OGLES3Cache:`, log `T:ogles3.log`, settings
+- The library is `ogles3.library` 1.3, release 1.1 (docs/GLES3_PLAN.md, "Release 1.1"): its compiler `v3dglslc3`, cache `OGLES3Cache:`, log `T:ogles3.log`, settings
   `ENV:OGLES3/`; the test packages keep their `ogles2-` names.
 - Quake III keeps settings in `home/baseq3/q3config.cfg` between runs: delete it for a clean
   comparison. A timedemo's sound is garbled by nature (it runs faster than real time).
