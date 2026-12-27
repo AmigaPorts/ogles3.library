@@ -1,4 +1,4 @@
-# Working on ogles2
+# Working on ogles3
 
 This is the handbook for picking the project up: where things stand, how to set up a build
 machine, how to build and test, the conventions, and the traps that already cost time.
@@ -11,7 +11,14 @@ document. Read §1 (goals), §7 (runtime design), §8 (the shader pipeline), §9
 there. When something is done, decided or found, update the plan (the relevant section and
 §13) in the same change, rather than writing a separate document.
 
-M0 to M6 are complete (M6's optional rest aside), and M7 nearly: the library runs real GLES2
+That plan began with ogles2.library 1.x, which this library grew from. The OpenGL ES 3 work,
+which is what this repository is for, has its own: [the OpenGL ES 3 plan](docs/GLES3_PLAN.md),
+its newest entries at the top. The current release is 1.1 (library 1.3): all of OpenGL ES 3.1,
+and OpenGL ES 3.2's features but tessellation shaders and `EXT_gpu_shader5`. The work is on the branch
+`main`; `gles3` is the old 1.0 branch. Many names in the sources and the tests (`ogles2_log`,
+the test packages) still say ogles2.
+
+The state of the first plan: M0 to M6 are complete (M6's optional rest aside), and M7 nearly: the library runs real GLES2
 programs and compiles their shaders on the Amiga (`v3dglslc`, a resident compiler server the
 library starts on demand), with framebuffer objects, 4x MSAA, sharing across contexts and
 tasks, SDL2/SDL3 backends, gl4es, glmark2, and Quake III both through gl4es and with
@@ -19,12 +26,14 @@ ioquake3's GLES2 renderer directly (`ports/ioq3-gl2`). dEQP-GLES2's must-pass li
 except the documented deviations, and the release archive (library, compiler, installer, SDK)
 is built by `release/build_release.sh`. What is left (publishing the release; the test
 station's large-reply stall, postponed) is in §13's "Next" list.
+
 [`CLAUDE.md`](CLAUDE.md) has the short version for an AI agent.
 
 ## Setting up a build machine
 
 Ubuntu 24.04, natively or in WSL on Windows. The repository can live anywhere (also on a
-Windows drive, `/mnt/c/...`); the build output goes to `~/ogles2-build`. `tools/amictl` is a
+Windows drive, `/mnt/c/...`); the build output goes to `~/ogles2-build`, or where the working
+copy's `local.env` says (`~/ogles3-build`; `. ./local.env` before building). `tools/amictl` is a
 git submodule (the test station, below): clone with `--recurse-submodules`, or run
 `git submodule update --init` in a clone made without it.
 
@@ -46,24 +55,25 @@ git submodule (the test station, below): clone with `--recurse-submodules`, or r
 ```sh
 make -j8              # library, import library, tests, commands
 make amictl-test      # the test station's server and client, on the PC
-make blake3-test      # ogles2's BLAKE3 against Mesa's (needs the Mesa sources)
+make blake3-test      # the library's BLAKE3 against Mesa's (needs the Mesa sources)
 make test-v3dp        # compiles the test shaders to .v3dp (needs v3dglslc)
 make perf-mgl         # the MiniGL side of the speed comparison (needs MGL_SDK)
 make gl4es            # gl4es for AmigaOS 3 and gears_gl4es (ports/gl4es/README.md)
 bash ports/ioq3/build.sh       # Quake III on gl4es (after make gl4es): ~/ogles2-build/m68k/ioq3
 bash ports/ioq3-gl2/build.sh   # Quake III with renderergl2 (after ports/ioq3): .../ioq3gl2
-bash release/build_release.sh  # the release archives in ~/ogles2-build/release ("dist": also release/dist/; "sdl": the SDL archive too)
+bash release/build_release.sh  # the release archives in ~/ogles3-build/release ("dist": also release/dist/; "sdl": the SDL archive too)
 ```
 
 The release builder needs the shader compiler built both ways (`tools/v3dglslc/build_m68k.sh`
 and `build_host.sh`, checked identical by `compare_v3dp.sh`): the m68k one ships as
-`Libs/v3dglslc`, the host one compiles the examples' shaders. It builds the examples from the
+`Libs/v3dglslc3`, the host one compiles the examples' shaders. It builds the examples from the
 SDK as assembled, with GCC and vbcc, so a broken SDK fails the build. The release's texts are
-in `release/` (`ReadMe`, `Install-ogles2`, the autodoc `ogles2.doc`, the guide
-`GettingStarted.txt`), its examples in `release/examples/`; keep `ogles2.doc` and the guide in
-step with the library's tags, extensions and deviations. It makes three archives: `ogles2-<v>.lha`
-(users), `ogles2-<v>-sdk.lha` (with `SDK/`) and `ogles2-<v>-sdk.zip` (`SDK/` alone, for
-Windows). With `sdl` it also makes `ogles2-<v>-sdl.lha` and `-sdl.zip`: SDL2 and SDL3 built by
+in `release/` (`ReadMe`, `Install-ogles3`, the autodoc `ogles3.doc`, the guide
+`GettingStarted.txt`), its examples in `release/examples/`; keep `ogles3.doc`, the guide (its
+rules for an AI assistant too), the ReadMe and README.md in step with the library's tags,
+extensions and deviations. It makes four archives: `ogles3-<v>.lha`
+(users), `ogles3-<v>-sdk.lha` (with `SDK/`), `ogles3-<v>-sdk.zip` (`SDK/` alone, for
+Windows) and `ogles3-<v>-demos.zip`. With `sdl` it also makes `ogles3-<v>-sdl.lha` and `-sdl.zip`: SDL2 and SDL3 built by
 `ports/sdl2` and `ports/sdl3`, their headers, PiStorm3D's MiniGL SDK (`$PISTORM3D_SDK`), the
 guide `docs/SDL.md` and the examples in `release/examples-sdl/` (built from the assembled SDK
 and SDL archive together); it unpacks over the SDK archive. `release/dist/` holds the current ones, committed for those who work on Windows
@@ -77,8 +87,8 @@ upstream ioquake3 into `~/ioq3-upstream`). `IOQ3_SRC` and `IOQ3_UP_SRC` point th
 of your own instead. Changes to those sources are patches in `ports/ioq3*/patches/`.
 The Quake III game data (`baseq3/pak*.pk3`, a retail copy) is only needed on the Amiga.
 
-**Access:** `ogles2` and `ioq3-amiga` are private GitHub repositories; ask the owner to add
-you as a collaborator. Git inside WSL then needs your GitHub login, which it can take from
+**Access:** `ogles3`, `ogles2` and `ioq3-amiga` are public GitHub repositories: cloning them
+needs no login. To push from WSL, git there needs your GitHub login, which it can take from
 Git for Windows' credential manager (one line, once):
 
 ```sh
@@ -86,9 +96,6 @@ git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git
 ```
 
 Newer Git for Windows installs it under `ucrt64/bin` instead of `mingw64/bin`.
-
-Without it a clone of a private repository fails at once (the scripts never wait for a
-password prompt): `could not clone ... needs git credentials in WSL`.
 
 Every `make` also compiles the library to assembly and runs `tools/check_fpconv.py`, which
 fails the build on a float-to-integer conversion GCC 6 has broken (see Traps).
@@ -102,7 +109,7 @@ is a **package**, `tests/a1200/<name>/`, with:
 - `build.sh`, which fills the package directory (programs, libraries, data);
 - `textfiles`, the scripts and texts copied with Amiga line ends (checked to be ASCII);
 - `Run-*`, the AmigaDOS script: it adds the package's `libs/` to `LIBS:`, runs
-  `Avail FLUSH`, sets `ENV:OGLES2/LogFile`, runs numbered steps (resumable with `FROM=`),
+  `Avail FLUSH`, sets `ENV:OGLES3/LogFile`, runs numbered steps (resumable with `FROM=`),
   and writes everything to `results/`;
 - `ReadMe.txt` for whoever runs it, and `notes-template.txt` for their observations.
 
@@ -122,9 +129,9 @@ the same picture again in every run is what made the repository large. The resul
 ogles2.library 1.x work (up to 2026-10-19) are in the ogles2 repository, not here.
 
 **The release** is tested from its archive, unpacked on the Amiga with its LhA: once with
-nothing installed (the examples run with `ogles2.library`, and `v3dglslc` if they need it, in
-their drawer or its `libs/`: `OGLES2Open()` and the compiler look there when `LIBS:` has
-none), and once installed with `Execute Install-ogles2 ALL` (the station cannot answer the
+nothing installed (the examples run with `ogles3.library`, and `v3dglslc3` if they need it, in
+their drawer or its `libs/`: `OGLES3Open()` and the compiler look there when `LIBS:` has
+none), and once installed with `Execute Install-ogles3 ALL` (the station cannot answer the
 script's `Ask`s: its commands' input is empty, which answers no to each). §13 has the 1.3
 run.
 
@@ -187,7 +194,7 @@ PC, binding framebuffer 0 binds the object the capture reads (`host_hooks.h`).
   and DOS directly, every allocation freed by the context that made it.
 - **Comments** say why, and cite the plan (`plan 7.5`) or the Mesa function a piece of logic
   follows; the GLES 2.0 spec section for API rules. Match the density of the file you edit.
-- **New entry points:** write `ogles2_glFoo(struct OGLES2Context *ctx, ...)` in any file of
+- **New entry points:** write `ogles2_glFoo(struct OGLES3Context *ctx, ...)` in any file of
   `LIB_SRC`; the generator finds it and replaces the stub. `gen/abi_order.txt` is
   append-only: never reorder or delete (retire an entry as `-name`). An extension's entry
   point also needs a `command <name>` line in `gen/api.txt`, and one run of
@@ -207,7 +214,7 @@ Each of these cost real time once.
 - **A stale library in memory.** AmigaOS keeps an opened library resident; with plenty of
   RAM nothing expunges it, and `OpenLibrary` returns the old one even when `LIBS:` points at a
   new file. Every `Run-*` script runs `Avail FLUSH` first, and a log without the
-  `ogles2.library ... init` line means the run used an old library.
+  `ogles3.library ... init` line means the run used an old library.
 - **GCC 6 drops `fintrz`.** bebbo's optimisation pass `e` deletes the truncation of
   float-to-int conversions, so `(int)255.5f` becomes 256. Everything is built with
   `-fbbb=abcfhilmnprsz0` and `check_fpconv.py` guards it.
@@ -264,11 +271,11 @@ Each of these cost real time once.
   package's drawer out with `Assign LIBS: <drawer> REMOVE`.
 - **Two GL programs at once** (a game left running and a test started) can hang the Amiga:
   check with `amictl.py run Status` before starting one.
-- **An installed ogles2 overrides the packages'.** `Run-*` scripts add the package's `libs/`
+- **An installed ogles3 overrides the packages'.** `Run-*` scripts add the package's `libs/`
   with `Assign LIBS: ... ADD`, which goes after the system's `Libs`: with
-  `LIBS:ogles2.library` installed (the release's installer) every package runs that one, and
-  with `LIBS:v3dglslc` installed the compiler is always there. Before running packages, check
-  `List LIBS:ogles2#? LIBS:v3dglslc` on the station; uninstall (ReadMe, "Installing") to test
+  `LIBS:ogles3.library` installed (the release's installer) every package runs that one, and
+  with `LIBS:v3dglslc3` installed the compiler is always there. Before running packages, check
+  `List LIBS:ogles3#? LIBS:v3dglslc3` on the station; uninstall (ReadMe, "Installing") to test
   a build.
 
 ## Licences

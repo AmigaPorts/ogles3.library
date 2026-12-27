@@ -3,11 +3,15 @@ ogles3.library 1.3 (release 1.1) for AmigaOS 3.x on PiStorm
 
 By Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
 
-OpenGL ES 3.1+ for 68k AmigaOS, drawn by the Raspberry Pi 4's GPU
-(Broadcom V3D 4.2) through PiStorm and Emu68.
+OpenGL ES 3.1 with OpenGL ES 3.2 features for 68k AmigaOS, drawn by the
+Raspberry Pi 4's GPU (Broadcom V3D 4.2) through PiStorm and Emu68.
 
-- Programs get OpenGL ES 3.1+ contexts, and OpenGL ES 3.0 and 2.0 ones
-  when they ask.
+- Programs get OpenGL ES 3.1 contexts, or OpenGL ES 2.0 ones when they
+  ask.
+- Of OpenGL ES 3.2, as extensions: geometry shaders, ASTC textures,
+  texture buffers, cube map arrays, advanced blending, sample shading
+  and the rest, but tessellation shaders and EXT_gpu_shader5 (the Pi's
+  GPU driver has neither).
 - Compute shaders, storage buffers and images, instancing, uniform
   buffers, transform feedback, multisampled framebuffers, GLSL ES 3.10
   and 3.00, and everything of OpenGL ES 2.0.
@@ -44,6 +48,10 @@ Execute Install-ogles3, as before. If a beta of 1.0.4 or a test build is
 in LIBS:, do install this one: programs go on using the one in LIBS:
 otherwise. The betas are 1.3 too, tell them apart by the date
 (Version LIBS:ogles3.library FILE FULL).
+
+The archives were made again on 27.12.2026 with corrected texts (the
+SDK's guide said there were no geometry shaders). The library, the
+compiler and the programs are the same: no need to install them again.
 
 Fixed:
 
@@ -396,8 +404,8 @@ The Khronos dEQP conformance lists, each run whole on an A1200, every
 shader compiled by this library's compiler (OpenGL ES 3.1 and 3.0 in
 December 2026 with 1.0.4 beta 1's library, 2.0 in October 2026):
 
-  dEQP-GLES31  30,334 passed, none failed (7,468 cases are OpenGL ES
-               3.2's or of extensions not offered: "not supported")
+  dEQP-GLES31  30,334 passed, none failed (7,468 cases need what the
+               GPU or the library does not have: "not supported")
   dEQP-GLES3   44,281 passed, 1 failed once (not seen again in reruns),
                473 not supported, 13 warnings
   dEQP-GLES2   17,091 passed, 25 cube map cases fail by design (below);
@@ -411,8 +419,8 @@ that passes when run again; that is still being looked at.
 
 The SDK's ogles3.doc lists the deviations: cube maps always filter
 seamlessly, multisampling is always 4x, 32-bit float textures filter
-nearest, and there are no OpenGL ES 3.2 contexts and no tessellation
-shaders.
+nearest, and there are no OpenGL ES 3.2 contexts, no tessellation shaders
+and no EXT_gpu_shader5.
 
 
 13. Licence

@@ -559,8 +559,15 @@ SDL archives.
 already, what is not there, a geometry shader), since this is the first release on `main` that has them; they came in 1.0.1, which
 the text says. Its counts taken anew from the sources: 314 functions of ES 3.1 (`gl31.h`, none missing, no stubs) and 112 more (the "366" was wrong),
 83 extensions in a 3.1 context (57 in 1.0), 53 in a 2.0 one. The shader and the calls it shows compile (`v3dglslc`, the 1.1 SDK).
-**To correct with the next archives:** `GettingStarted.txt` says twice that there are no geometry shaders (the deviations of section 9, the
-rules for an assistant in section 10), and `ogles3.doc`'s CONTEXT VERSIONS shows `ogles3.library 1.2`.
+**The 1.1 archives made again with corrected texts (2026-12-27, the user's request: "update all that needs updating"):** the guide
+said there were no geometry shaders (twice), that shaders are GLSL ES 1.00 only, that ETC1 is decoded at upload and framebuffer objects
+have no MSAA; it named `libs/v3dglslc` and a cache with no drawers. It now has OpenGL ES 3.2's features (section 2, and the rules for an
+assistant) and collects a program's binaries from `T:` with the `OGLES3Cache:` assign away (flat there, `compiler.c`; from the code, not run: the
+A1200 was off). `ogles3.doc`: `GL_VERSION`'s 1.3, what of ES 3.2 is missing, the hash with a geometry shader, float targets and their
+`glReadPixels` in 3.x contexts. `release/ReadMe`, `ReadMe-SDL`, `docs/SDL.md` (full screen has no copy; ES 3.x goes to ogles3), the bug report form
+(it asked for ogles2's log), `CONTRIBUTING.md` and `CLAUDE.md` (ogles2's names; the repositories are public). Compared file by
+file with `v1.1`'s: only these texts differ, the library, the compiler, the programs and the headers are the same files; the demos zip has no change and
+was kept. The five archives and `SHA256SUMS` replaced in the GitHub release; the tag `v1.1` stays on `b73c141`.
 
 **The binner's tile state address (`ogles2`'s GitHub issue 7; fixed 2026-12-10,
 released in 1.0.4-beta1).** `V3D_T0QTS_ENABLE` was byte-swapped twice, so the GPU never took our tile state buffer:

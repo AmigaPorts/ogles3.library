@@ -1,6 +1,7 @@
-# ogles2: notes for Claude
+# ogles3: notes for Claude
 
-OpenGL ES 2.0 for AmigaOS 3 on the PiStorm's V3D 4.2 GPU (Raspberry Pi 4, Emu68).
+OpenGL ES 3.1, with OpenGL ES 3.2 features as extensions, for AmigaOS 3 on the PiStorm's
+V3D 4.2 GPU (Raspberry Pi 4, Emu68). Grown from ogles2.library 1.x (its own repository).
 
 **Read first:** [`CONTRIBUTING.md`](CONTRIBUTING.md) (the handbook: build machine, building,
 testing on the Amiga, conventions, traps) and [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
@@ -12,13 +13,13 @@ builds go to `~/ogles3-build` (`. ./local.env`, not in git).
 ## Build machine
 
 Ubuntu 24.04, on Windows inside WSL; everything builds there, the repository may live on a
-Windows drive (`/mnt/c/...`), output goes to `~/ogles2-build`; the release archive is built
+Windows drive (`/mnt/c/...`), output goes to `~/ogles3-build` (`local.env`); the release archive is built
 by `bash release/build_release.sh` (CONTRIBUTING.md, "Building"; `sdl` adds the SDL archive); `... dist` also refreshes the
 committed archives in `release/dist/` (only when a release changes: ~10 MB of history each). Set it up with the scripts in
 [`dev/host-setup/`](dev/host-setup/README.md) in the order its README gives (the toolchains
 take hours). Ports fetch their own sources at pinned commits on first build (gl4es, SDL2/3,
-Quake III: `ports/ioq3/sources.sh`). `ogles2` and `ioq3-amiga` are private GitHub
-repositories: git in WSL needs credentials (CONTRIBUTING.md, "Access").
+Quake III: `ports/ioq3/sources.sh`). The GitHub repositories are public; pushing from WSL
+needs credentials (CONTRIBUTING.md, "Access").
 
 ## Rules
 

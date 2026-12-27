@@ -15,9 +15,10 @@ ogles3.library/aglGetProcAddress
 ogles3.library/--background--                   ogles3.library/--background--
 
    PURPOSE
-       OpenGL ES 3.1+ (and 3.0 and 2.0) for AmigaOS 3.x on a PiStorm with
-       a Raspberry Pi 4 (or CM4) running Emu68: the GL functions are drawn by
-       the Pi's GPU (Broadcom V3D 4.2). The API is source-compatible with
+       OpenGL ES 3.1 with OpenGL ES 3.2 features as extensions (and 3.0 and
+       2.0) for AmigaOS 3.x on a PiStorm with a Raspberry Pi 4 (or CM4)
+       running Emu68: the GL functions are drawn by the Pi's GPU (Broadcom
+       V3D 4.2). The API is source-compatible with
        AmigaOS 4's ogles2.library for GLES2 code: the GL functions with
        their standard names, and the agl* context calls described here.
 
@@ -87,7 +88,7 @@ ogles3.library/--background--                   ogles3.library/--background--
        A context is OpenGL ES 3.1 unless OGLES3_CCT_PISTORM_ES_VERSION asks
        for another: 20 gives OpenGL ES 2.0, 30 and 31 give 3.1 (the
        highest the library has). GL_VERSION reads "OpenGL ES 3.1
-       ogles3.library 1.2" ("OpenGL ES 2.0 ..." in a 2.0 context), and
+       ogles3.library 1.3" ("OpenGL ES 2.0 ..." in a 2.0 context), and
        GL_SHADING_LANGUAGE_VERSION "OpenGL ES GLSL ES 3.10" ("1.00"). A
        3.1 context takes GLSL ES 1.00, 3.00 and 3.10 shaders; a 2.0 context
        1.00 only. Contexts share objects only with contexts of their own
@@ -141,6 +142,11 @@ ogles3.library/--background--                   ogles3.library/--background--
        GL_PRIMITIVES_GENERATED; separable programs with a geometry stage,
        in program pipelines too).
 
+       So a 3.1 context has all of OpenGL ES 3.2's features but tessellation
+       shaders and EXT_gpu_shader5, under their extensions' names:
+       glTexBufferEXT, not glTexBuffer, and in shaders "#version 310 es"
+       with the #extension line. GettingStarted.txt, section 2, lists them.
+
        KHR_debug: debug messages with their filters and debug groups, the
        message log (64 messages of at most 256 characters) or the
        program's callback, and labels on every kind of object. Every GL
@@ -154,8 +160,10 @@ ogles3.library/--background--                   ogles3.library/--background--
        GL_RG16F_EXT and GL_R16F_EXT renderbuffers are colour attachments;
        what is drawn into them keeps values outside [0, 1], blended as
        floats. With EXT_draw_buffers they mix with 8-bit targets in one
-       framebuffer. Half-float RGB and 32-bit float textures are not
-       colour-renderable.
+       framebuffer. Half-float RGB textures are not colour-renderable, nor
+       are 32-bit float ones in OpenGL ES 2.0 contexts; in 3.x contexts
+       EXT_color_buffer_float adds GL_R32F, GL_RG32F, GL_RGBA32F and
+       GL_R11F_G11F_B10F (the 32-bit ones without multisampling).
 
        Their functions are reached through <proto/ogles3.h> by name, or
        through aglGetProcAddress(). AmigaOS 4's extras glPolygonMode,
@@ -234,7 +242,7 @@ ogles3.library/--background--                   ogles3.library/--background--
    CONFORMANCE
        Khronos dEQP, each list run whole on an A1200 (1.1's changes since:
        the groups they touch): dEQP-GLES31 30,334 passed and none failed
-       (OpenGL ES 3.2's cases and those of extensions not offered report
+       (cases that need what the GPU or the library does not have report
        "not supported"); dEQP-GLES3 44,281 passed, 1 failed once and passed
        in every rerun; dEQP-GLES2 17,091 passed, the cube map cases of
        --deviations-- fail. A few times the whole Amiga stopped hours into
@@ -251,7 +259,7 @@ ogles3.library/--shaders--                         ogles3.library/--shaders--
 
    PROGRAMS AND BINARIES
        The GPU runs machine code that Mesa's V3D compiler produces. The
-       compiler ships as a separate program, v3dglslc (19 MB), which the
+       compiler ships as a separate program, v3dglslc3 (19 MB), which the
        library starts as a server when it first needs it. glLinkProgram
        looks for a program's binary in this order:
 
@@ -280,7 +288,8 @@ ogles3.library/--shaders--                         ogles3.library/--shaders--
        there.
 
        <hash> is the first 24 hexadecimal digits of the BLAKE3 hash of the
-       two sources, byte for byte; attribute bindings are not part of it.
+       shaders' sources (vertex, geometry if there is one, fragment), byte
+       for byte; attribute bindings are not part of it.
        So a program can ship its binaries and run without the compiler:
        compile them on a PC with the offline compiler (the source
        distribution's tools/v3dglslc, v3dp/split_shaders.py and
@@ -309,7 +318,7 @@ ogles3.library/--shaders--                         ogles3.library/--shaders--
 
 ogles3.library/--deviations--                   ogles3.library/--deviations--
 
-   Where ogles3.library differs from the GLES 2.0 specification or from
+   Where ogles3.library differs from the OpenGL ES specifications or from
    AmigaOS 4's ogles2.library:
 
    - Cube maps are always filtered seamlessly across face edges (the
@@ -317,17 +326,20 @@ ogles3.library/--deviations--                   ogles3.library/--deviations--
      alone. 25 dEQP-GLES2 cube map cases fail for this reason.
    - EXT_draw_buffers: a program that writes gl_FragColor draws into the
      first render target only (the extension writes it to every one).
-   - A half-float colour buffer (EXT_color_buffer_half_float) is read by
-     glReadPixels as GL_RGBA, GL_UNSIGNED_BYTE only, clamped to [0, 1];
-     sample it as a texture to see its values.
+   - In an OpenGL ES 2.0 context a half-float colour buffer
+     (EXT_color_buffer_half_float) is read by glReadPixels as GL_RGBA,
+     GL_UNSIGNED_BYTE only, clamped to [0, 1]; sample it as a texture to
+     see its values. In 3.x contexts float buffers are read as GL_RGBA,
+     GL_FLOAT.
    - glPolygonMode takes GL_FRONT_AND_BACK only: the hardware has one mode
      for both faces.
    - Multisampling is always 4x: a request for 1 to 4 samples (a
      renderbuffer, a multisample texture, the default framebuffer) gets
      4, and GL_MAX_SAMPLES is 4.
    - Textures of 32-bit float formats are sampled with nearest filtering.
-   - No OpenGL ES 3.2 contexts and no tessellation shaders; ES 3.2's
-     other features come as the extensions above.
+   - No OpenGL ES 3.2 contexts ("#version 320 es" is refused), no
+     tessellation shaders and no EXT_gpu_shader5; ES 3.2's other features
+     come as the extensions above.
    - Each draw of a geometry shader that feeds back (transform feedback),
      and each one GL_PRIMITIVES_GENERATED counts (also one with primitive
      restart or a command the GPU wrote), waits for the GPU, which counts
@@ -513,7 +525,7 @@ ogles3.library/aglCreateContext2               ogles3.library/aglCreateContext2
            OGLES3_CCT_GET_WIDTH, OGLES3_CCT_GET_HEIGHT (ULONG *): receive
                the surface size.
            OGLES3_CCT_PISTORM_GET_WINDOW (struct Window **): receives the
-               window that gets input (yours, ogles2's own, or the
+               window that gets input (yours, ogles3's own, or the
                fullscreen backdrop window); NULL for a bitmap.
 
        The viewport and scissor start at the surface's size.
@@ -550,7 +562,7 @@ ogles3.library/aglDestroyContext               ogles3.library/aglDestroyContext
        Waits for the context's GPU work, then frees it and everything it
        owns. Objects shared with other contexts stay while one of them
        remains. A window or bitmap of the program's own stays open; a
-       window or screen ogles2 opened is closed. If it was the current
+       window or screen ogles3 opened is closed. If it was the current
        context, there is no current context afterwards.
 
    SEE ALSO

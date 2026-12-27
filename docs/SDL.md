@@ -1,6 +1,6 @@
 # SDL2 and SDL3 with ogles3.library
 
-This project adds an OpenGL ES 2.0 backend to the 68k AmigaOS 3 versions of SDL2
+This project adds an OpenGL ES backend (2.0, 3.0 and 3.1) to the 68k AmigaOS 3 versions of SDL2
 and SDL3. With it, SDL programs draw through the PiStorm's VideoCore GPU
 (ogles3.library) instead of the CPU or MiniGL.
 
@@ -20,9 +20,9 @@ code; built in `Examples/SDL/`). Or build them from the source tree (below).
 
 ## What it adds
 
-1. **An ogles2 GL context backend** (`src/video/amigaos3/SDL_os3opengles2.c`,
+1. **An ogles3 GL context backend** (`src/video/amigaos3/SDL_os3opengles2.c`,
    derived from AmigaOS 4's `SDL_os4opengles2.c`). A program that asks SDL for
-   an OpenGL ES 2.0 context gets one from ogles3.library on its SDL window:
+   an OpenGL ES context gets one from ogles3.library on its SDL window:
    - `SDL_GL_CreateContext`, `SDL_GL_SwapWindow`, `SDL_GL_GetProcAddress` work
      as on other platforms;
    - `SDL_GL_SetSwapInterval(1)` gives vsync (`OGLES3_CCT_VSYNC`), 0 turns it off;
@@ -34,7 +34,7 @@ code; built in `Examples/SDL/`). Or build them from the source tree (below).
    that use only the 2D API (`SDL_CreateRenderer`, textures, `SDL_RenderCopy` /
    `SDL_RenderTexture`, lines, rectangles, rotation, blending) are drawn by the GPU
    with no GL code of their own.
-3. **The backend is chosen by profile**, as on AmigaOS 4: an ES 2.x request
+3. **The backend is chosen by profile**, as on AmigaOS 4: an ES 2.x or 3.x request
    (`SDL_GL_CONTEXT_PROFILE_ES`, which the GLES2 renderer makes) goes to
    ogles3.library; any other GL request still goes to minigl.library. Existing
    MiniGL programs behave as before.
@@ -67,7 +67,8 @@ code; built in `Examples/SDL/`). Or build them from the source tree (below).
   same GLSL ES shaders. That includes SDL's `testgles2` and the GLES2 renderer
   itself, which were not modified for AmigaOS 3.
 - **Real shaders.** GLSL ES 1.00, 3.00 and 3.10, framebuffer objects, float textures,
-  4x MSAA and the extensions of ogles3.library 1.1, none of which MiniGL offers.
+  4x MSAA, compute shaders, and OpenGL ES 3.2 features as extensions (geometry shaders,
+  ASTC textures, texture buffers and more), none of which MiniGL offers.
 - **Vsync without tearing**, in a window and full screen.
 - **Nothing lost.** Audio, input, timers, threads and MiniGL programs work as in
   the SDL_68k releases.
@@ -78,13 +79,13 @@ code; built in `Examples/SDL/`). Or build them from the source tree (below).
   (Picasso96 or CyberGraphX), a 32-bit RTG screen (SDL's full screen also opens
   one).
 - `ogles3.library` and, for any program that compiles shaders at run time, the
-  compiler `v3dglslc`, installed in `LIBS:` (`Install-ogles3`) or in the
+  compiler `v3dglslc3`, installed in `LIBS:` (`Install-ogles3`) or in the
   program's drawer (`PROGDIR:libs/` or `PROGDIR:`).
 - **SDL's GLES2 renderer writes its shaders at run time**, so 2D programs need
   the compiler too. The first run compiles each shader (about a second each);
   the results go to `OGLES3Cache:` (or `T:`) and later runs load them. To ship
-  without the compiler, run the program once and ship the `.v3dp` and `.v3ds`
-  files from the cache in a `shaders/` drawer beside the program (see `release/GettingStarted.txt`, the
+  without the compiler, run the program once and ship the files from the cache's
+  drawers in a `shaders/` drawer beside the program (see `GettingStarted.txt`, the
   section on shaders).
 - `minigl.library` is linked in (for the MiniGL path) but only opened by
   programs that ask for desktop GL.
@@ -126,7 +127,7 @@ Use `-lm881`, not `-lm`: with clib2, `-lm` links libnix's maths, which gives
 wrong `sqrtf`/`cosf`. Build with `-fbbb=abcfhilmnprsz0` (no `e`): GCC 6.5's
 pass `e` drops the rounding of float-to-integer conversions.
 
-Include paths: the ogles2 SDK's `include/`, `SDL2/include` or `SDL3/include`, and
+Include paths: the ogles3 SDK's `include/`, `SDL2/include` or `SDL3/include`, and
 `MiniGL/minigl-shared-library/include` (SDL's `SDL_opengl.h` includes `<proto/minigl.h>`).
 
 You do not call `OGLES3Open()` yourself: SDL opens ogles3.library when it loads
@@ -166,11 +167,11 @@ SDL_SetRenderVSync(r, 1);
 Without the hint (SDL2) or the name (SDL3), SDL picks the first renderer that
 works; naming `"opengles2"` makes sure it is the GPU one.
 
-### Your own OpenGL ES 2.0 code (SDL2; SDL3 is the same with its names)
+### Your own OpenGL ES code (SDL2; SDL3 is the same with its names)
 
 ```c
 SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
-SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);   /* 3 and 1 for OpenGL ES 3.1 */
 SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
@@ -191,19 +192,21 @@ SDL_GL_DeleteContext(ctx);                 /* SDL3: SDL_GL_DestroyContext */
 ```
 
 The profile request is what selects ogles3.library. A program that does not set
-`SDL_GL_CONTEXT_PROFILE_ES` and version 2 gets MiniGL.
+`SDL_GL_CONTEXT_PROFILE_ES` and version 2 or 3 gets MiniGL.
 
 ## Things to know
 
 - **Windows draw through an offscreen bitmap** blitted into the window
-  (`ClipBlit`), so windows can overlap and move. SDL's full screen on these
-  ports is a window on its own screen and takes the same path.
-- **No `glFinish` before a swap is needed or wanted:** ogles2 overlaps the next
+  (`ClipBlit`), so windows can overlap and move. SDL's full screen is a window that
+  is all of a 32-bit screen of its own: the GPU draws straight into that screen, with
+  no copy.
+- **No `glFinish` before a swap is needed or wanted:** ogles3 overlaps the next
   frame's CPU work with the GPU render.
 - **Shaders compile on the Amiga** the first time (about a second each, once).
-  Ship the cache's `.v3dp` and `.v3ds` files in `shaders/` to start instantly.
+  Ship the cache's files in `shaders/` to start instantly.
 - **OpenGL ES 2.0 to 3.1.** A program asks SDL for profile ES and version 2.0, 3.0 or
-  3.1 (3.0 and 3.1 give OpenGL ES 3.1; 3.2 is refused). SDL's desktop-GL renderer does
+  3.1 (3.0 and 3.1 give OpenGL ES 3.1; 3.2 is refused, its features are extensions of a
+  3.1 context). SDL's desktop-GL renderer does
   not run on ogles3; for desktop GL code use gl4es (`ports/gl4es`), or SDL's MiniGL path.
 - **Audio (SDL2):** SDL picks Paula (`audio.device`) first, then AHI. SDL2_68k
   reads no Amiga environment variable (its `SDL_getenv` is SDL's own table), so

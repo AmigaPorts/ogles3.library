@@ -152,8 +152,8 @@ With VSYNC, the frame rate is held at the display's (50 or 60).
 
 Building
 --------
-In WSL with bebbo's amiga-gcc (as ogles2 uses: TC=~/amiga-gcc-install) and,
-for the compiled shaders, the offline compiler of the ogles2 sources:
+In WSL with bebbo's amiga-gcc (as ogles3 uses: TC=~/amiga-gcc-install) and,
+for the compiled shaders, the offline compiler of the ogles3 sources:
 
     make          boing2026
     make shaders  build/v3dp/<hash>.v3dp
