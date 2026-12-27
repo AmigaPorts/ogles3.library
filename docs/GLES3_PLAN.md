@@ -555,6 +555,12 @@ Run on the A1200 from the user archive, 1.0.3 in `LIBS:`: `m9_tilestate` PASS, a
 (the installed 1.2). **Found, not new:** `juggler-ogles3` stopped by Ctrl-C does not close its context (20.8 MB of GPU memory and the
 library stay until a reboot), the same with 1.0.3; `boingswarm-ogles3` seemingly too (36.5 MB). Ended by FRAMES they return all. Not run: the demos, SDK and
 SDL archives.
+**README.md's front (2026-12-27, the user's request):** begins with OpenGL ES 3.2's features (a table by feature, what 1.0 had
+already, what is not there, a geometry shader), since this is the first release on `main` that has them; they came in 1.0.1, which
+the text says. Its counts taken anew from the sources: 314 functions of ES 3.1 (`gl31.h`, none missing, no stubs) and 112 more (the "366" was wrong),
+83 extensions in a 3.1 context (57 in 1.0), 53 in a 2.0 one. The shader and the calls it shows compile (`v3dglslc`, the 1.1 SDK).
+**To correct with the next archives:** `GettingStarted.txt` says twice that there are no geometry shaders (the deviations of section 9, the
+rules for an assistant in section 10), and `ogles3.doc`'s CONTEXT VERSIONS shows `ogles3.library 1.2`.
 
 **The binner's tile state address (`ogles2`'s GitHub issue 7; fixed 2026-12-10,
 released in 1.0.4-beta1).** `V3D_T0QTS_ENABLE` was byte-swapped twice, so the GPU never took our tile state buffer:

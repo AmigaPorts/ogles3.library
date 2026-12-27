@@ -1,37 +1,126 @@
-# ogles3.library: OpenGL ES 3.1+ for the classic Amiga
+# ogles3.library: OpenGL ES 3.1 with ES 3.2 features for the classic Amiga
 
 **Modern GPU graphics for AmigaOS 3.x.** On an Amiga with a
 [PiStorm](https://github.com/captain-amygdala/pistorm) and a Raspberry Pi 4, `ogles3.library`
-gives 68k programs real OpenGL ES 3.1+, with compute shaders and GLSL ES 3.10, drawn by the Pi's
-VideoCore GPU (Broadcom V3D 4.2) under [Emu68](https://github.com/michalsc/Emu68).
+gives 68k programs real OpenGL ES 3.1 and nearly everything OpenGL ES 3.2 added to it: compute
+shaders, geometry shaders, ASTC textures, GLSL ES 3.10. The Pi's VideoCore GPU (Broadcom V3D 4.2)
+draws it, under [Emu68](https://github.com/michalsc/Emu68).
 
 It is the same API that phones, browsers and game engines use, and the same `agl*` context calls
 AmigaOS 4's ogles2.library has: OpenGL ES 2.0, 3.0 and 3.1 code from Linux, Android, the web or
 OS4 compiles and runs on the classic Amiga.
 
-**Current release: 1.1** (library 1.3), in [`release/dist/`](release/dist/).
+**Current release: 1.1** (library 1.3): [download it](https://github.com/ladislawv/ogles3/releases/latest),
+or take the archives from [`release/dist/`](release/dist/).
 
-New in 1.1, since 1.0.3 (the whole list: [`release/ReadMe`](release/ReadMe)):
+## New: OpenGL ES 3.2 features
+
+OpenGL ES 3.2 is OpenGL ES 3.1 with some twenty extensions made part of the standard. ogles3 has
+all of them but two, tessellation shaders and `EXT_gpu_shader5`, which the Pi 4's GPU driver does
+not have either ([below](#what-is-not-there)).
+
+New since release 1.0:
+
+| Feature | What a program can do with it | Extensions |
+|---|---|---|
+| **Geometry shaders** | Make, change or drop whole primitives on the GPU: sprites and sparks from points, trails, grass, outlines. Up to 256 vertices from each primitive, 32 invocations, lines and triangles with adjacency, transform feedback of the result | `EXT_`/`OES_geometry_shader`, `EXT_`/`OES_geometry_point_size` |
+| **Layered rendering** | Draw into all layers of an array texture (up to 256), the six faces of a cube map or the slices of a 3D texture in one pass; the geometry shader picks the layer with `gl_Layer` | the same (`glFramebufferTextureEXT`) |
+| **ASTC textures** | Compressed textures the GPU reads as they are, from 8 down to 0.9 bits a texel: all 14 block sizes from 4x4 to 12x12, linear and sRGB, in 2D, array and cube map textures | `KHR_texture_compression_astc_ldr` |
+| **Texture buffers** | Read a buffer object in a shader as one long array of texels, for data too large for a uniform block | `EXT_`/`OES_texture_buffer` |
+| **Cube map arrays** | Many cube maps in one texture: reflections or point light shadows without changing textures | `EXT_`/`OES_texture_cube_map_array` |
+| **Advanced blending** | The 15 blend modes of paint programs: multiply, screen, overlay, colour dodge, soft light, hue, luminosity and the others. Coherent: no barrier between draws | `KHR_blend_equation_advanced`, `_coherent` |
+| **Blending for each target** | With several render targets, a blend mode and a colour mask for each one | `EXT_`/`OES_draw_buffers_indexed` |
+| **Image copies** | Copy between textures and renderbuffers with one call, `glCopyImageSubData`: also compressed, depth, stencil and multisample ones | `EXT_`/`OES_copy_image` |
+| **Sample shading** | Run the fragment shader for each sample, so that 4x MSAA also smooths what is inside a triangle; `gl_SampleID`, `gl_SampleMask`, `interpolateAtSample` | `OES_sample_shading`, `OES_sample_variables`, `OES_shader_multisample_interpolation` |
+| **Multisample array textures** | 4x multisampled 2D array textures, read sample by sample in a shader | `OES_texture_storage_multisample_2d_array` |
+| **Stencil textures** | Stencil-only textures, to draw into and to read in a shader | `OES_texture_stencil8` |
+| **Border colour** | `GL_CLAMP_TO_BORDER`: a colour of your own outside the texture, for shadow maps and decals | `EXT_`/`OES_texture_border_clamp` |
+| **Robustness** | Reads that cannot run past the program's own memory: `glReadnPixels`, `glGetnUniform*` | `KHR_`/`EXT_robustness` |
+
+Two extensions that are not in OpenGL ES 3.2 came with them: `EXT_shader_framebuffer_fetch` (a
+fragment shader reads the pixel it is about to write, for blending of your own) and
+`EXT_texture_sRGB_decode`.
+
+The rest of OpenGL ES 3.2 was in 1.0 already: debug output (`KHR_debug`), rendering into float
+textures (`EXT_color_buffer_float`), image atomics (`OES_shader_image_atomic`), draws with a base
+vertex (`EXT_`/`OES_draw_elements_base_vertex`), shader interface blocks
+(`EXT_`/`OES_shader_io_blocks`), implicit conversions in shaders
+(`EXT_shader_implicit_conversions`) and bounding boxes (`EXT_`/`OES_primitive_bounding_box`; kept
+and answered, but this GPU has no use for them).
+
+**Tested on a real A1200.** Of the 37,802 cases in our dEQP-GLES31 list (Khronos' conformance
+tests), 1.0 passed 13,746; now 30,334 pass and none fails. The others report "not supported". (The
+whole list ran with 1.1's first beta, and what later changes touch was run again.)
+
+**See it run:** the demo Boing Fluid Storm draws its trails with geometry shaders.
+
+### Using them
+
+A context is OpenGL ES 3.1, which it is by default, and these features are its extensions. So a
+program looks for the extension in `glGetString(GL_EXTENSIONS)`, calls the functions by their
+extension names (`glTexBufferEXT`, not `glTexBuffer`; all are in `<proto/ogles3.h>`), and its
+shaders name the extension under `#version 310 es`. This geometry shader turns every point into a
+square:
+
+```glsl
+#version 310 es
+#extension GL_EXT_geometry_shader : require
+layout(points) in;
+layout(triangle_strip, max_vertices = 4) out;
+uniform vec2 size;
+out vec2 uv;
+void main()
+{
+    for (int i = 0; i < 4; i++) {
+        uv = vec2(i & 1, i >> 1);
+        gl_Position = gl_in[0].gl_Position + vec4((uv - 0.5) * size, 0.0, 0.0);
+        EmitVertex();
+    }
+}
+```
+
+It is compiled with `glCreateShader(GL_GEOMETRY_SHADER_EXT)` and attached to the program beside the
+vertex and the fragment shader; `glDrawArrays(GL_POINTS, ...)` then draws the squares.
+
+### What is not there
+
+- **Tessellation shaders and `EXT_gpu_shader5`.** Mesa's driver for this GPU has neither.
+- **OpenGL ES 3.2 contexts.** The standard asks for tessellation, so `GL_VERSION` says OpenGL ES 3.1,
+  a request for a 3.2 context is refused, and so are shaders that begin with `#version 320 es`.
+- **A few formats:** ASTC HDR and 3D textures, and texture buffers of three 32-bit components
+  (`GL_RGB32F` and the integer ones).
+
+## Also new in 1.1
+
+Since 1.0.3 (the whole list: [`release/ReadMe`](release/ReadMe)):
 
 - **Safe beside other GPU programs.** A program drawing with ogles3 no longer writes over the GPU
   memory of another program using the GPU at the same time, a fault of all earlier releases.
 - **Scenes of many meshes twice as fast.** 400 meshes, each with its own vertex array object, went
   from 15.2 to about 7.5 us a draw on our A1200.
 - **Slow paths made fast.** `glBlitFramebuffer` drawn by the GPU (640x480: 104 to 2.8 ms),
-  `glReadPixels`, uploads of float and 10-bit textures, draws into framebuffer objects, 16-bit
-  vertex arrays.
+  `glReadPixels` (12 to 3 ms), uploads of float, integer and 10-bit textures (up to 30 times),
+  draws into framebuffer objects, 16-bit vertex arrays.
 - **Loading ahead.** New tags make a texture or a mesh ready for the GPU before its first draw.
+- **Sharing without locks.** A new tag for contexts that share objects but are all used by one task.
 - **Right pictures.** Textures of OpenGL ES 3 programs are kept in the sized format asked for
-  (`GL_RGBA16F` given as floats is filtered and has mipmaps), and 4x MSAA keeps its edges in a frame
-  that is read from or flushed.
+  (`GL_RGBA16F` given as floats is filtered and has mipmaps), 4x MSAA keeps its edges in a frame
+  that is read from or flushed, and indices written by the GPU draw right with a base vertex.
 
 *One change to know:* in OpenGL ES 3 programs `GL_RGB565`, `GL_RGBA4` and `GL_RGB5_A1` textures given
 as bytes are really 16-bit now, as asked for. Ask for `GL_RGB8` or `GL_RGBA8` to keep all colours.
 
-Earlier: 1.0.3 brought double and triple buffering full screen without tearing (off by default:
-`ENV:OGLES3/Buffers auto`); 1.0.2 faster frames for programs that do not clear each one, and faster
-compute; 1.0.1 extensions toward OpenGL ES 3.2 (geometry shaders, texture buffers, cube map arrays,
-ASTC, advanced blending and others) and vsync without lost refreshes.
+## New in 1.0.1 to 1.0.3
+
+- **1.0.3:** double and triple buffering full screen without tearing (off by default:
+  `ENV:OGLES3/Buffers auto`). What a fragment shader writes into storage buffers, counters or images
+  is no longer lost in some frames.
+- **1.0.2:** faster frames for programs that do not clear each one (Quake III at 1920x1080: 60 to
+  65 fps), and faster compute on large buffers.
+- **1.0.1:** the OpenGL ES 3.2 features above; vsync without lost refreshes; 16-bit textures
+  uploaded 3.4 times faster; a compiled-shader cache for each compiler version.
+
+## Good to know
 
 *Known issue:* a few times, hours into conformance runs, the whole Amiga stopped on a case that
 passes when run again; that is still being looked at. Please report what goes wrong.
@@ -46,11 +135,12 @@ once, and programs written for ogles2 keep using it.
 
 ## Why it matters
 
-- **OpenGL ES 3.1+.** Compute shaders, shader storage buffers, image load/store, atomic
+- **OpenGL ES 3.1, and 3.2's features.** Geometry shaders, ASTC, texture buffers and the rest of the
+  table above; compute shaders, shader storage buffers, image load/store, atomic
   counters, indirect draws, separate shader programs, multisample textures; and all of OpenGL
   ES 3.0: instancing, uniform buffers, vertex array objects, transform feedback, multisampled
   framebuffer objects, integer and float render targets, 3D and array textures, sampler
-  objects, ETC2/EAC, sync and queries. Programs get an OpenGL ES 3.1+ context by default, an
+  objects, ETC2/EAC, sync and queries. Programs get an OpenGL ES 3.1 context by default, an
   OpenGL ES 2.0 one when they ask.
 - **Real shaders.** GLSL ES 1.00, 3.00 and 3.10, compiled by Mesa's own V3D compiler, running
   *on the Amiga*: a program hands the library its shader source, and it is compiled at link
@@ -63,8 +153,9 @@ once, and programs written for ogles2 keep using it.
   dEQP-GLES31 30,334 passed and none failed, dEQP-GLES3 44,281 passed and one failed once (it passes
   when run again), both with 1.1's first beta, the groups later changes touch run again since;
   dEQP-GLES2 passes but for 25 cube-map cases, where the GPU filters edges seamlessly (as GLES 3
-  requires). Cases of OpenGL ES 3.2 and of extensions not offered report "not supported".
-- **Complete.** All of OpenGL ES 3.1 (366 GL entry points) and 51 extensions: KHR_debug,
+  requires). Cases that need what this GPU or the library does not have report "not supported".
+- **Complete.** All 314 functions of OpenGL ES 3.1 and 112 more, for extensions; 83 extensions
+  listed in an OpenGL ES 3.1 context, 53 in a 2.0 one: OpenGL ES 3.2's above, KHR_debug,
   float and half-float render targets, S3TC/DXT and ETC1 compression, clip control, anisotropic
   filtering, 4x MSAA with alpha-to-coverage, debug markers and more. OpenGL ES 2.0 contexts get
   ES 3.0's features as GLES2 extensions (OES_texture_3D, EXT_texture_storage, EXT_texture_rg,
@@ -103,7 +194,8 @@ free. The first four also have their ES 2.0 way (key E) to compare.
 Most graphics software written in the last fifteen years targets OpenGL ES or something it maps
 onto: game engines, emulators with shader-based video, SDL games, and the GPU paths of large
 applications such as web-browser engines. OpenGL ES 3.x adds what newer engines expect: instanced
-drawing, uniform buffers, multiple render targets for deferred shading, and compute. With ogles3
+drawing, uniform buffers, multiple render targets for deferred shading, compute, and from 3.2
+geometry shaders, texture buffers and ASTC. With ogles3
 the graphics side of such a port to the classic Amiga is solved; what remains is the CPU and OS
 code.
 
