@@ -1,0 +1,6 @@
+Boing Swarm on V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM (OpenGL ES 3.1 ogles3.library 1.1), 640x480, 16384 boids, MSAA off
+an idle 68k: 250463625 counts a second (the busy share's measure)
+  0.0 s: the gathering
+150 frames in 1.48 s: 101.1 fps
+the 68k busy 100% on average (never idle: ogles3 waits for the GPU on it)
+its own work 0.08 ms a frame

@@ -62,7 +62,7 @@ build)
         P=$WORK/pkg/ogles2-q3$v
         rm -rf "$P"
         cp -r "$REPO/tests/a1200/out/ogles2-m6-5" "$P"
-        rm -rf "$P/results" "$P/cache/"*
+        rm -rf "$P/results" "$P/cache/"* "$P/bin/shaders" # build 299's, not these games'
         cp "$WORK/$v/quake3-gl2" "$P/bin/"
         cp "$WORK/o2/"*.dll "$P/bin/"
         cp "$WORK/o2/"*.dll "$P/home/baseq3/"

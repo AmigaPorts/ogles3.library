@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.14)
-project(ogles3.library VERSION 1.0.9 LANGUAGES C ASM)
+project(ogles3.library VERSION 1.1.0 LANGUAGES C ASM)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(CPM-init)
@@ -24,7 +24,7 @@ set(frontend_sources
     ogles3/library.c ogles3/log.c ogles3/context.c ogles3/nvidia_target.c ogles3/nvidia_draw.c ogles3/nvidia_batch.c ogles3/nvidia_compiler.c ogles3/nvidia_cache.c ogles3/device.c ogles3/runtime.c
     ogles3/state.c ogles3/display.c ogles3/job.c ogles3/frame.c ogles3/program.c
     ogles3/draw.c ogles3/v3dp.c ogles3/blake3.c ogles3/texture.c ogles3/buffer.c
-    ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c ogles3/debug.c
+    ogles3/convert.c ogles3/texels.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c ogles3/debug.c
     ogles3/debug_khr.c ogles3/gles2_ext.c ogles3/variant_key.c ogles3/vao.c
     ogles3/sync.c ogles3/query.c ogles3/blit.c ogles3/xfb.c ogles3/compute.c
     ogles3/rtg_owner.c ogles3/rtg_draw.c ogles3/rtg_program.c
@@ -118,7 +118,7 @@ if(OGLES3_BUILD_TESTS)
 endif()
 
 # The native compiler and its notices are distributed together in the upstream release.
-set(release_archive "${PROJECT_SOURCE_DIR}/release/dist/ogles3-1.0.lha")
+set(release_archive "${PROJECT_SOURCE_DIR}/release/dist/ogles3-1.1.lha")
 set(release_stage "${CMAKE_CURRENT_BINARY_DIR}/release")
 set(compiler "${release_stage}/ogles3/Libs/v3dglslc3")
 set(mesa_licences "${release_stage}/ogles3/licences/Mesa")

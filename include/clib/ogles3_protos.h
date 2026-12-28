@@ -15,14 +15,21 @@ extern "C" {
 /* Open ogles3.library and fetch its dispatch table: the installed one (in
  * memory, or LIBS:), else PROGDIR:libs/ogles3.library, else
  * PROGDIR:ogles3.library, the first that is new enough and of this dispatch
- * ABI. One in memory that is not is expunged first if no program has it open
+ * ABI; but a copy beside the program with a higher version.revision than the
+ * installed one's comes first. One in memory that is not is expunged first if no program has it open
  * (exec keeps one library of a name); one in use cannot be replaced. FALSE
  * if there is none. */
 BOOL OGLES3Open(void);
+/* The same, for a program that needs a newer library than any of this ABI:
+ * one older than version.revision is never taken. (1, 2) is
+ * release 1.0.3's, the first with OGLES3_CCT_PISTORM_BUFFERS. FALSE if there
+ * is none, or an older one is in use; OGLES3Open() may then still open that. */
+BOOL OGLES3OpenVersion(ULONG version, ULONG revision);
 void OGLES3Close(void);
 #ifndef OGLES3_NO_OGLES2_NAMES /* ogles2.library 1.x's names (<libraries/ogles3.h>) */
 #define OGLES2Open  OGLES3Open
 #define OGLES2Close OGLES3Close
+#define OGLES2OpenVersion OGLES3OpenVersion
 #define OGLES2Base  OGLES3Base
 #endif
 

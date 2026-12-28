@@ -1,0 +1,40 @@
+#beginTestCaseResult dEQP-GLES3.functional.texture.format.unsized.luminance_alpha_cube_pot
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.texture.format.unsized.luminance_alpha_cube_pot" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Cube map texture, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, 64x64,
+  fill with (R: 0 -&gt; 1, G: 0 -&gt; 1, B: 0 -&gt; 1, A: 0 -&gt; 1) gradient</Text>
+ <Text>CUBEFACE_NEGATIVE_X</Text>
+ <ShaderProgram LinkStatus="OK">
+  <InfoLog></InfoLog>
+  <VertexShader CompileStatus="OK">
+   <ShaderSource></ShaderSource>
+   <InfoLog></InfoLog>
+</VertexShader>
+  <FragmentShader CompileStatus="OK">
+   <ShaderSource></ShaderSource>
+   <InfoLog></InfoLog>
+</FragmentShader>
+</ShaderProgram>
+ <Number Name="VertexCompileTime" Description="Vertex shader compile time" Tag="Time" Unit="ms">1.087000</Number>
+ <Number Name="FragmentCompileTime" Description="Fragment shader compile time" Tag="Time" Unit="ms">0.863000</Number>
+ <Number Name="LinkTime" Description="Link time" Tag="Time" Unit="ms">0.090000</Number>
+ <Text>u_sampler = 0</Text>
+ <Text>u_colorScale = (1, 1, 1, 1)</Text>
+ <Text>u_colorBias = (-0, -0, -0, -0)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Text>CUBEFACE_POSITIVE_X</Text>
+ <Text>Image comparison failed: max difference = (193, 193, 193, 205), threshold = (2, 2, 2, 2)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Text>CUBEFACE_NEGATIVE_Y</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Text>CUBEFACE_POSITIVE_Y</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Text>CUBEFACE_NEGATIVE_Z</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Text>CUBEFACE_POSITIVE_Z</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">109002</Number>
+ <Result StatusCode="Fail">Image comparison failed</Result>
+</TestCaseResult>
+
+#endTestCaseResult

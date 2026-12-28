@@ -1,0 +1,8 @@
+Directory "M8R3:results" on Thursday 10-Dec-26
+00-progress.txt                 124 ----rwed Today     18:58:21
+geometry_shading.txt          24260 ----rwed Today     18:58:21
+geometry_shading.qpa         567103 ----rwed Today     18:58:21
+ogles2.log                    46931 ----rwed Today     18:58:21
+notes.txt                       228 ----rwed Today     18:58:21
+99-files.txt                    196 ----rwed Today     18:58:21
+6 files - 623K bytes - 1257 blocks used

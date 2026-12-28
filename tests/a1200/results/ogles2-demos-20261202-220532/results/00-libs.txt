@@ -1,0 +1,6 @@
+Directory "LIBS:" on Wednesday 02-Dec-26
+ogles3.library.beta1         434988 ----rwed 28-Oct-26 20:47:28
+ogles3.library vsync         771976 ----rwed 16-Nov-26 21:54:24
+ogles3.library.a1200         764736 ----rwed Friday    16:40:38
+ogles3.library.before-demos     764736 ----rwed Yesterday 21:47:02
+4 files - 2672K bytes - 5350 blocks used

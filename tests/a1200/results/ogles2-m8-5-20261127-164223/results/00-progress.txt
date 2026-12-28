@@ -1,0 +1,7 @@
+ogles2 M8 run 5, starting at step 1
+Friday 27-Nov-26 16:42:25
+step 1 done
+step 2 done
+step 3 done
+finished
+Friday 27-Nov-26 16:42:35

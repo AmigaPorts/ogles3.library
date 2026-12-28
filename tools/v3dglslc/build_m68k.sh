@@ -29,11 +29,11 @@ ours = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=h,
 dirty = subprocess.run(["git", "diff", "--quiet", "HEAD"], cwd=h).returncode != 0
 stamp = "%s %s%s mesa %s" % (time.strftime("%Y%m%d-%H%M%S", time.gmtime()), ours,
                              "+" if dirty else "", commit)
-# Its $VER: the library's version.revision and date (ogles3_internal.h).
+# Its $VER: the library's version and date, the compiler's own revision (ogles3_internal.h).
 import re
 lib = open(os.path.join(os.path.dirname(os.path.dirname(h)), "ogles3", "ogles3_internal.h")).read()
-ver = "%s.%s (%s)" % tuple(re.search(r"#define OGLES3_LIB_%s\s+\"?([^\"\s]+)" % n, lib).group(1)
-                           for n in ("VERSION", "REVISION", "DATE"))
+ver = "%s.%s (%s)" % tuple(re.search(r"#define OGLES3_%s\s+\"?([^\"\s]+)" % n, lib).group(1)
+                           for n in ("LIB_VERSION", "COMPILER_REVISION", "LIB_DATE"))
 rc = 0
 for src in (os.path.join(h, "v3dglslc.c"), os.path.join(v, "v3dp_writer.c")):
     cmd, obj, rel = replay.rewrite(ref, out, [])

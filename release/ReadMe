@@ -1,215 +1,451 @@
-ogles3.library 1.0 (release 1.0) for AmigaOS 3.x on PiStorm
-============================================================
+ogles3.library 1.3 (release 1.1) for AmigaOS 3.x on PiStorm
+===================================================================
 
-OpenGL ES 3.1 for 68k AmigaOS, drawn by the Raspberry Pi 4's GPU (Broadcom
-V3D 4.2) through PiStorm and Emu68. Programs get OpenGL ES 3.1 contexts,
-and OpenGL ES 3.0 and 2.0 ones when they ask: compute shaders, storage
-buffers and images, instancing, uniform buffers, transform feedback,
-multisampled framebuffers, GLSL ES 3.10 and 3.00, and everything of
-OpenGL ES 2.0. The agl* context calls are those of AmigaOS 4's
-ogles2.library.
+By Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
 
-The complete Khronos conformance runs of OpenGL ES 2.0, 3.0 and 3.1
-have been made on an A1200 (see "Conformance"); a rare problem seen there
-is still being looked at. Please report what goes wrong.
+OpenGL ES 3.1 with OpenGL ES 3.2 features for 68k AmigaOS, drawn by the
+Raspberry Pi 4's GPU (Broadcom V3D 4.2) through PiStorm and Emu68.
 
-Upgrading from 1.0-beta1: the shader compiler now has its own message
-port. In 1.0-beta1 it shared ogles2's, so when programs of both libraries
-ran in a session, one library's shaders went to the other's compiler (ES
-3 shaders failed to compile), and flushing one library stopped the
-other's compiler. Install ogles3.library and v3dglslc3 together:
-Install-ogles3 replaces both. 1.0 is 1.0-beta2's library and compiler,
-unchanged.
+- Programs get OpenGL ES 3.1 contexts, or OpenGL ES 2.0 ones when they
+  ask.
+- Of OpenGL ES 3.2, as extensions: geometry shaders, ASTC textures,
+  texture buffers, cube map arrays, advanced blending, sample shading
+  and the rest, but tessellation shaders and EXT_gpu_shader5 (the Pi's
+  GPU driver has neither).
+- Compute shaders, storage buffers and images, instancing, uniform
+  buffers, transform feedback, multisampled framebuffers, GLSL ES 3.10
+  and 3.00, and everything of OpenGL ES 2.0.
+- The agl* context calls are those of AmigaOS 4's ogles2.library.
 
-ogles3 and ogles2
------------------
-ogles3.library is a new library beside ogles2.library 1.x (OpenGL ES 2.0),
-not a replacement for it: programs written for ogles2 keep using
-ogles2.library, and both can be installed at once. Each has its own
-shader compiler (ogles3's is LIBS:v3dglslc3) and its own cache of compiled
-shaders (OGLES3Cache:). Programs use ogles3 when they are built with its
-SDK.
+The complete Khronos conformance runs of OpenGL ES 2.0, 3.0 and 3.1 have
+been made on an A1200 (see 12, "Conformance"); a rare problem seen there
+is still being looked at. Please report what goes wrong, with the log
+(see 10, "Logging").
 
-Requirements
-------------
-- An Amiga with a PiStorm and a Raspberry Pi 4B or CM4 (the GPU is the Pi's)
+Contents
+--------
+   1. New in 1.1
+   2. Requirements
+   3. What is in this archive
+   4. Installing
+   5. Upgrading
+   6. Using it without installing
+   7. ogles3 and ogles2
+   8. Shaders
+   9. The examples
+  10. Logging
+  11. For programmers
+  12. Conformance
+  13. Licence
+  14. Credits
+
+
+1. New in 1.1
+-------------
+The library is 1.3 of 26.12.2026. The shader compiler is 1.0.1's (1.1),
+unchanged, so the shaders compiled into OGLES3Cache: stay. Install with
+Execute Install-ogles3, as before. If a beta of 1.0.4 or a test build is
+in LIBS:, do install this one: programs go on using the one in LIBS:
+otherwise. The betas are 1.3 too, tell them apart by the date
+(Version LIBS:ogles3.library FILE FULL).
+
+The archives were made again on 27.12.2026 with corrected texts (the
+SDK's guide said there were no geometry shaders). The library, the
+compiler and the programs are the same: no need to install them again.
+
+Fixed:
+
+- While another program was using the GPU, a program drawing with ogles3
+  could write over part of that program's GPU memory (wrong pictures, a
+  stall or a crash there). All earlier releases have the fault. MiniGL
+  programs and those with an older ogles2 or ogles3 can be used before
+  and after ogles3 programs as before.
+- OpenGL ES 3 programs: a texture is kept in the sized format the
+  program asks for, whatever type its texels come in. GL_RGBA16F given
+  as GL_FLOAT was kept as 32-bit floats: not filtered, and refused by
+  glGenerateMipmap; levels or cube faces of one format given in two
+  types made the texture black. See also "Changed", below.
+- 4x antialiasing (MSAA): edges came out wrong in a frame the program
+  reads from, flushes, or interrupts to draw into a framebuffer object;
+  and a 16-bit depth buffer lost single samples then.
+- Indices written by a compute shader or by transform feedback, drawn
+  with a base vertex, read the wrong ones.
+
+Faster (measured on our A1200):
+
+- Scenes of many meshes, each with its own vertex array object and
+  static buffers: a draw with one uniform went from 15.2 to about 7.5
+  us, glBindVertexArray from 0.84 to 0.20 us.
+- Draws into a framebuffer object 9.0 to 5.9 us each, as fast as into
+  the screen; glUniformMatrix4fv a quarter faster.
+- The first draw with a new texture (1.6 to 6 times) or a new mesh (up
+  to twice); converting vertex arrays of 16-bit values and half floats
+  for the GPU (about ten times).
+- glBlitFramebuffer is drawn by the GPU: 640x480 104 to 2.8 ms, the
+  resolve of a 4x framebuffer object 231 to 3.7 ms. glReadPixels of
+  640x480 12 to 3 ms.
+- Uploads of float, integer and 10-bit textures (up to 30 times), of
+  boxes of odd sizes (5 times), and textures and uniform buffers changed
+  between the draws of a frame.
+
+Programs that draw from client arrays or dynamic buffers gain little:
+Quake III and Doom 3 run as fast as before.
+
+New for programmers (SDK/doc/ogles3.doc, aglCreateContext2 and
+aglSetParams2; OGLES3OpenVersion(1, 3) asks for a library that has them):
+
+- OGLES3_CCT_PISTORM_PREPARE_TEXTURE and
+  OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY make a texture or a mesh ready
+  for the GPU ahead of its first draw, while a game loads.
+- OGLES3_CCT_PISTORM_SHARE_ONE_TASK: contexts that share objects, all
+  used by one task, no longer lock at every call.
+- Programs built with this SDK use the library in their own drawer when
+  it is newer than the installed one (see 6).
+
+Changed:
+
+- In OpenGL ES 3 programs GL_RGB565, GL_RGBA4 and GL_RGB5_A1 textures
+  given as bytes are now 16 bits a texel, as asked for; they were kept
+  as 32-bit ones. Gradients may show steps, and the upload takes about
+  three times as long. Ask for GL_RGB8 or GL_RGBA8 to keep all colours.
+  OpenGL ES 2.0 programs are not affected.
+- SetEnv OGLES3/Buffers auto no longer goes to three buffers because of
+  slow frames while a program loads, or for a glBlitFramebuffer the GPU
+  draws. It now also works with RGB2RTG's VideoCore.card 1.20 or later
+  (written from its version string, not tried with that card).
+
+New in 1.0.3:
+
+The library was 1.2 of 07.12.2026; the shader compiler is 1.0.1's (1.1),
+unchanged, so the shaders compiled into OGLES3Cache: stay. Install with
+Execute Install-ogles3, as before.
+
+- Full screen without tearing, if you want it: double and triple
+  buffering for programs that open their own screen, and for SDL2's full
+  screen. For the programs you have, switch it on with
+      SetEnv SAVE OGLES3/Buffers auto
+  auto starts with one buffer and goes to three, until the program ends,
+  once one would tear; a few slow frames are enough, also while a game
+  loads. 3 is always three, 1 turns it off again (the default, as
+  before). Three buffers hold a program to the display's rate: Quake III
+  at 1920x1080 ran at 57 fps instead of 72 on a 60 Hz display, with
+  auto too. Programs slower than the display lose about 1% (Boing 2026,
+  Boing Ocean). auto needs VideoCore.card 2.0 and gic400.library 1.3, or
+  later ones. Programmers: the tag OGLES3_CCT_PISTORM_BUFFERS, and
+  OGLES3OpenVersion(1, 2) to get a library that has it.
+- Fixed: what a fragment shader wrote into storage buffers, atomic
+  counters or images could be lost in a frame that followed one the GPU
+  was still drawing (all releases up to 1.0.2).
+
+New in 1.0.2:
+
+- Faster frames for programs that do not clear the picture each frame
+  (Quake III, for one). After aglSwapBuffers the picture is now
+  undefined, as EGL drivers have it on phones (EGL_BUFFER_DESTROYED), so
+  the next frame no longer reads the old one back into the GPU: 8 MB a
+  frame at 1920x1080, where Quake III went from 60 to 65 fps.
+  A program that draws only part of the picture each frame, over the
+  last one, keeps the old way with the tag
+  OGLES3_CCT_PISTORM_SWAP_BEHAVIOR (OGLES3_SWAP_PRESERVED); for a
+  program built without it: SetEnv OGLES3/SwapPreserve 1. A program
+  drawing into its own bitmap (OGLES3_CCT_BITMAP) keeps its picture as
+  before.
+- Compute: a dispatch no longer copies back the storage buffers an
+  earlier dispatch wrote. Programs that run several dispatches a frame
+  on large buffers are much faster (the demo Boing Sand: 4.9 to 18.6
+  fps). This fix was also in the 1.0.1 archives rebuilt on 27.11.2026.
+
+New in 1.0.1: library and shader compiler 1.1.
+
+- Extensions toward OpenGL ES 3.2 (the SDK's ogles3.doc lists them):
+  geometry shaders with layered rendering, texture buffers, cube map
+  arrays, multisample 2D array textures, stencil textures, ASTC
+  textures, glCopyImageSubData, advanced blend equations, sample
+  shading, framebuffer fetch, per-draw-buffer blending, border
+  clamping, sRGB decode control, robustness queries.
+- Vsync without lost refreshes: with OGLES3_CCT_VSYNC a swap now sleeps
+  until the display's next refresh instead of spinning. Before, a swap
+  now and then took two refreshes (a user's report).
+- 16-bit textures (RGB565, RGB5_A1, RGBA4) upload as fast per byte as
+  RGBA8 ones. Before, they took 3.7 times as long per texel (a user's
+  report).
+- A frame's render may queue on the GPU behind the one it is drawing.
+  ENV:OGLES3/NoQueue turns that off.
+- The compiled-shader cache is kept per compiler, in
+  OGLES3Cache:<compiler>/, so a new v3dglslc3 never takes an old one's
+  binaries. The drawers of compilers no longer installed may be
+  deleted.
+- ENV:OGLES3/Version sets the OpenGL ES version of contexts that ask
+  for none (20, 30 or 31).
+
+
+2. Requirements
+---------------
+- An Amiga with a PiStorm and a Raspberry Pi 4B or CM4 (the GPU is the
+  Pi's)
 - Emu68 (tested: 1.1.0-beta.1)
 - AmigaOS 3.x (tested: 3.2) with Picasso96 or CyberGraphX
 - A 32-bit RTG screen for programs that render into a window
 
-What is in this archive
------------------------
-  Install-ogles3      the installer (an AmigaDOS script, see below)
-  Libs/ogles3.library the library
-  Libs/v3dglslc3      the shader compiler (Mesa's V3D compiler, 19 MB)
-  C/OGLES3Log         writes the library's log while a program runs
-  Examples/           small programs with their compiled shaders
-  SDK/                headers, import libraries, documentation and the
-                      examples' sources, for programmers (only in
-                      ogles3-1.0-sdk.lha; see "For programmers")
-  LICENSE, licences/  licences and notices
 
-Installing
-----------
+3. What is in this archive
+--------------------------
+  Install-ogles3       the installer (an AmigaDOS script, see 4)
+  Libs/ogles3.library  the library
+  Libs/v3dglslc3       the shader compiler (Mesa's V3D compiler, 19 MB)
+  C/OGLES3Log          writes the library's log while a program runs
+  Examples/            small programs with their compiled shaders (see 9)
+  SDK/                 headers, import libraries, documentation and the
+                       examples' sources, for programmers (only in
+                       ogles3-1.1-sdk.lha; see 11)
+  LICENSE, licences/   licences and notices
+
+
+4. Installing
+-------------
 From a Shell, in this drawer:
 
     Execute Install-ogles3
 
 It asks before each step:
+
 - copies ogles3.library to LIBS: (a LIBS:v3dglslc3 already installed is
-  replaced with this release's without asking: the library uses that one
-  first, and the two must be of the same release);
-- copies the shader compiler v3dglslc3 to LIBS: (optional, see "Shaders");
+  replaced with this release's without asking: the library uses that
+  one first, and the two must be of the same release);
+- copies the shader compiler v3dglslc3 to LIBS: (optional, see 8);
 - makes the drawer SYS:OGLES3Cache and adds "Assign OGLES3Cache:
-  SYS:OGLES3Cache" to S:User-Startup, so compiled shaders are kept across
-  reboots (optional; without it they are kept in T: until the next reboot);
+  SYS:OGLES3Cache" to S:User-Startup, so compiled shaders are kept
+  across reboots (optional; without it they are kept in T: until the
+  next reboot);
 - copies OGLES3Log to C: (optional).
+
 "Execute Install-ogles3 ALL" does all four without asking. Nothing of an
 installed ogles2.library is touched.
 
-To remove it: delete LIBS:ogles3.library, LIBS:v3dglslc3, C:OGLES3Log and
-SYS:OGLES3Cache, and the lines between ";BEGIN ogles3" and ";END ogles3"
-in S:User-Startup.
+To remove it: delete LIBS:ogles3.library, LIBS:v3dglslc3, C:OGLES3Log
+and SYS:OGLES3Cache, and the lines between ";BEGIN ogles3" and
+";END ogles3" in S:User-Startup.
 
-Using it without installing
----------------------------
-A program finds ogles3.library and the compiler in its own drawer when they
-are not installed: the library in LIBS:, else PROGDIR:libs/, else beside the
-program; the compiler likewise (LIBS:v3dglslc3, PROGDIR:libs/v3dglslc3,
-PROGDIR:v3dglslc3). So a program can be shipped with a libs/ drawer holding
-ogles3.library (and v3dglslc3, if it needs to compile shaders). A
-program's own copy also replaces an installed one that is too old for it,
-unless another program is using the old one at that moment (AmigaOS keeps
-one ogles3.library in memory for all programs).
 
-To try the examples this way: copy Libs/ogles3.library into Examples/libs/
-and run the programs in Examples/.
+5. Upgrading
+------------
+Install ogles3.library and v3dglslc3 together: Install-ogles3 replaces
+both.
 
-Shaders
--------
-The GPU runs machine code compiled from each program's GLSL. ogles3 finds
-a program's compiled form ("binary", a .v3dp file named by a hash of the
-GLSL text) in the program's shaders/ drawer, beside the program, or in
-OGLES3Cache: (or T:). When there is none, the compiler v3dglslc3 compiles
-it (about 0.2 s per program; its first start takes about a second) and the
-result goes into OGLES3Cache:, so the next run needs no compiler. Some
-draws need another variant of a program (for float or integer render
-targets, for instance); the compiler makes it at that draw, and it is
-kept in the cache too.
+From 1.0-beta1: the shader compiler now has its own message port. In
+1.0-beta1 it shared ogles2's, so when programs of both libraries ran in
+a session, one library's shaders went to the other's compiler (ES 3
+shaders failed to compile), and flushing one library stopped the
+other's compiler.
+
+
+6. Using it without installing
+------------------------------
+A program finds ogles3.library and the compiler in its own drawer when
+they are not installed:
+
+  the library    LIBS:, else PROGDIR:libs/, else beside the program
+  the compiler   LIBS:v3dglslc3, else PROGDIR:libs/v3dglslc3, else
+                 PROGDIR:v3dglslc3
+
+So a program can be shipped with a libs/ drawer holding ogles3.library
+(and v3dglslc3, if it needs to compile shaders). Programs built with an
+SDK later than 1.0.3's use their own copy of the library when it is newer
+than the installed one; older programs only when the installed one is too
+old for them. Neither can while another program is using the old one
+(AmigaOS keeps one ogles3.library in memory for all programs).
+
+To try the examples this way: copy Libs/ogles3.library into
+Examples/libs/ and run the programs in Examples/.
+
+
+7. ogles3 and ogles2
+--------------------
+ogles3.library is a new library beside ogles2.library 1.x (OpenGL ES
+2.0), not a replacement for it: programs written for ogles2 keep using
+ogles2.library, and both can be installed at once. Each has its own
+shader compiler (ogles3's is LIBS:v3dglslc3) and its own cache of
+compiled shaders (OGLES3Cache:). Programs use ogles3 when they are built
+with its SDK.
+
+
+8. Shaders
+----------
+The GPU runs machine code compiled from each program's GLSL. ogles3
+finds a program's compiled form ("binary", a .v3dp file named by a hash
+of the GLSL text) in the program's shaders/ drawer, beside the program,
+or in OGLES3Cache: (or T:).
+
+When there is none, the compiler v3dglslc3 compiles it (about 0.2 s per
+program; its first start takes about a second) and the result goes into
+OGLES3Cache:, so the next run needs no compiler. Some draws need another
+variant of a program (for float or integer render targets, for
+instance); the compiler makes it at that draw, and it is kept in the
+cache too.
 
 Programs that ship their binaries (as the examples do) run without the
 compiler. Programs that make shaders at run time need it.
 
-The examples
-------------
-  Examples/triangle   a turning coloured triangle in a window
-  Examples/cube       a textured cube with a depth buffer, in a window you
-                      can resize
-  Examples/boingocean the Boing ball floating on a ray-marched ocean, all
-                      drawn by shaders; drag with the mouse to move the
-                      camera, keys 1 to 4 draw it at 1/1 to 1/4 size
-  Examples/boing2026  the 1984 Boing Ball remade: it bounces in a neon room
-                      with a soft shadow, a reflecting floor, bloom, 4x
-                      antialiasing and its "boing" on Paula; "boing2026
-                      TOUR" shows each effect in turn. Its keys and
-                      options: Examples/boing2026.txt
-  Examples/boing2026-ogles3
-                      Boing 2026 in OpenGL ES 3: the ball dives into a pool
-                      whose waves, caustics and the light they throw on
-                      the walls are worked out on the GPU; the mouse moves
-                      the light. Key 9 the dry floor with sparks, E the
-                      ES 2.0 way to compare. FULLSCREEN: 1280 x 720.
-                      Its keys and options: Examples/boing2026-ogles3.txt
-  Examples/boingocean-ogles3
-                      Boing Ocean in OpenGL ES 3: in high dynamic range,
-                      with clouds, blooming sun glints, a checkerboard that
-                      no longer crawls and caustics on the ball; key E the
-                      ES 2.0 way to compare. FULLSCREEN: 1280 x 720. Its
-                      keys and options: Examples/boingocean-ogles3.txt
-  Examples/boingswarm-ogles3
-                      Boing Swarm, OpenGL ES 3.1: 16384 boids, each one
-                      simulated on the GPU by compute shaders and drawn
-                      with instancing; the 68k only sends the time. Its
-                      keys and options: Examples/boingswarm-ogles3.txt
-  Examples/juggler-ogles3
-                      Juggler RT, OpenGL ES 3.1: Eric Graham's 1987
-                      Juggler ray traced in real time by compute shaders,
-                      every pixel of every frame, with shadows and mirror
-                      balls, from his own sums and scene files. Key M the
-                      1987 HAM look or 2026's smooth edges and soft
-                      shadows, E the ES 2.0 way. Its keys and options:
-                      Examples/juggler-ogles3.txt
-Close the window or press Esc to quit. Their .v3dp files are in
+
+9. The examples
+---------------
+Close the window or press Esc to quit. Do not stop juggler-ogles3 and
+boingswarm-ogles3 with Ctrl-C: they then keep their GPU memory (about 21
+and 37 MB) until the next reboot. The examples' .v3dp files are in
 Examples/shaders/: they run without the compiler.
 
-Logging
--------
-The library logs to T:ogles3.log, or to the file named in the environment
-variable OGLES3/LogFile (SetEnv OGLES3/LogFile RAM:ogles3.log). OGLES3Log
-writes the buffered log while a program still runs. A program that fails
-usually says why there. Each context adds a few lines when it is destroyed,
-so T:ogles3.log (in RAM, as a rule) is kept to 256 KB: at that size it
-becomes T:ogles3.log.old and a new one starts. OGLES3/LogMax sets the cap
-in KB (0: none); a file named in OGLES3/LogFile has none unless it is set.
+  triangle
+      A turning coloured triangle in a window.
 
-For programmers
----------------
-The SDK comes in two forms: ogles3-1.0-sdk.lha (this archive with
-SDK/ added) and ogles3-1.0-sdk.zip (the SDK alone, for building on a
-PC with a cross compiler). It holds:
+  cube
+      A textured cube with a depth buffer, in a window you can resize.
 
-SDK/include    <proto/ogles3.h> (every OpenGL ES 3.1 function and agl*),
-               <libraries/ogles3.h> (tags, errors, extra enumerants), the
-               dispatch table, and Khronos' GLES2/, GLES3/ and KHR/ headers
-SDK/lib        libogles3.a (GCC) and ogles3.lib (vbcc), the import library
-SDK/doc        GettingStarted.txt: writing, building, debugging and shipping
-               a program, moving one from ogles2.library, and a prompt for
-               working with an AI assistant; ogles3.doc: the agl* calls,
-               context versions, shaders and binaries, extensions and
-               deviations
-SDK/examples   the examples' sources and a Makefile (GCC and vbcc)
+  boingocean
+      The Boing ball floating on a ray-marched ocean, all drawn by
+      shaders. Drag with the mouse to move the camera; keys 1 to 4 draw
+      it at 1/1 to 1/4 size.
+
+  boing2026
+      The 1984 Boing Ball remade: it bounces in a neon room with a soft
+      shadow, a reflecting floor, bloom, 4x antialiasing and its "boing"
+      on Paula. "boing2026 TOUR" shows each effect in turn.
+      Keys and options: Examples/boing2026.txt
+
+  boing2026-ogles3
+      Boing 2026 in OpenGL ES 3: the ball dives into a pool whose waves,
+      caustics and the light they throw on the walls are worked out on
+      the GPU; the mouse moves the light. Key 9 the dry floor with
+      sparks, E the ES 2.0 way to compare. FULLSCREEN: 1280 x 720.
+      Keys and options: Examples/boing2026-ogles3.txt
+
+  boingocean-ogles3
+      Boing Ocean in OpenGL ES 3: in high dynamic range, with clouds,
+      blooming sun glints, a checkerboard that no longer crawls and
+      caustics on the ball; key E the ES 2.0 way to compare.
+      FULLSCREEN: 1280 x 720.
+      Keys and options: Examples/boingocean-ogles3.txt
+
+  boingswarm-ogles3
+      Boing Swarm, OpenGL ES 3.1: 16384 boids, each one simulated on the
+      GPU by compute shaders and drawn with instancing; the 68k only
+      sends the time.
+      Keys and options: Examples/boingswarm-ogles3.txt
+
+  juggler-ogles3
+      Juggler RT, OpenGL ES 3.1: Eric Graham's 1987 Juggler ray traced
+      in real time by compute shaders, every pixel of every frame, with
+      shadows and mirror balls, from his own sums and scene files. Key M
+      the 1987 HAM look or 2026's smooth edges and soft shadows, E the
+      ES 2.0 way.
+      Keys and options: Examples/juggler-ogles3.txt
+
+  BoingFluidStorm
+      Boing Fluid Storm, OpenGL ES 3.1 with geometry shaders: fire and
+      smoke as a real 3D fluid simulated by compute shaders every frame,
+      with the bouncing ball pushing through it, sparks and dots carried
+      by the flow, and looks that blend into one another by themselves.
+      F1 lists the keys. A program only, without its source, under its
+      own licence (Examples/BoingFluidStorm-LICENSE.txt).
+      Keys and options: Examples/BoingFluidStorm.txt
+
+
+10. Logging
+-----------
+The library logs to T:ogles3.log, or to the file named in the
+environment variable OGLES3/LogFile:
+
+    SetEnv OGLES3/LogFile RAM:ogles3.log
+
+OGLES3Log writes the buffered log while a program still runs. A program
+that fails usually says why there.
+
+Each context adds a few lines when it is destroyed, so T:ogles3.log (in
+RAM, as a rule) is kept to 256 KB: at that size it becomes
+T:ogles3.log.old and a new one starts. OGLES3/LogMax sets the cap in KB
+(0: none); a file named in OGLES3/LogFile has none unless it is set.
+
+
+11. For programmers
+-------------------
+The SDK comes in two forms:
+
+  ogles3-1.1-sdk.lha  this archive with SDK/ added
+  ogles3-1.1-sdk.zip  the SDK alone, for building on a PC with a cross
+                      compiler
+
+It holds:
+
+  SDK/include   <proto/ogles3.h> (every OpenGL ES 3.1+ function and
+                agl*), <libraries/ogles3.h> (tags, errors, extra
+                enumerants), the dispatch table, and Khronos' GLES2/,
+                GLES3/ and KHR/ headers
+  SDK/lib       libogles3.a (GCC) and ogles3.lib (vbcc), the import
+                library
+  SDK/doc       GettingStarted.txt: writing, building, debugging and
+                shipping a program, moving one from ogles2.library, and
+                a prompt for working with an AI assistant.
+                ogles3.doc: the agl* calls, context versions, shaders
+                and binaries, extensions and deviations.
+  SDK/examples  the examples' sources and a Makefile (GCC and vbcc)
 
 A context is OpenGL ES 3.1 unless the program asks for another with the
-tag OGLES3_CCT_PISTORM_ES_VERSION (20 gives OpenGL ES 2.0). Source written
-for ogles2.library 1.x builds with its #include lines changed to
+tag OGLES3_CCT_PISTORM_ES_VERSION (20 gives OpenGL ES 2.0). Source
+written for ogles2.library 1.x builds with its #include lines changed to
 <proto/ogles3.h>: the OGLES2_ names are still defined.
 
 The import library and the headers are MIT-licensed: programs of any
 licence may use them. The source of everything here, the compiler's
 included, is at https://github.com/ladislawv/ogles3.
 
-Conformance
------------
-The Khronos dEQP conformance lists, each run whole on an A1200 (October
-2026, every shader compiled by this library's compiler):
-  dEQP-GLES31  13,746 passed, none failed (24,056 cases are OpenGL ES
-               3.2's or of extensions not offered: "not supported")
-  dEQP-GLES3   42,860 passed, 2 failed once (not seen again in reruns),
-               1,892 not supported
+
+12. Conformance
+---------------
+The Khronos dEQP conformance lists, each run whole on an A1200, every
+shader compiled by this library's compiler (OpenGL ES 3.1 and 3.0 in
+December 2026 with 1.0.4 beta 1's library, 2.0 in October 2026):
+
+  dEQP-GLES31  30,334 passed, none failed (7,468 cases need what the
+               GPU or the library does not have: "not supported")
+  dEQP-GLES3   44,281 passed, 1 failed once (not seen again in reruns),
+               473 not supported, 13 warnings
   dEQP-GLES2   17,091 passed, 25 cube map cases fail by design (below);
-               the other failures of that run are fixed in this release
-Twice in those runs the whole Amiga stopped, hours into a run, on a case
-that passes when run again; that is still being looked at. The SDK's
-ogles3.doc lists the deviations: cube maps always filter seamlessly,
-multisampling is always 4x, 32-bit float textures filter nearest, and
-there are no geometry or tessellation shaders (OpenGL ES 3.2).
+               the other failures of that run are fixed since
 
-Licence
--------
+After each later change the groups it touches were run again: no new
+failures. The whole lists have not been run again on 1.1.
+
+A few times, hours into such runs, the whole Amiga stopped on a case
+that passes when run again; that is still being looked at.
+
+The SDK's ogles3.doc lists the deviations: cube maps always filter
+seamlessly, multisampling is always 4x, 32-bit float textures filter
+nearest, and there are no OpenGL ES 3.2 contexts, no tessellation shaders
+and no EXT_gpu_shader5.
+
+
+13. Licence
+-----------
 ogles3.library incorporates PiStorm3D's V3D backend and is distributed
-under the Hyperion MiniGL Open Source License (licences/
-License_MiniGL_Library.txt): for AmigaOS only, with the source published.
-The import library, headers, examples and OGLES3Log are MIT. v3dglslc3 is
-Mesa (MIT; licences/Mesa/). LICENSE lists every part.
+under the Hyperion MiniGL Open Source License
+(licences/License_MiniGL_Library.txt): for AmigaOS only, with the source
+published. The import library, headers, examples and OGLES3Log are MIT,
+except Boing Fluid Storm (Creative Commons BY-NC-ND 4.0:
+Examples/BoingFluidStorm-LICENSE.txt).
+v3dglslc3 is Mesa (MIT; licences/Mesa/). LICENSE lists every part.
 
-Credits
--------
-ogles3 is developed by R-Typer and Ladislawv, with Claude Opus 5.5
-(Anthropic's AI assistant).
 
-It builds on: PiStorm3D (minigl.library for PiStorm) by Steffen "MagicSN"
-Haeuser, whose V3D backend this library builds on, with Dennis van der
-Boon; the V3D assembler by Macoy Madson; Mesa's V3D driver and compiler
-(Broadcom, VMware and the Mesa contributors); Emu68 by Michal Schulz;
-PiStorm by Claude Schwarz and contributors; bebbo's amiga-gcc; vbcc by
-Volker Barthelmann and Frank Wille.
+14. Credits
+-----------
+ogles3 is developed by Ladislav Vojnic (ladislawv), Aleksandar Vojnic
+(R-Typer).
+
+It builds on:
+- PiStorm3D (minigl.library for PiStorm) by Steffen "MagicSN" Haeuser,
+  whose V3D backend this library builds on, with Dennis van der Boon;
+- the V3D assembler by Macoy Madson;
+- Mesa's V3D driver and compiler (Broadcom, VMware and the Mesa
+  contributors);
+- Emu68 by Michal Schulz;
+- PiStorm by Claude Schwarz and contributors;
+- bebbo's amiga-gcc;
+- vbcc by Volker Barthelmann and Frank Wille.

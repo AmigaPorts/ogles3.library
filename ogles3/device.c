@@ -27,11 +27,12 @@
  * across the PiStorm bus, which cost about 25 microseconds a call. */
 #define SYSTIMER_CLO (*(volatile ULONG *)(0xF2000000 + 0x3004))
 
-static LONG state; /* 0 not tried, 1 ready, < 0 v3d_init's error */
+static LONG state; /* the device: 0 not tried, 1 ready, < 0 v3d_init's error */
 
+/* 0 while the GPU device is not open: the window may not be there (a
+ * state-only context's program, or vamos, which has no Pi peripherals) */
 ULONG ogles2_clock_us(void)
 {
-    /* These counters profile the V3D command path. Only that device owns CLO. */
     return state == 1 ? LE32(SYSTIMER_CLO) : 0;
 }
 
@@ -232,6 +233,40 @@ struct SignalSemaphore *ogles2_device_gpu_lock(void)
 
 static void reset_if_stopped(void);
 
+/* A state-only context may run without VideoCore. Keep the public
+ * submission semaphore, but skip firmware setup on hosts without a
+ * mailbox. The driver's failure diagnostics use the Amiga serial port. */
+static BOOL has_mailbox(void)
+{
+    APTR DeviceTreeBase = OpenResource("devicetree.resource");
+    if (!DeviceTreeBase) {
+        return FALSE;
+    }
+
+    APTR aliases = DT_OpenKey("/aliases");
+    if (!aliases) {
+        return FALSE;
+    }
+
+    APTR property = DT_FindProperty(aliases, "mailbox");
+    const char *path = property ? DT_GetPropValue(property) : NULL;
+    ULONG len = property ? DT_GetPropLen(property) : 0;
+    APTR node = NULL;
+    if (path && len > 2 && path[0] == '/' && path[len - 1] == 0) {
+        node = DT_OpenKey(path);
+    }
+    DT_CloseKey(aliases);
+
+    if (!node) {
+        return FALSE;
+    }
+
+    APTR reg = DT_FindProperty(node, "reg");
+    BOOL present = reg && DT_GetPropLen(reg) >= sizeof(ULONG) && DT_GetPropValue(reg);
+    DT_CloseKey(node);
+    return present;
+}
+
 BOOL ogles2_device_open(void)
 {
     ObtainSemaphore(&OGLES3LibBase->lock);
@@ -245,7 +280,7 @@ BOOL ogles2_device_open(void)
         LONG ret;
         device.sysbase = SysBase;
         device.dosbase = (struct DOSBase *)DOSBase;
-        ret = v3d_init(&device);
+        ret = has_mailbox() ? v3d_init(&device) : -3;
         if (ret == 0) {
             const struct v3d_device_info *i = &device.deviceInfo;
             struct fmt f;

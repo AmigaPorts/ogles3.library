@@ -1,0 +1,464 @@
+     1 ogles3.library 1.1 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x0836B010
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 aglCreateContext2: probes "TP" (ENV:OGLES3/Probe)
+    13 display: fullscreen, 1920x1080, BGRA
+    14 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    15 device: context pools for 1920x1080, D32F, 26033024 bytes of GPU memory in use
+    16 aglCreateContext2: context 0x0912F804, OpenGL ES 3.1, 1920x1080
+    17 compiler: CaffeineOS:Libs/v3dglslc3, 19050476 bytes, id F108DBF3
+    18 cache: OGLES3Cache:F108DBF3/1/
+    19 glLinkProgram: OGLES3Cache:F108DBF3/d/d09de0cdfbc5908225ae40a0.v3dp (5 variants, 1880 bytes of code)
+    20 glLinkProgram: OGLES3Cache:F108DBF3/e/e72b268dd4102aca39cf015e.v3dp (5 variants, 2792 bytes of code)
+    21 glLinkProgram: OGLES3Cache:F108DBF3/c/c136336fbcdf1760491e03ff.v3dp (5 variants, 2976 bytes of code)
+    22 glLinkProgram: OGLES3Cache:F108DBF3/8/8e820df3cb7be3e9ee82a05d.v3dp (5 variants, 3912 bytes of code)
+    23 glLinkProgram: OGLES3Cache:F108DBF3/0/028a3dafbaec4f1981b09cd1.v3dp (5 variants, 1992 bytes of code)
+    24 glLinkProgram: OGLES3Cache:F108DBF3/e/e8e575076edcc6581c3a3d96.v3dp (5 variants, 3048 bytes of code)
+    25 glLinkProgram: OGLES3Cache:F108DBF3/f/fdfea1e1039be8476fd8e3d6.v3dp (5 variants, 3168 bytes of code)
+    26 glLinkProgram: OGLES3Cache:F108DBF3/b/b640ee2bcb0600cf9105f89b.v3dp (5 variants, 4160 bytes of code)
+    27 glLinkProgram: OGLES3Cache:F108DBF3/f/f13d21e885abaf0238182eb9.v3dp (5 variants, 2112 bytes of code)
+    28 glLinkProgram: OGLES3Cache:F108DBF3/7/7f20522993c6b4a7abfa1f6e.v3dp (5 variants, 3024 bytes of code)
+    29 glLinkProgram: OGLES3Cache:F108DBF3/c/c09c76e1b10f6507ee934c59.v3dp (5 variants, 3216 bytes of code)
+    30 glLinkProgram: OGLES3Cache:F108DBF3/9/9472192680aaf09012a62652.v3dp (5 variants, 4128 bytes of code)
+    31 glLinkProgram: OGLES3Cache:F108DBF3/b/b83308bacc25602948821844.v3dp (5 variants, 2248 bytes of code)
+    32 glLinkProgram: OGLES3Cache:F108DBF3/8/8e62125447afd576ff585fa5.v3dp (5 variants, 3288 bytes of code)
+    33 glLinkProgram: OGLES3Cache:F108DBF3/f/f2c351f300514d543fb05535.v3dp (5 variants, 3408 bytes of code)
+    34 glLinkProgram: OGLES3Cache:F108DBF3/8/82934c9d779519640e4a1932.v3dp (5 variants, 4400 bytes of code)
+    35 glLinkProgram: OGLES3Cache:F108DBF3/9/9b81534a02b95ad0aa16ca69.v3dp (5 variants, 2384 bytes of code)
+    36 glLinkProgram: OGLES3Cache:F108DBF3/4/4d4b6f6401be01c8eab1da93.v3dp (5 variants, 3288 bytes of code)
+    37 glLinkProgram: OGLES3Cache:F108DBF3/3/3c00f4f88b9f9be42923b956.v3dp (5 variants, 3552 bytes of code)
+    38 glLinkProgram: OGLES3Cache:F108DBF3/2/23b09c770d651aa185987d14.v3dp (5 variants, 4448 bytes of code)
+    39 glLinkProgram: OGLES3Cache:F108DBF3/a/a0759e2f0dbc450584c7e6cd.v3dp (5 variants, 2576 bytes of code)
+    40 glLinkProgram: OGLES3Cache:F108DBF3/1/1cf3afe30e8eafa5ea3ea205.v3dp (5 variants, 3512 bytes of code)
+    41 glLinkProgram: OGLES3Cache:F108DBF3/4/45cb20f4fb13f81400b1fdb2.v3dp (5 variants, 3744 bytes of code)
+    42 glLinkProgram: OGLES3Cache:F108DBF3/a/a0a358242f2a780723441349.v3dp (5 variants, 4712 bytes of code)
+    43 glLinkProgram: OGLES3Cache:F108DBF3/5/57aa7f3283ccdc21957b8c4b.v3dp (5 variants, 2664 bytes of code)
+    44 glLinkProgram: OGLES3Cache:F108DBF3/8/8f38c0be84d848006066eeaf.v3dp (5 variants, 3568 bytes of code)
+    45 glLinkProgram: OGLES3Cache:F108DBF3/b/b444cb97cfc7e55ec6575063.v3dp (5 variants, 3832 bytes of code)
+    46 glLinkProgram: OGLES3Cache:F108DBF3/0/07dc9f6b839341b0d2b6440e.v3dp (5 variants, 4728 bytes of code)
+    47 glLinkProgram: OGLES3Cache:F108DBF3/e/ecf1231fd95f70ae1efa6ef3.v3dp (5 variants, 2856 bytes of code)
+    48 glLinkProgram: OGLES3Cache:F108DBF3/a/a90079511a1b560a2ca1854e.v3dp (5 variants, 3792 bytes of code)
+    49 glLinkProgram: OGLES3Cache:F108DBF3/c/c0b556a94f883e126edd4112.v3dp (5 variants, 4024 bytes of code)
+    50 glLinkProgram: OGLES3Cache:F108DBF3/e/e279e74f13478f36dbe646dd.v3dp (5 variants, 4992 bytes of code)
+    51 glLinkProgram: OGLES3Cache:F108DBF3/1/1d8759c4d93ba92ad96aef78.v3dp (5 variants, 3704 bytes of code)
+    52 glLinkProgram: OGLES3Cache:F108DBF3/c/c5bbfd135231c4286f9b4ef2.v3dp (5 variants, 5328 bytes of code)
+    53 glLinkProgram: OGLES3Cache:F108DBF3/7/77003e611558f91521830206.v3dp (5 variants, 5088 bytes of code)
+    54 glLinkProgram: OGLES3Cache:F108DBF3/a/a5c6152d60ecd7c4ab3dd90a.v3dp (5 variants, 6408 bytes of code)
+    55 glLinkProgram: OGLES3Cache:F108DBF3/6/60a2d5e3794c66fa01f0be85.v3dp (5 variants, 4160 bytes of code)
+    56 glLinkProgram: OGLES3Cache:F108DBF3/9/93f82bfcee987a7bcc4f5bb4.v3dp (5 variants, 5576 bytes of code)
+    57 glLinkProgram: OGLES3Cache:F108DBF3/a/a20d73fac22d97acb70a892b.v3dp (5 variants, 5328 bytes of code)
+    58 glLinkProgram: OGLES3Cache:F108DBF3/d/d58bb4a2ce47f9ddb5a2be32.v3dp (5 variants, 6656 bytes of code)
+    59 glLinkProgram: OGLES3Cache:F108DBF3/b/b71a2ebc0ae3097ac83cdc5e.v3dp (5 variants, 4560 bytes of code)
+    60 glLinkProgram: OGLES3Cache:F108DBF3/c/cfb37585b4a3a7eeadf742a9.v3dp (5 variants, 5792 bytes of code)
+    61 glLinkProgram: OGLES3Cache:F108DBF3/9/98f090086ecb54ff5e1f4340.v3dp (5 variants, 5664 bytes of code)
+    62 glLinkProgram: OGLES3Cache:F108DBF3/5/583ae99a0647184023d14984.v3dp (5 variants, 6992 bytes of code)
+    63 glLinkProgram: OGLES3Cache:F108DBF3/6/6bbd08d19296d6037df05fb4.v3dp (5 variants, 4840 bytes of code)
+    64 glLinkProgram: OGLES3Cache:F108DBF3/4/41f01dadd387438f3513506c.v3dp (5 variants, 6072 bytes of code)
+    65 glLinkProgram: OGLES3Cache:F108DBF3/d/d26b463d0ac09ece367eb811.v3dp (5 variants, 5944 bytes of code)
+    66 glLinkProgram: OGLES3Cache:F108DBF3/f/f49fb2b9978708cbc572af39.v3dp (5 variants, 7272 bytes of code)
+    67 glLinkProgram: OGLES3Cache:F108DBF3/e/e9a6ea57f01e2b2a224af05a.v3dp (5 variants, 1032 bytes of code)
+    68 glLinkProgram: OGLES3Cache:F108DBF3/0/06f2810f1295adfd762f51b2.v3dp (5 variants, 1080 bytes of code)
+    69 glLinkProgram: OGLES3Cache:F108DBF3/1/14436f59bb4d447d1d3b4dda.v3dp (5 variants, 2144 bytes of code)
+    70 glLinkProgram: OGLES3Cache:F108DBF3/4/45aa73ced69c5da20ee414c9.v3dp (5 variants, 1216 bytes of code)
+    71 glLinkProgram: OGLES3Cache:F108DBF3/a/a7c1aa286f7aee0354d57f23.v3dp (5 variants, 2376 bytes of code)
+    72 glLinkProgram: OGLES3Cache:F108DBF3/0/0e379b096c17fde83a720208.v3dp (5 variants, 3120 bytes of code)
+    73 glLinkProgram: OGLES3Cache:F108DBF3/9/94f064f615d311d7cbec3914.v3dp (5 variants, 4472 bytes of code)
+    74 glLinkProgram: OGLES3Cache:F108DBF3/2/2c7f1b96eb8c0b13f8984e6b.v3dp (5 variants, 1928 bytes of code)
+    75 glLinkProgram: OGLES3Cache:F108DBF3/a/a278c002b77c3c764fb0d798.v3dp (5 variants, 2984 bytes of code)
+    76 glLinkProgram: OGLES3Cache:F108DBF3/f/faecd067baa089a01edf7c9f.v3dp (5 variants, 1832 bytes of code)
+    77 glLinkProgram: OGLES3Cache:F108DBF3/4/4541018631f032a04e2c7b31.v3dp (5 variants, 1976 bytes of code)
+    78 glLinkProgram: OGLES3Cache:F108DBF3/f/fb660cf832679225c33a3b6c.v3dp (5 variants, 2144 bytes of code)
+    79 glLinkProgram: OGLES3Cache:F108DBF3/5/53fee0e37423bd2d5c622395.v3dp (5 variants, 1832 bytes of code)
+    80 glLinkProgram: OGLES3Cache:F108DBF3/e/ec43d835e6da020103d7e715.v3dp (5 variants, 1952 bytes of code)
+    81 glLinkProgram: OGLES3Cache:F108DBF3/d/d95cf0efbdf7114d61477969.v3dp (5 variants, 2112 bytes of code)
+    82 glLinkProgram: OGLES3Cache:F108DBF3/f/f1d7b4aa6059c20959d4dfab.v3dp (5 variants, 2496 bytes of code)
+    83 glLinkProgram: OGLES3Cache:F108DBF3/7/7e9e61431f95a0c319c32e77.v3dp (5 variants, 1952 bytes of code)
+    84 glLinkProgram: OGLES3Cache:F108DBF3/b/b1b4f69639bb90c19eec1ddb.v3dp (5 variants, 2928 bytes of code)
+    85 glLinkProgram: OGLES3Cache:F108DBF3/c/c44a5c2c986f1ae04b391680.v3dp (5 variants, 3096 bytes of code)
+    86 glLinkProgram: OGLES3Cache:F108DBF3/f/f0aefc682087c5389996d957.v3dp (5 variants, 3272 bytes of code)
+    87 glLinkProgram: OGLES3Cache:F108DBF3/9/9e3e8a2eff9dc1fe3b950b7b.v3dp (5 variants, 2928 bytes of code)
+    88 glLinkProgram: OGLES3Cache:F108DBF3/2/2d831419e7339a250b95f72b.v3dp (5 variants, 3096 bytes of code)
+    89 glLinkProgram: OGLES3Cache:F108DBF3/b/b0f3b2c962505f9fabf16eda.v3dp (5 variants, 3264 bytes of code)
+    90 glLinkProgram: OGLES3Cache:F108DBF3/a/a78c9ceb27084a7aae147817.v3dp (5 variants, 3592 bytes of code)
+    91 glLinkProgram: OGLES3Cache:F108DBF3/4/4d3922f50556a90ce0df470b.v3dp (5 variants, 3096 bytes of code)
+    92 glLinkProgram: OGLES3Cache:F108DBF3/7/752b6d07393ae6d27b1960fc.v3dp (5 variants, 1984 bytes of code)
+    93 glLinkProgram: OGLES3Cache:F108DBF3/b/b5a498b5b098ac64be822d45.v3dp (5 variants, 2144 bytes of code)
+    94 glLinkProgram: OGLES3Cache:F108DBF3/4/4b7632fcdfd82b925e92871e.v3dp (5 variants, 1832 bytes of code)
+    95 glLinkProgram: OGLES3Cache:F108DBF3/6/6912a8625173722ac1219cf3.v3dp (5 variants, 2112 bytes of code)
+    96 glLinkProgram: OGLES3Cache:F108DBF3/2/27e400929d232fb09f497bb3.v3dp (5 variants, 2496 bytes of code)
+    97 glLinkProgram: OGLES3Cache:F108DBF3/2/25df1f5d19fe0a0bfd08fff8.v3dp (5 variants, 1952 bytes of code)
+    98 glLinkProgram: OGLES3Cache:F108DBF3/3/3e5cec922809ef2dc7cf1e5d.v3dp (5 variants, 3096 bytes of code)
+    99 glLinkProgram: OGLES3Cache:F108DBF3/0/0d8d39d952eee92703775595.v3dp (5 variants, 3272 bytes of code)
+   100 glLinkProgram: OGLES3Cache:F108DBF3/3/31217579f287ea57d9337c85.v3dp (5 variants, 2928 bytes of code)
+   101 glLinkProgram: OGLES3Cache:F108DBF3/f/fd603a0b885f9319bbbb8020.v3dp (5 variants, 3264 bytes of code)
+   102 glLinkProgram: OGLES3Cache:F108DBF3/5/576275ad95e0cf350a60a8e0.v3dp (5 variants, 3592 bytes of code)
+   103 glLinkProgram: OGLES3Cache:F108DBF3/a/a5bc9281f0a84295b85fda73.v3dp (5 variants, 3096 bytes of code)
+   104 glLinkProgram: OGLES3Cache:F108DBF3/3/38cc285bff07554a9073811b.v3dp (5 variants, 3712 bytes of code)
+   105 glLinkProgram: OGLES3Cache:F108DBF3/3/3e2492da9a03ed6df4e0aac0.v3dp (5 variants, 3824 bytes of code)
+   106 glLinkProgram: OGLES3Cache:F108DBF3/7/7849cf26bce0e5317ac839a6.v3dp (5 variants, 4416 bytes of code)
+   107 glLinkProgram: OGLES3Cache:F108DBF3/0/0be3610314182b584e5aee0a.v3dp (5 variants, 3712 bytes of code)
+   108 glLinkProgram: OGLES3Cache:F108DBF3/d/ddbf9a4fd8665f3158605726.v3dp (5 variants, 5016 bytes of code)
+   109 glLinkProgram: OGLES3Cache:F108DBF3/5/5a47a36bb7c263ebf7b53b67.v3dp (5 variants, 5176 bytes of code)
+   110 glLinkProgram: OGLES3Cache:F108DBF3/a/a5287ddc9da68e5d3f2f5810.v3dp (5 variants, 5504 bytes of code)
+   111 glLinkProgram: OGLES3Cache:F108DBF3/f/f1fd4ce1f61b854dbb00be9c.v3dp (5 variants, 5016 bytes of code)
+   112 glLinkProgram: OGLES3Cache:F108DBF3/5/59a5c5a62de1b8415ead33e5.v3dp (5 variants, 3824 bytes of code)
+   113 glLinkProgram: OGLES3Cache:F108DBF3/4/4632107981a6f09d101a0725.v3dp (5 variants, 4416 bytes of code)
+   114 glLinkProgram: OGLES3Cache:F108DBF3/6/658af09e535072e458d88e2b.v3dp (5 variants, 3712 bytes of code)
+   115 glLinkProgram: OGLES3Cache:F108DBF3/c/c84b2462f0c18275b9c9e4b8.v3dp (5 variants, 5176 bytes of code)
+   116 glLinkProgram: OGLES3Cache:F108DBF3/e/ee38a514f062d99c687b64b8.v3dp (5 variants, 5504 bytes of code)
+   117 glLinkProgram: OGLES3Cache:F108DBF3/e/e071dfa091fd034711017d49.v3dp (5 variants, 5016 bytes of code)
+   118 glLinkProgram: OGLES3Cache:F108DBF3/3/33738b6f827332f367c39a23.v3dp (5 variants, 1912 bytes of code)
+   119 glLinkProgram: OGLES3Cache:F108DBF3/0/0066fc275c86d953a918cb93.v3dp (5 variants, 2152 bytes of code)
+   120 glLinkProgram: OGLES3Cache:F108DBF3/7/7dc236fdad4935aa4c07cbab.v3dp (5 variants, 4232 bytes of code)
+   121 glLinkProgram: OGLES3Cache:F108DBF3/4/42b2dfaa3a22b98adb6ad4e6.v3dp (5 variants, 2656 bytes of code)
+   122 glLinkProgram: OGLES3Cache:F108DBF3/2/2489446d6f4bc7e4716ac3cb.v3dp (5 variants, 3168 bytes of code)
+   123 glLinkProgram: OGLES3Cache:F108DBF3/2/2606a0ec51c33023f6fc764f.v3dp (5 variants, 3504 bytes of code)
+   124 glLinkProgram: OGLES3Cache:F108DBF3/9/9375d7c8242018dd5cd26ba2.v3dp (5 variants, 2512 bytes of code)
+   125 glLinkProgram: OGLES3Cache:F108DBF3/1/198190dcaee14c99ec75507d.v3dp (5 variants, 1224 bytes of code)
+   126 glLinkProgram: OGLES3Cache:F108DBF3/8/88ba62dc38105acd35b79ce5.v3dp (5 variants, 2928 bytes of code)
+   127 glLinkProgram: OGLES3Cache:F108DBF3/1/18e41eaac603f54715a883a2.v3dp (5 variants, 7568 bytes of code)
+   128 glLinkProgram: OGLES3Cache:F108DBF3/8/8f030377767f0acb89593bd0.v3dp (5 variants, 1056 bytes of code)
+   129 glLinkProgram: OGLES3Cache:F108DBF3/8/80a3d9826ee8cadac5308cc5.v3dp (5 variants, 3544 bytes of code)
+   130 glLinkProgram: OGLES3Cache:F108DBF3/b/b4d0f5316ca5e697fc59b324.v3dp (5 variants, 4424 bytes of code)
+   131 glLinkProgram: OGLES3Cache:F108DBF3/8/8b1d711e6dad706fbfd5a585.v3dp (5 variants, 4472 bytes of code)
+   132 glLinkProgram: OGLES3Cache:F108DBF3/a/a4efdf8dc203351b7d8da99a.v3dp (5 variants, 1904 bytes of code)
+   133 glLinkProgram: OGLES3Cache:F108DBF3/d/de492960858ec2a0b12bd856.v3dp (5 variants, 1904 bytes of code)
+   134 trace: glDeleteTextures #1: 1 names from 1
+   135 trace: glDeleteTextures #2: 1 names from 2
+   136 trace: glDeleteTextures #3: 1 names from 3
+   137 trace: glDeleteTextures #4: 1 names from 4
+   138 trace: glDeleteTextures #5: 1 names from 5
+   139 trace: glDeleteTextures #6: 1 names from 6
+   140 trace: glDeleteTextures #7: 1 names from 7
+   141 trace: glDeleteTextures #8: 1 names from 8
+   142 trace: glDeleteTextures #9: 1 names from 9
+   143 trace: glDeleteTextures #10: 1 names from 10
+   144 trace: glDeleteTextures #11: 1 names from 11
+   145 trace: glDeleteTextures #12: 1 names from 12
+   146 trace: glDeleteTextures #13: 1 names from 13
+   147 trace: glDeleteTextures #14: 1 names from 14
+   148 trace: glDeleteTextures #15: 1 names from 15
+   149 trace: glDeleteTextures #16: 1 names from 16
+   150 trace: glDeleteTextures #17: 1 names from 17
+   151 trace: glDeleteTextures #18: 1 names from 18
+   152 trace: glDeleteTextures #19: 1 names from 19
+   153 trace: glDeleteTextures #20: 1 names from 20
+   154 trace: glDeleteTextures #21: 1 names from 21
+   155 trace: glDeleteTextures #22: 1 names from 22
+   156 trace: glDeleteTextures #23: 1 names from 23
+   157 trace: glDeleteTextures #24: 1 names from 24
+   158 trace: glDeleteTextures #25: 1 names from 25
+   159 trace: glDeleteTextures #26: 1 names from 26
+   160 trace: glDeleteTextures #27: 1 names from 27
+   161 trace: glDeleteTextures #28: 1 names from 28
+   162 trace: glDeleteTextures #29: 1 names from 29
+   163 trace: glDeleteTextures #30: 1 names from 30
+   164 trace: glDeleteTextures #31: 1 names from 31
+   165 trace: glDeleteTextures #32: 1 names from 32
+   166 trace: glDeleteTextures #33: 1 names from 33
+   167 trace: glDeleteTextures #34: 1 names from 34
+   168 trace: glDeleteTextures #35: 1 names from 35
+   169 trace: glDeleteTextures #36: 1 names from 36
+   170 trace: glDeleteTextures #37: 1 names from 37
+   171 trace: glDeleteTextures #38: 1 names from 38
+   172 trace: glDeleteTextures #39: 1 names from 39
+   173 trace: glDeleteTextures #40: 1 names from 40
+   174 trace: glDeleteTextures #41: 1 names from 41
+   175 trace: glDeleteTextures #42: 1 names from 42
+   176 trace: glDeleteTextures #43: 1 names from 43
+   177 trace: glDeleteTextures #44: 1 names from 44
+   178 trace: glDeleteTextures #45: 1 names from 45
+   179 trace: glDeleteTextures #46: 1 names from 46
+   180 trace: glDeleteTextures #47: 1 names from 47
+   181 trace: glDeleteTextures #48: 1 names from 48
+   182 trace: glDeleteTextures #49: 1 names from 49
+   183 trace: glDeleteTextures #50: 1 names from 50
+   184 trace: glDeleteTextures #51: 1 names from 51
+   185 trace: glDeleteTextures #52: 1 names from 52
+   186 trace: glDeleteTextures #53: 1 names from 53
+   187 trace: glDeleteBuffers #54: 1 names from 1
+   188 trace: glDeleteBuffers #55: 1 names from 2
+   189 trace: glDeleteBuffers #56: 1 names from 3
+   190 trace: glDeleteBuffers #57: 1 names from 4
+   191 job: depth and stencil kept across a mid-frame flush (logged once)
+   192 periodic: frames to 256: 66770 us a frame, 258 jobs; per job 59451 us of CPU work, 115 us render list, 71 us cache, 7586 us render wait; 0 textures renamed; 105360592 bytes of GPU memory
+   193 periodic: per frame 72 draws, 2387 us in them, 684 us in glBuffer(Sub)Data, 1468 us in glTex(Sub)Image2D
+   194 periodic: per frame in draws: 357 us checks, 104 shaders, 174 textures, 353 uniforms, 815 vertex data, 150 record, 110 indices, 365 binning list
+   195 periodic: frames to 512: 23724 us a frame, 256 jobs; per job 19062 us of CPU work, 79 us render list, 73 us cache, 12103 us render wait; 0 textures renamed; 113799944 bytes of GPU memory
+   196 periodic: per frame 111 draws, 3129 us in them, 357 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+   197 periodic: per frame in draws: 524 us checks, 142 shaders, 240 textures, 510 uniforms, 851 vertex data, 212 record, 160 indices, 528 binning list
+   198 periodic: frames to 768: 20705 us a frame, 256 jobs; per job 16111 us of CPU work, 78 us render list, 75 us cache, 8616 us render wait; 0 textures renamed; 124767808 bytes of GPU memory
+   199 periodic: per frame 117 draws, 3423 us in them, 368 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+   200 periodic: per frame in draws: 579 us checks, 156 shaders, 259 textures, 576 uniforms, 931 vertex data, 233 record, 178 indices, 561 binning list
+   201 periodic: frames to 1024: 20126 us a frame, 256 jobs; per job 15575 us of CPU work, 80 us render list, 72 us cache, 8488 us render wait; 0 textures renamed; 129734920 bytes of GPU memory
+   202 periodic: per frame 110 draws, 3164 us in them, 379 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+   203 periodic: per frame in draws: 557 us checks, 146 shaders, 229 textures, 524 uniforms, 841 vertex data, 214 record, 173 indices, 541 binning list
+   204 periodic: frames to 1280: 24080 us a frame, 256 jobs; per job 18939 us of CPU work, 75 us render list, 69 us cache, 10199 us render wait; 0 textures renamed; 133998712 bytes of GPU memory
+   205 periodic: per frame 150 draws, 3971 us in them, 400 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+   206 periodic: per frame in draws: 693 us checks, 200 shaders, 304 textures, 700 uniforms, 992 vertex data, 287 record, 199 indices, 658 binning list
+   207 trace: glDeleteTextures #58: 1 names from 1
+   208 trace: glDeleteTextures #59: 1 names from 2
+   209 texture 2 changed after a draw used it in the same frame: renamed (logged once)
+   210 trace: glDeleteTextures #60: 1 names from 3
+   211 trace: glDeleteTextures #61: 1 names from 4
+   212 trace: glDeleteTextures #62: 1 names from 5
+   213 trace: glDeleteTextures #63: 1 names from 6
+   214 trace: glDeleteTextures #64: 1 names from 7
+   215 trace: glDeleteTextures #65: 1 names from 8
+   216 trace: glDeleteTextures #66: 1 names from 9
+   217 trace: glDeleteTextures #67: 1 names from 10
+   218 trace: glDeleteTextures #68: 1 names from 11
+   219 trace: glDeleteTextures #69: 1 names from 12
+   220 trace: glDeleteTextures #70: 1 names from 13
+   221 trace: glDeleteTextures #71: 1 names from 14
+   222 trace: glDeleteTextures #72: 1 names from 15
+   223 trace: glDeleteTextures #73: 1 names from 16
+   224 trace: glDeleteTextures #74: 1 names from 17
+   225 trace: glDeleteTextures #75: 1 names from 18
+   226 trace: glDeleteTextures #76: 1 names from 19
+   227 trace: glDeleteTextures #77: 1 names from 20
+   228 trace: glDeleteTextures #78: 1 names from 21
+   229 trace: glDeleteTextures #79: 1 names from 22
+   230 trace: glDeleteTextures #80: 1 names from 23
+   231 trace: glDeleteTextures #81: 1 names from 24
+   232 trace: glDeleteTextures #82: 1 names from 25
+   233 trace: glDeleteTextures #83: 1 names from 26
+   234 trace: glDeleteTextures #84: 1 names from 27
+   235 trace: glDeleteTextures #85: 1 names from 28
+   236 trace: glDeleteTextures #86: 1 names from 29
+   237 trace: glDeleteTextures #87: 1 names from 30
+   238 trace: glDeleteTextures #88: 1 names from 31
+   239 trace: glDeleteTextures #89: 1 names from 32
+   240 trace: glDeleteTextures #90: 1 names from 33
+   241 trace: glDeleteTextures #91: 1 names from 34
+   242 trace: glDeleteTextures #92: 1 names from 35
+   243 trace: glDeleteTextures #93: 1 names from 36
+   244 trace: glDeleteTextures #94: 1 names from 37
+   245 trace: glDeleteTextures #95: 1 names from 38
+   246 trace: glDeleteTextures #96: 1 names from 39
+   247 trace: glDeleteTextures #97: 1 names from 40
+   248 trace: glDeleteTextures #98: 1 names from 41
+   249 trace: glDeleteTextures #99: 1 names from 42
+   250 trace: glDeleteTextures #100: 1 names from 43
+   251 trace: glDeleteTextures #101: 1 names from 44
+   252 trace: glDeleteTextures #102: 1 names from 45
+   253 trace: glDeleteTextures #103: 1 names from 46
+   254 trace: glDeleteTextures #104: 1 names from 47
+   255 trace: glDeleteTextures #105: 1 names from 48
+   256 trace: glDeleteTextures #106: 1 names from 49
+   257 trace: glDeleteTextures #107: 1 names from 50
+   258 trace: glDeleteTextures #108: 1 names from 51
+   259 trace: glDeleteTextures #109: 1 names from 52
+   260 trace: glDeleteTextures #110: 1 names from 53
+   261 trace: glDeleteTextures #111: 1 names from 54
+   262 trace: glDeleteTextures #112: 1 names from 55
+   263 trace: glDeleteTextures #113: 1 names from 56
+   264 trace: glDeleteTextures #114: 1 names from 57
+   265 trace: glDeleteTextures #115: 1 names from 58
+   266 trace: glDeleteTextures #116: 1 names from 59
+   267 trace: glDeleteTextures #117: 1 names from 60
+   268 trace: glDeleteTextures #118: 1 names from 61
+   269 trace: glDeleteTextures #119: 1 names from 62
+   270 trace: glDeleteTextures #120: 1 names from 63
+   271 trace: glDeleteTextures #121: 1 names from 64
+   272 trace: glDeleteTextures #122: 1 names from 65
+   273 trace: glDeleteTextures #123: 1 names from 66
+   274 trace: glDeleteTextures #124: 1 names from 67
+   275 trace: glDeleteTextures #125: 1 names from 68
+   276 trace: glDeleteTextures #126: 1 names from 69
+   277 trace: glDeleteTextures #127: 1 names from 70
+   278 trace: glDeleteTextures #128: 1 names from 71
+   279 trace: glDeleteTextures #129: 1 names from 72
+   280 trace: glDeleteTextures #130: 1 names from 73
+   281 trace: glDeleteTextures #131: 1 names from 74
+   282 trace: glDeleteTextures #132: 1 names from 75
+   283 trace: glDeleteTextures #133: 1 names from 76
+   284 trace: glDeleteTextures #134: 1 names from 77
+   285 trace: glDeleteTextures #135: 1 names from 78
+   286 trace: glDeleteTextures #136: 1 names from 79
+   287 trace: glDeleteTextures #137: 1 names from 80
+   288 trace: glDeleteTextures #138: 1 names from 81
+   289 trace: glDeleteTextures #139: 1 names from 82
+   290 trace: glDeleteTextures #140: 1 names from 83
+   291 trace: glDeleteTextures #141: 1 names from 84
+   292 trace: glDeleteTextures #142: 1 names from 85
+   293 trace: glDeleteTextures #143: 1 names from 86
+   294 trace: glDeleteTextures #144: 1 names from 87
+   295 trace: glDeleteTextures #145: 1 names from 88
+   296 trace: glDeleteTextures #146: 1 names from 89
+   297 trace: glDeleteTextures #147: 1 names from 90
+   298 trace: glDeleteTextures #148: 1 names from 91
+   299 trace: glDeleteTextures #149: 1 names from 92
+   300 trace: glDeleteTextures #150: 1 names from 93
+   301 trace: glDeleteTextures #151: 1 names from 94
+   302 trace: glDeleteTextures #152: 1 names from 95
+   303 trace: glDeleteTextures #153: 1 names from 96
+   304 trace: glDeleteTextures #154: 1 names from 97
+   305 trace: glDeleteTextures #155: 1 names from 98
+   306 trace: glDeleteTextures #156: 1 names from 99
+   307 trace: glDeleteTextures #157: 1 names from 100
+   308 trace: glDeleteTextures #158: 1 names from 101
+   309 trace: glDeleteTextures #159: 1 names from 102
+   310 trace: glDeleteTextures #160: 1 names from 103
+   311 trace: glDeleteTextures #161: 1 names from 104
+   312 trace: glDeleteTextures #162: 1 names from 105
+   313 trace: glDeleteTextures #163: 1 names from 106
+   314 trace: glDeleteTextures #164: 1 names from 107
+   315 trace: glDeleteTextures #165: 1 names from 108
+   316 trace: glDeleteTextures #166: 1 names from 109
+   317 trace: glDeleteTextures #167: 1 names from 110
+   318 trace: glDeleteTextures #168: 1 names from 111
+   319 trace: glDeleteTextures #169: 1 names from 112
+   320 trace: glDeleteTextures #170: 1 names from 113
+   321 trace: glDeleteTextures #171: 1 names from 114
+   322 trace: glDeleteTextures #172: 1 names from 115
+   323 trace: glDeleteTextures #173: 1 names from 116
+   324 trace: glDeleteTextures #174: 1 names from 117
+   325 trace: glDeleteTextures #175: 1 names from 118
+   326 trace: glDeleteTextures #176: 1 names from 119
+   327 trace: glDeleteTextures #177: 1 names from 120
+   328 trace: glDeleteTextures #178: 1 names from 121
+   329 trace: glDeleteTextures #179: 1 names from 122
+   330 trace: glDeleteTextures #180: 1 names from 123
+   331 trace: glDeleteTextures #181: 1 names from 124
+   332 trace: glDeleteTextures #182: 1 names from 125
+   333 trace: glDeleteTextures #183: 1 names from 126
+   334 trace: glDeleteTextures #184: 1 names from 127
+   335 trace: glDeleteTextures #185: 1 names from 128
+   336 trace: glDeleteTextures #186: 1 names from 129
+   337 trace: glDeleteTextures #187: 1 names from 130
+   338 trace: glDeleteTextures #188: 1 names from 131
+   339 trace: glDeleteTextures #189: 1 names from 132
+   340 trace: glDeleteTextures #190: 1 names from 133
+   341 trace: glDeleteTextures #191: 1 names from 134
+   342 trace: glDeleteTextures #192: 1 names from 135
+   343 trace: glDeleteTextures #193: 1 names from 136
+   344 trace: glDeleteTextures #194: 1 names from 137
+   345 trace: glDeleteTextures #195: 1 names from 138
+   346 trace: glDeleteTextures #196: 1 names from 139
+   347 trace: glDeleteTextures #197: 1 names from 140
+   348 trace: glDeleteTextures #198: 1 names from 141
+   349 trace: glDeleteTextures #199: 1 names from 142
+   350 trace: glDeleteTextures #200: 1 names from 143
+   351 trace: glDeleteTextures #201: 1 names from 144
+   352 trace: glDeleteTextures #202: 1 names from 145
+   353 trace: glDeleteTextures #203: 1 names from 146
+   354 trace: glDeleteTextures #204: 1 names from 147
+   355 trace: glDeleteTextures #205: 1 names from 148
+   356 trace: glDeleteTextures #206: 1 names from 149
+   357 trace: glDeleteTextures #207: 1 names from 150
+   358 trace: glDeleteTextures #208: 1 names from 151
+   359 trace: glDeleteTextures #209: 1 names from 152
+   360 trace: glDeleteTextures #210: 1 names from 153
+   361 trace: glDeleteTextures #211: 1 names from 154
+   362 trace: glDeleteTextures #212: 1 names from 155
+   363 trace: glDeleteTextures #213: 1 names from 156
+   364 trace: glDeleteTextures #214: 1 names from 157
+   365 trace: glDeleteTextures #215: 1 names from 158
+   366 trace: glDeleteTextures #216: 1 names from 159
+   367 trace: glDeleteTextures #217: 1 names from 160
+   368 trace: glDeleteTextures #218: 1 names from 161
+   369 trace: glDeleteTextures #219: 1 names from 162
+   370 trace: glDeleteTextures #220: 1 names from 163
+   371 trace: glDeleteTextures #221: 1 names from 164
+   372 trace: glDeleteTextures #222: 1 names from 165
+   373 trace: glDeleteTextures #223: 1 names from 166
+   374 trace: glDeleteTextures #224: 1 names from 167
+   375 trace: glDeleteTextures #225: 1 names from 168
+   376 trace: glDeleteTextures #226: 1 names from 169
+   377 trace: glDeleteTextures #227: 1 names from 170
+   378 trace: glDeleteTextures #228: 1 names from 171
+   379 trace: glDeleteTextures #229: 1 names from 172
+   380 trace: glDeleteTextures #230: 1 names from 173
+   381 trace: glDeleteTextures #231: 1 names from 174
+   382 trace: glDeleteTextures #232: 1 names from 175
+   383 trace: glDeleteTextures #233: 1 names from 176
+   384 trace: glDeleteTextures #234: 1 names from 177
+   385 trace: glDeleteTextures #235: 1 names from 178
+   386 trace: glDeleteTextures #236: 1 names from 179
+   387 trace: glDeleteTextures #237: 1 names from 180
+   388 trace: glDeleteTextures #238: 1 names from 181
+   389 trace: glDeleteTextures #239: 1 names from 182
+   390 trace: glDeleteTextures #240: 1 names from 183
+   391 trace: glDeleteTextures #241: 1 names from 184
+   392 trace: glDeleteTextures #242: 1 names from 185
+   393 trace: glDeleteTextures #243: 1 names from 186
+   394 trace: glDeleteTextures #244: 1 names from 187
+   395 trace: glDeleteTextures #245: 1 names from 188
+   396 trace: glDeleteTextures #246: 1 names from 189
+   397 trace: glDeleteTextures #247: 1 names from 190
+   398 trace: glDeleteTextures #248: 1 names from 191
+   399 trace: glDeleteTextures #249: 1 names from 192
+   400 trace: glDeleteTextures #250: 1 names from 193
+   401 trace: glDeleteTextures #251: 1 names from 194
+   402 trace: glDeleteTextures #252: 1 names from 195
+   403 trace: glDeleteTextures #253: 1 names from 196
+   404 trace: glDeleteTextures #254: 1 names from 197
+   405 trace: glDeleteTextures #255: 1 names from 198
+   406 trace: glDeleteTextures #256: 1 names from 199
+   407 trace: glDeleteTextures #257: 1 names from 200
+   408 trace: glDeleteTextures #258: 1 names from 201
+   409 trace: glDeleteTextures #259: 1 names from 202
+   410 trace: glDeleteTextures #260: 1 names from 203
+   411 trace: glDeleteTextures #261: 1 names from 204
+   412 trace: glDeleteTextures #262: 1 names from 205
+   413 trace: glDeleteTextures #263: 1 names from 206
+   414 trace: glDeleteTextures #264: 1 names from 207
+   415 trace: glDeleteTextures #265: 1 names from 208
+   416 trace: glDeleteTextures #266: 1 names from 209
+   417 trace: glDeleteTextures #267: 1 names from 210
+   418 trace: glDeleteTextures #268: 1 names from 211
+   419 trace: glDeleteTextures #269: 1 names from 212
+   420 trace: glDeleteTextures #270: 1 names from 213
+   421 trace: glDeleteTextures #271: 1 names from 214
+   422 trace: glDeleteTextures #272: 1 names from 215
+   423 trace: glDeleteTextures #273: 1 names from 216
+   424 trace: glDeleteTextures #274: 1 names from 217
+   425 trace: glDeleteTextures #275: 1 names from 218
+   426 trace: glDeleteTextures #276: 1 names from 219
+   427 trace: glDeleteTextures #277: 1 names from 220
+   428 trace: glDeleteTextures #278: 1 names from 221
+   429 trace: glDeleteTextures #279: 1 names from 222
+   430 trace: glDeleteTextures #280: 1 names from 223
+   431 trace: glDeleteTextures #281: 1 names from 224
+   432 trace: glDeleteTextures #282: 1 names from 225
+   433 trace: glDeleteTextures #283: 1 names from 226
+   434 trace: glDeleteTextures #284: 1 names from 227
+   435 trace: glDeleteTextures #285: 1 names from 228
+   436 trace: glDeleteTextures #286: 1 names from 229
+   437 trace: glDeleteTextures #287: 1 names from 230
+   438 trace: glDeleteTextures #288: 1 names from 231
+   439 trace: glDeleteTextures #289: 1 names from 232
+   440 trace: glDeleteTextures #290: 1 names from 233
+   441 trace: glDeleteTextures #291: 1 names from 234
+   442 trace: glDeleteTextures #292: 1 names from 235
+   443 trace: glDeleteTextures #293: 1 names from 236
+   444 trace: glDeleteTextures #294: 1 names from 237
+   445 trace: glDeleteTextures #295: 1 names from 238
+   446 trace: glDeleteTextures #296: 1 names from 239
+   447 trace: glDeleteTextures #297: 1 names from 240
+   448 trace: glDeleteTextures #298: 1 names from 241
+   449 trace: glDeleteTextures #299: 1 names from 242
+   450 trace: glDeleteTextures #300: 1 names from 243
+   451 trace: glDeleteTextures #301: 1 names from 244
+   452 trace: glDeleteTextures #302: 1 names from 245
+   453 trace: glDeleteTextures #303: 1 names from 246
+   454 trace: glDeleteTextures #304: 1 names from 247
+   455 trace: glDeleteTextures #305: 1 names from 248
+   456 trace: glDeleteTextures #306: 1 names from 249
+   457 trace: glDeleteTextures #307: 1 names from 250
+   458 trace: glDeleteTextures #308: 1 names from 251
+   459 trace: glDeleteTextures #309: 1 names from 252
+   460 trace: glDeleteTextures #310: 1 names from 253
+   461 trace: glDeleteTextures #311: 1 names from 254
+   462 trace: glDeleteTextures #312: 1 names from 255
+   463 trace: glDeleteTextures #313: 1 names from 256
+   464    465    466 (1063 lines lost: log buffer full)

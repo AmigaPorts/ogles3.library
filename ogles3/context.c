@@ -45,6 +45,9 @@ static BOOL known_tag(Tag t)
     case OGLES3_CCT_DEBUG_SHADER_LOG:
     case OGLES3_CCT_SHARE_WITH:
     case OGLES3_CCT_PISTORM_ES_VERSION:
+    case OGLES3_CCT_PISTORM_SWAP_BEHAVIOR:
+    case OGLES3_CCT_PISTORM_BUFFERS:
+    case OGLES3_CCT_PISTORM_SHARE_ONE_TASK:
         return TRUE;
     default:
         return FALSE;
@@ -60,9 +63,24 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
     ULONG stencil = GetTagData(OGLES3_CCT_STENCIL, 0, tags);
     BOOL debug_shader_log = GetTagData(OGLES3_CCT_DEBUG_SHADER_LOG, FALSE, tags) ? TRUE : FALSE;
     struct OGLES3Context *with = (struct OGLES3Context *)GetTagData(OGLES3_CCT_SHARE_WITH, 0, tags);
-    ULONG asked = GetTagData(OGLES3_CCT_PISTORM_ES_VERSION, OGLES3_ES_MAX, tags); /* none asked: the highest */
+    ULONG asked;
     UBYTE version;
     ULONG why = OGLES3_CCE_OK;
+    char env[8];
+
+    /* None asked: ENV:OGLES3/Version (20, 30 or 31) if set, else the
+     * highest (2026-11-17: the GLES2 regression set, written for ogles2
+     * 1.x, asks for ES 2.0 so; as ENV:OGLES3/MSAA below). */
+    asked = OGLES3_ES_MAX;
+    if (GetVar((STRPTR) "OGLES3/Version", (STRPTR)env, sizeof(env), GVF_GLOBAL_ONLY) > 0) {
+        ULONG e = (env[0] >= '1' && env[0] <= '9' && env[1] >= '0' && env[1] <= '9') ? (ULONG)(env[0] - '0') * 10 +
+                                                                                           (ULONG)(env[1] - '0') : 0;
+        if (env[1] == '.' && env[0] >= '1' && env[0] <= '9' && env[2] >= '0' && env[2] <= '9') /* "2.0" */
+            e = (ULONG)(env[0] - '0') * 10 + (ULONG)(env[2] - '0');
+        if (e == 20 || e == 30 || e == 31)
+            asked = e;
+    }
+    asked = GetTagData(OGLES3_CCT_PISTORM_ES_VERSION, asked, tags);
 
     /* The version (docs/GLES3_PLAN.md §3): 20, or for 30 and 31 (and when
      * none is asked for) the highest ES 3.x the library has, if that is at
@@ -76,6 +94,18 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
     if (version < asked) {
         ogles2_log("aglCreateContext2: OpenGL ES %ld.%ld is not supported", asked / 10, asked % 10);
         why = OGLES3_CCE_UNSUPPORTED;
+        goto fail;
+    }
+    if ((t = FindTagItem(OGLES3_CCT_PISTORM_SWAP_BEHAVIOR, tags)) != 0 && t->ti_Data != OGLES3_SWAP_PRESERVED &&
+        t->ti_Data != OGLES3_SWAP_DESTROYED) {
+        ogles2_log("aglCreateContext2: OGLES3_CCT_PISTORM_SWAP_BEHAVIOR 0x%08lx is neither PRESERVED nor DESTROYED",
+                   t->ti_Data);
+        why = OGLES3_CCE_BAD_TAGS;
+        goto fail;
+    }
+    if ((t = FindTagItem(OGLES3_CCT_PISTORM_BUFFERS, tags)) != 0 && (t->ti_Data < 1 || t->ti_Data > 3)) {
+        ogles2_log("aglCreateContext2: OGLES3_CCT_PISTORM_BUFFERS %ld is not 1, 2 or 3", t->ti_Data);
+        why = OGLES3_CCE_BAD_TAGS;
         goto fail;
     }
     if (with && !ogles2_context_valid(with)) {
@@ -104,6 +134,10 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
     ctx->debug_shader_log = debug_shader_log;
     ctx->error = GL_NO_ERROR;
     ogles2_state_init(ctx);
+    /* The objects: with's group, or one of its own (share.c); a group of one
+     * task's contexts takes no semaphore (OGLES3_CCT_PISTORM_SHARE_ONE_TASK). */
+    if (GetTagData(OGLES3_CCT_PISTORM_SHARE_ONE_TASK, FALSE, tags))
+        ctx->share_task = FindTask(0);
     while ((t = NextTagItem(&state)))
         if (!known_tag(t->ti_Tag))
             ogles2_log("aglCreateContext2: tag 0x%08lx = 0x%08lx not supported yet", t->ti_Tag,
@@ -137,6 +171,10 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
                     ctx->probe |= OGLES3_PROBE_CPU_UPLOAD;
                 else if (*p == 'K')
                     ctx->probe |= OGLES3_PROBE_CPU_COPY;
+                else if (*p == 'I')
+                    ctx->probe |= OGLES3_PROBE_NO_INPLACE;
+                else if (*p == 'W')
+                    ctx->probe |= OGLES3_PROBE_DRAW_TIME;
             }
             ogles2_log("aglCreateContext2: probes \"%s\" (ENV:OGLES3/Probe)", var);
             if ((ctx->probe & OGLES3_PROBE_ADDR) &&
@@ -185,6 +223,36 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
             ctx->msaa = t->ti_Data >= 2;
         else if (GetVar((STRPTR) "OGLES3/MSAA", (STRPTR)var, sizeof(var), GVF_GLOBAL_ONLY) > 0)
             ctx->msaa = var[0] >= '2' && var[0] <= '9';
+        /* The colour after aglSwapBuffers (frame.c; EGL_SWAP_BEHAVIOR, whose
+         * initial value EGL leaves to the implementation): the tag, else
+         * ENV:OGLES3/SwapPreserve, else destroyed, as phone drivers' EGL
+         * gives it: the next frame's first job does not read the old
+         * picture back into the tiles (8 MB a frame at 1920x1080 for a
+         * program that never clears its colour, Quake III). Every display
+         * of the library's own is written by the GPU alone: a screen of its
+         * own and a window that is all of its screen show what the GPU
+         * stores (whatever else opens there is drawn over by the next frame
+         * anyway), and the window copy's bitmap is the library's, read only
+         * by the ClipBlit and written only by glBlitFramebuffer's CPU write,
+         * which takes the discard back (fbo.c, ogles2_fbo_write). An
+         * application's bitmap is the program's: it may draw into it between
+         * frames (text over the picture, a background under the next frame)
+         * and present it itself, so its picture is kept unless asked. */
+        {
+            const char *from;
+            if ((t = FindTagItem(OGLES3_CCT_PISTORM_SWAP_BEHAVIOR, tags)) != 0) {
+                ctx->swap_preserve = t->ti_Data == OGLES3_SWAP_PRESERVED;
+                from = "OGLES3_CCT_PISTORM_SWAP_BEHAVIOR";
+            } else if (GetVar((STRPTR) "OGLES3/SwapPreserve", (STRPTR)var, sizeof(var), GVF_GLOBAL_ONLY) > 0) {
+                ctx->swap_preserve = var[0] == '1';
+                from = "ENV:OGLES3/SwapPreserve";
+            } else {
+                ctx->swap_preserve = GetTagData(OGLES3_CCT_BITMAP, 0, tags) != 0;
+                from = ctx->swap_preserve ? "the default for an application's bitmap" : "the default";
+            }
+            ogles2_log("aglCreateContext2: the colour %s by aglSwapBuffers (%s)",
+                       (ULONG)(ctx->swap_preserve ? "preserved" : "destroyed"), (ULONG)from);
+        }
         /* Choose the renderer by the owner of the actual display. Window
          * drawables must also keep their offscreen bitmap on that board. */
         LONG rtg = ogles2_open_rtg(ctx);
@@ -193,6 +261,11 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
             goto fail_ctx;
         }
         if (ctx->rtg_draw) {
+            /* The provider owns presentation. Use the screen's WaitBOVP
+             * path without probing the Pi's HVS registers. */
+            ctx->display.vs_state = -1;
+            ctx->display.sb_want = 1;
+
             if (ctx->msaa && !(ctx->rtg_draw->caps.features & RTG3D_CAP_DRAWABLE_MSAA4)) {
                 ogles2_log("RTG3D: 4x MSAA is unavailable on this drawable");
                 why = OGLES3_CCE_UNSUPPORTED;
@@ -216,6 +289,8 @@ struct OGLES3Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
                 why = OGLES3_CCE_UNSUPPORTED;
                 goto fail_ctx;
             }
+            /* Only a verified V3D target can use Pi screen buffering. */
+            ogles2_display_buffers_on(&ctx->display);
             ctx->v3d = ogles2_device_context_new(ctx->width, ctx->height, v3d_depth, ctx->msaa);
             if (!ctx->v3d) {
                 why = OGLES3_CCE_NOMEM;
@@ -354,6 +429,16 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
     ogles2_display_close(&ctx->display);
     ogles2_log("aglDestroyContext: context 0x%08lx (%lu frames, %lu dropped, %lu binning blocks added)",
                (ULONG)ctx, ctx->frames, ctx->frames_dropped, ctx->chained_blocks);
+    if (ctx->n_queued)
+        ogles2_log("job: %lu jobs queued behind a running render (job.c's chain), %lu of them waited for the "
+                   "older of two", ctx->n_queued, ctx->n_chain_waits);
+    if (ctx->n_tex_drawn || ctx->n_tex_prepared)
+        ogles2_log("textures: %lu GPU copies made at a draw, %lu before it (OGLES3_CCT_PISTORM_PREPARE_TEXTURE)",
+                   ctx->n_tex_drawn, ctx->n_tex_prepared);
+    if (ctx->n_buf_made)
+        ogles2_log("static buffers: %lu GPU copies (an array's, the indices') made at a draw, %lu before it "
+                   "(OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY)",
+                   ctx->n_buf_made - ctx->n_buf_prepared, ctx->n_buf_prepared);
     if (ctx->n_jobs)
         ogles2_log("timing: %lu jobs, each on average: %lu us of CPU work before its flush, %lu us "
                    "waiting for binning, %lu us for the render",
@@ -369,11 +454,16 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
                    ctx->n_swaps, (ULONG)(ctx->sum_frame / (ctx->n_swaps - 1)),
                    (ULONG)(ctx->sum_present / ctx->n_swaps));
     if (ctx->n_swaps) {
-        /* Uploads as totals: most happen while the program loads. */
-        ogles2_log("timing: per frame %lu draws, %lu us in them; in all %lu ms in glBuffer(Sub)Data, "
-                   "%lu ms in glTex(Sub)Image2D",
-                   ctx->n_draws / ctx->n_swaps, (ULONG)(ctx->sum_draw / ctx->n_swaps),
-                   (ULONG)(ctx->sum_bufdata / 1000), (ULONG)(ctx->sum_teximage / 1000));
+        /* Uploads as totals: most happen while the program loads. Draws and uploads timed only with probe W or P
+         * (draw.c's draw_clock_start, ogles2_upload_timed). */
+        if (ctx->probe & OGLES3_PROBE_TIMED)
+            ogles2_log("timing: per frame %lu draws, %lu us in them; in all %lu ms in glBuffer(Sub)Data, "
+                       "%lu ms in glTex(Sub)Image2D",
+                       ctx->n_draws / ctx->n_swaps, (ULONG)(ctx->sum_draw / ctx->n_swaps),
+                       (ULONG)(ctx->sum_bufdata / 1000), (ULONG)(ctx->sum_teximage / 1000));
+        else
+            ogles2_log("timing: per frame %lu draws (their time and the uploads' with ENV:OGLES3/Probe W or P)",
+                       ctx->n_draws / ctx->n_swaps);
         if (ctx->probe & OGLES3_PROBE_PERIODIC)
             ogles2_log("timing: per frame in draws: %lu us checks, %lu shaders, %lu textures, %lu uniforms, "
                        "%lu vertex data, %lu record, %lu indices, %lu binning list",
@@ -386,8 +476,10 @@ void ogles2_aglDestroyContext(struct OGLES3Context *ctx)
                        (ULONG)(ctx->n_uwords / ctx->n_draws), (ULONG)(ctx->n_vbytes / ctx->n_draws),
                        (ULONG)(ctx->n_indices / ctx->n_draws));
         if ((ctx->probe & OGLES3_PROBE_PERIODIC) && ctx->n_draws)
-            ogles2_log("timing: per 100 draws %lu index scans, %lu state packet updates",
-                       (ULONG)(ctx->n_scans * 100 / ctx->n_draws), (ULONG)(ctx->n_emits * 100 / ctx->n_draws));
+            ogles2_log("timing: per 100 draws %lu index scans, %lu state packet updates, %lu variant choices, "
+                       "%lu indices read where they lie",
+                       (ULONG)(ctx->n_scans * 100 / ctx->n_draws), (ULONG)(ctx->n_emits * 100 / ctx->n_draws),
+                       (ULONG)(ctx->n_picks * 100 / ctx->n_draws), (ULONG)(ctx->n_inplace * 100 / ctx->n_draws));
         if ((ctx->probe & OGLES3_PROBE_PERIODIC) && ctx->n_draws)
             ogles2_log("timing: per 100 draws attributes: %lu current values, %lu stream copies reused, %lu stream "
                        "copies made, %lu static buffers' copies, %lu client arrays",
@@ -489,6 +581,42 @@ static const struct { const char *name; UBYTE in; } extensions[] = {
     /* The compiler's (Mesa's dummy_true in ES 3.1 contexts) */
     {"GL_EXT_shader_io_blocks", EXT_ES31}, {"GL_OES_shader_io_blocks", EXT_ES31},
     {"GL_EXT_shader_implicit_conversions", EXT_ES31},
+    /* ES 3.2 plan item 2, the sampler state (texture.c): the border colour
+     * in every context (Mesa's too), the sRGB decode where sRGB formats are */
+    {"GL_EXT_texture_border_clamp", EXT_ALL}, {"GL_OES_texture_border_clamp", EXT_ALL},
+    {"GL_EXT_texture_sRGB_decode", EXT_ES3},
+    /* item 3: blending and colour masks by draw buffer (state.c, draw.c) */
+    {"GL_EXT_draw_buffers_indexed", EXT_ES3}, {"GL_OES_draw_buffers_indexed", EXT_ES3},
+    /* item 8: the bounded reads, no reset notification (frame.c, program.c, state.c) */
+    {"GL_EXT_robustness", EXT_ALL}, {"GL_KHR_robustness", EXT_ALL},
+    /* item 5: glCopyImageSubData between textures (texture.c) */
+    {"GL_EXT_copy_image", EXT_ES3}, {"GL_OES_copy_image", EXT_ES3},
+    /* item 4: cube map arrays (texture.c; the compiler has them) */
+    {"GL_EXT_texture_cube_map_array", EXT_ES31}, {"GL_OES_texture_cube_map_array", EXT_ES31},
+    /* buffer textures (texture.c, buffer.c; the compiler's OES_texture_buffer on) */
+    {"GL_EXT_texture_buffer", EXT_ES31}, {"GL_OES_texture_buffer", EXT_ES31},
+    /* multisample 2D arrays (texture.c; the compiler has sampler2DMSArray) */
+    {"GL_OES_texture_storage_multisample_2d_array", EXT_ES31},
+    /* item 7's first half: the compiler reads the tile buffer (Mesa's
+     * v3d_nir_lower_logic_ops, coherent); the keys need nothing more than
+     * the draws give (8-bit and 16F targets read as halves, 32-bit ones by
+     * f32_color_rb) */
+    {"GL_EXT_shader_framebuffer_fetch", EXT_ES3},
+    /* item 2's last: stencil textures (texture.c's S8 images, fbo.c) */
+    {"GL_OES_texture_stencil8", EXT_ES31},
+    /* item 4: ASTC LDR, blocks the TMU decodes (texture.c, v3dcore's block_h) */
+    {"GL_KHR_texture_compression_astc_ldr", EXT_ES3},
+    /* item 6: sample shading (the compiler's OES_sample_variables; draw.c's
+     * sample-rate shading) */
+    {"GL_OES_sample_shading", EXT_ES3}, {"GL_OES_sample_variables", EXT_ES3},
+    {"GL_OES_shader_multisample_interpolation", EXT_ES3},
+    /* item 7's second half: the advanced equations, blended in the shader
+     * by Mesa's lowering to framebuffer fetch (state.c, draw.c) */
+    {"GL_KHR_blend_equation_advanced", EXT_ES3}, {"GL_KHR_blend_equation_advanced_coherent", EXT_ES3},
+    /* item 9: geometry shaders (the compiler's, program.c, draw.c; layered
+     * framebuffers: fbo.c, job.c) */
+    {"GL_EXT_geometry_shader", EXT_ES31}, {"GL_OES_geometry_shader", EXT_ES31},
+    {"GL_EXT_geometry_point_size", EXT_ES31}, {"GL_OES_geometry_point_size", EXT_ES31},
 };
 #define NUM_EXTENSIONS (sizeof(extensions) / sizeof(extensions[0]))
 
@@ -509,7 +637,7 @@ ULONG ogles2_num_extensions(const struct OGLES3Context *ctx)
 /* GL_EXTENSIONS of a context version, built at its first query. */
 static const char *ext_string(const struct OGLES3Context *ctx)
 {
-    static char s[3][2048];
+    static char s[3][3072]; /* 1,868 bytes in a 3.1 context (2026-11-16) */
     static BOOL made[3];
     int v = ogles2_es31(ctx) ? 2 : ogles2_es3(ctx);
     if (!made[v]) {

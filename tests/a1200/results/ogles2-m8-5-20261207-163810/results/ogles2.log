@@ -1,0 +1,483 @@
+     1 ogles3.library 1.1 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x0836B040
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 aglCreateContext2: context 0x08375474, OpenGL ES 3.1, 0x0, state only
+    13 compiler: CaffeineOS:Libs/v3dglslc3, 19050476 bytes, id F108DBF3
+    14 cache: OGLES3Cache:F108DBF3/3/
+    15 compiler: starting "CaffeineOS:Libs/v3dglslc3" SERVER
+    16 compiler: started (0 s)
+    17 compiler: shader compiled in 1220 ms
+    18 compiler: program compiled in 20 ms
+    19 compiler: shader compiled in 40 ms
+    20 glLinkProgram: PROGDIR:9d0c6606e351b1923e149d46.v3dp (5 variants, 1656 bytes of code)
+    21 glLinkProgram: PROGDIR:e465b6c7effd2cce2b908a7c.v3dp (0 variants, 0 bytes of code)
+    22 glLinkProgram: PROGDIR:189fa4f978f7d0aa527a79f7.v3dp (0 variants, 0 bytes of code)
+    23 compiler: shader compiled in 40 ms
+    24 glLinkProgram: PROGDIR:622cd3f00b1a1a55d54f8f62.v3dp (0 variants, 0 bytes of code)
+    25 compiler: program compiled in 40 ms
+    26 glLinkProgram: PROGDIR:7d868c333d039beeb6d68c77.v3dp (0 variants, 0 bytes of code)
+    27 compiler: shader compiled in 40 ms
+    28 glLinkProgram: PROGDIR:03997408a059745ce5089f7b.v3dp (0 variants, 0 bytes of code)
+    29 draw: PROGDIR:49f8c46f15f86c19d8532187.v3dx (5 variants)
+    30 aglDestroyContext: context 0x08375474: freeing
+    31 aglDestroyContext: context 0x08375474 (0 frames, 0 dropped, 0 binning blocks added)
+    32 aglCreateContext2: context 0x08375474, OpenGL ES 3.1, 0x0, state only
+    33 aglDestroyContext: context 0x08375474: freeing
+    34 aglDestroyContext: context 0x08375474 (0 frames, 0 dropped, 0 binning blocks added)
+    35 close (count 0)
+    36 open (count 1)
+    37 aglCreateContext2: context 0x08375474, OpenGL ES 3.1, 0x0, state only
+    38 aglDestroyContext: context 0x08375474: freeing
+    39 aglDestroyContext: context 0x08375474 (0 frames, 0 dropped, 0 binning blocks added)
+    40 close (count 0)
+    41 open (count 1)
+    42 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+    43 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    44 display: application bitmap, 64x64, BGRA
+    45 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+    46 device: context pools for 64x64, D16, 17524864 bytes of GPU memory in use
+    47 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 64x64
+    48 compiler: shader compiled in 20 ms
+    49 compiler: shader compiled in 40 ms
+    50 glLinkProgram: PROGDIR:947c2351709edbca992b76ee.v3dp (5 variants, 576 bytes of code)
+    51 compiler: shader compiled in 20 ms
+    52 compiler: shader compiled in 40 ms
+    53 glLinkProgram: PROGDIR:f3c6850b2bb5699c0a643008.v3dp (5 variants, 704 bytes of code)
+    54 draw: a uniform block without a buffer bound reads zeros (logged once)
+    55 compiler: shader compiled in 40 ms
+    56 compiler: shader compiled in 40 ms
+    57 glLinkProgram: PROGDIR:c87eaa8254810f1fbdb867ef.v3dp (5 variants, 608 bytes of code)
+    58 compiler: shader compiled in 20 ms
+    59 compiler: shader compiled in 40 ms
+    60 glLinkProgram: PROGDIR:710c839589f52928834637f3.v3dp (5 variants, 528 bytes of code)
+    61 compiler: shader compiled in 20 ms
+    62 compiler: shader compiled in 40 ms
+    63 glLinkProgram: PROGDIR:1dd0e85347e838b433996a28.v3dp (5 variants, 584 bytes of code)
+    64 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+    65 compiler: variants compiled in 180 ms, OGLES3Cache:F108DBF3/1/1dd0e85347e838b433996a28.v3dp
+    66 draw: OGLES3Cache:F108DBF3/1/1dd0e85347e838b433996a28.v3dx (2 variants)
+    67 compiler: shader compiled in 20 ms
+    68 compiler: shader compiled in 40 ms
+    69 compiler: program compiled in 120 ms, OGLES3Cache:F108DBF3/a/ace845f23ae378eb0972ec5b.v3dp
+    70 glLinkProgram: OGLES3Cache:F108DBF3/a/ace845f23ae378eb0972ec5b.v3dp (5 variants, 440 bytes of code)
+    71 compiler: shader compiled in 20 ms
+    72 compiler: shader compiled in 40 ms
+    73 glLinkProgram: PROGDIR:7ee13c2f34ea9e47f6cf8eb4.v3dp (5 variants, 584 bytes of code)
+    74 texture 1 sampled while incomplete (it reads black): mip chain, level 0 2x2, min filter 0x2702, level 1 of 2 missing or inconsistent (logged once a texture)
+    75 compiler: shader compiled in 20 ms
+    76 compiler: shader compiled in 40 ms
+    77 glLinkProgram: PROGDIR:d13b2877eaefd8572762c52b.v3dp (5 variants, 608 bytes of code)
+    78 compiler: shader compiled in 20 ms
+    79 compiler: shader compiled in 40 ms
+    80 glLinkProgram: PROGDIR:0a64825d64d50083847acf29.v3dp (5 variants, 608 bytes of code)
+    81 compiler: shader compiled in 20 ms
+    82 glLinkProgram: PROGDIR:8d106f2d92cf57a4892e9d12.v3dp (5 variants, 600 bytes of code)
+    83 compiler: shader compiled in 20 ms
+    84 glLinkProgram: PROGDIR:cb772cd7474b54e0a13cd0ec.v3dp (5 variants, 600 bytes of code)
+    85 texture 0 sampled while incomplete (it reads black): mip chain, level 0 2x2, min filter 0x2700, level 1 of 2 missing or inconsistent (logged once a texture)
+    86 compiler: shader compiled in 20 ms
+    87 compiler: shader compiled in 40 ms
+    88 glLinkProgram: PROGDIR:81a5cfbf6231f62ffcc7d1c1.v3dp (5 variants, 776 bytes of code)
+    89 compiler: shader compiled in 20 ms
+    90 glLinkProgram: PROGDIR:91177c2a0894fdd030d724cb.v3dp (5 variants, 1016 bytes of code)
+    91 texture 1 sampled while incomplete (it reads black): mip chain, level 0 1x1, min filter 0x2600, level 1 of 1 missing or inconsistent (logged once a texture)
+    92 compiler: shader compiled in 40 ms
+    93 compiler: shader compiled in 20 ms
+    94 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+    95 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+    96 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (2 variants)
+    97 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+    98 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (3 variants)
+    99 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   100 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   101 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (4 variants)
+   102 compiler: shader compiled in 20 ms
+   103 compiler: shader compiled in 40 ms
+   104 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/4/48efd16e4dae347258ba73e2.v3dp
+   105 glLinkProgram: OGLES3Cache:F108DBF3/4/48efd16e4dae347258ba73e2.v3dp (5 variants, 512 bytes of code)
+   106 framebuffer 1: tile pools of its own for 128x128
+   107 framebuffer 1: tile pools of its own for 129x117
+   108 framebuffer 1: tile pools of its own for 99x128
+   109 framebuffer 1: tile pools of its own for 128x128
+   110 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   111 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (5 variants)
+   112 glDrawArrays: no fragment shader variant for 2 render targets (EXT_draw_buffers): the program draws into the first only
+   113 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   114 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   115 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (6 variants)
+   116 job: framebuffer object 3: tile pools of its own, so that its jobs can be queued
+   117 framebuffer 3: tile pools of its own for 16x16
+   118 aglSetParams2: the colour destroyed by aglSwapBuffers
+   119 aglSetParams2: the colour preserved by aglSwapBuffers
+   120 compiler: shader compiled in 40 ms
+   121 compiler: shader compiled in 20 ms
+   122 compiler: program compiled in 120 ms, OGLES3Cache:F108DBF3/0/00f4f82319a177abac458406.v3dp
+   123 glLinkProgram: OGLES3Cache:F108DBF3/0/00f4f82319a177abac458406.v3dp (5 variants, 488 bytes of code)
+   124 compiler: shader compiled in 20 ms
+   125 compiler: shader compiled in 40 ms
+   126 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/f/f62d1b30495eb55ea5de7226.v3dp
+   127 glLinkProgram: OGLES3Cache:F108DBF3/f/f62d1b30495eb55ea5de7226.v3dp (5 variants, 576 bytes of code)
+   128 compiler: shader compiled in 20 ms
+   129 compiler: shader compiled in 40 ms
+   130 glLinkProgram: PROGDIR:08d3243dff17f57b115a6761.v3dp (7 variants, 1152 bytes of code)
+   131 compiler: shader compiled in 40 ms
+   132 compiler: shader compiled in 40 ms
+   133 glLinkProgram: PROGDIR:8d7c812c5ce81d3363e32707.v3dp (5 variants, 896 bytes of code)
+   134 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   135 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (7 variants)
+   136 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   137 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   138 compiler: shader compiled in 40 ms
+   139 glLinkProgram: PROGDIR:26a6e0895d8b3f6fbcec44a0.v3dp (1 variants, 248 bytes of code)
+   140 compiler: shader compiled in 20 ms
+   141 glLinkProgram: PROGDIR:1b42eba65c0537d2aef98b52.v3dp (1 variants, 480 bytes of code)
+   142 compiler: shader compiled in 0 ms
+   143 glLinkProgram: PROGDIR:5a8a3b064d9ae0fac42b920d.v3dp (1 variants, 304 bytes of code)
+   144 compiler: shader compiled in 20 ms
+   145 compiler: shader compiled in 40 ms
+   146 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   147 compiler: shader compiled in 20 ms
+   148 glLinkProgram: PROGDIR:f9e925a2d248d73a59616913.v3dp (1 variants, 1896 bytes of code)
+   149 draw: vertices the GPU wrote read where they lie (logged once)
+   150 glDrawElements: 32-bit indices the GPU wrote read where they lie (logged once)
+   151 indirect draw: a command the GPU wrote read by the GPU (logged once)
+   152 compiler: shader compiled in 20 ms
+   153 compiler: shader compiled in 40 ms
+   154 glLinkProgram: PROGDIR:5116ed1c921eebce1d33a108.v3dp (5 variants, 752 bytes of code)
+   155 texture 0 sampled while incomplete (it reads black): no GPU copy, level 0 0x0, min filter 0x2702, level 1 of 1 missing or inconsistent (logged once a texture)
+   156 compiler: shader compiled in 20 ms
+   157 glLinkProgram: PROGDIR:cef4a0ba87458bb23b04a9e7.v3dp (1 variants, 696 bytes of code)
+   158 compiler: shader compiled in 20 ms
+   159 glLinkProgram: PROGDIR:ead0cd5be90acf6045dbddb6.v3dp (1 variants, 320 bytes of code)
+   160 compiler: shader compiled in 20 ms
+   161 glLinkProgram: PROGDIR:00e2191ab7dfbb10a67bf15b.v3dp (1 variants, 392 bytes of code)
+   162 compiler: shader compiled in 20 ms
+   163 glLinkProgram: PROGDIR:905e898af755c41a25cf8325.v3dp (1 variants, 1368 bytes of code)
+   164 compiler: shader compiled in 20 ms
+   165 compiler: shader compiled in 40 ms
+   166 glLinkProgram: PROGDIR:203e12054f997455c76a6833.v3dp (5 variants, 896 bytes of code)
+   167 compiler: shader compiled in 20 ms
+   168 compiler: program compiled in 40 ms, OGLES3Cache:F108DBF3/5/5770c8f6a9af1028360bea5d.v3dp
+   169 glLinkProgram: OGLES3Cache:F108DBF3/5/5770c8f6a9af1028360bea5d.v3dp (0 variants, 0 bytes of code)
+   170 compiler: shader compiled in 20 ms
+   171 compiler: program compiled in 40 ms, OGLES3Cache:F108DBF3/c/c54e7214e4afe18e8a41e8eb.v3dp
+   172 glLinkProgram: OGLES3Cache:F108DBF3/c/c54e7214e4afe18e8a41e8eb.v3dp (0 variants, 0 bytes of code)
+   173 compiler: shader compiled in 20 ms
+   174 compiler: program compiled in 40 ms, OGLES3Cache:F108DBF3/9/927e9916aa348e45679851fb.v3dp
+   175 glLinkProgram: OGLES3Cache:F108DBF3/9/927e9916aa348e45679851fb.v3dp (0 variants, 0 bytes of code)
+   176 compiler: program compiled in 100 ms, OGLES3Cache:F108DBF3/3/3513b7da647e902f74c5ce73.v3dp
+   177 draw: OGLES3Cache:F108DBF3/3/3513b7da647e902f74c5ce73.v3dx (5 variants)
+   178 compiler: program compiled in 20 ms
+   179 compiler: shader compiled in 20 ms
+   180 compiler: shader compiled in 40 ms
+   181 glLinkProgram: PROGDIR:a7c7e24a13ccb6ffa52ff449.v3dp (5 variants, 1024 bytes of code)
+   182 compiler: program compiled in 40 ms
+   183 compiler: shader compiled in 20 ms
+   184 compiler: shader compiled in 20 ms
+   185 glLinkProgram: PROGDIR:21fbb1a50f931eec5874d214.v3dp (5 variants, 1176 bytes of code)
+   186 glDrawArrays: no fragment shader variant for primitive 0; using the closest
+   187 compiler: variants compiled in 220 ms, OGLES3Cache:F108DBF3/2/21fbb1a50f931eec5874d214.v3dp
+   188 draw: OGLES3Cache:F108DBF3/2/21fbb1a50f931eec5874d214.v3dx (2 variants)
+   189 glLinkProgram: PROGDIR:9d0c6606e351b1923e149d46.v3dp (5 variants, 1656 bytes of code)
+   190 framebuffer 1: tile pools of its own for 16x16
+   191 framebuffer 1: tile pools of its own for 16x16
+   192 compiler: program compiled in 20 ms
+   193 compiler: shader compiled in 20 ms
+   194 glLinkProgram: PROGDIR:0c7c9a39728cdfff8443e194.v3dp (5 variants, 1184 bytes of code)
+   195 compiler: variants compiled in 180 ms, OGLES3Cache:F108DBF3/0/0c7c9a39728cdfff8443e194.v3dp
+   196 draw: OGLES3Cache:F108DBF3/0/0c7c9a39728cdfff8443e194.v3dx (2 variants)
+   197 framebuffer 1: tile pools of its own for 64x64
+   198 compiler: variants compiled in 140 ms, OGLES3Cache:F108DBF3/a/a7c7e24a13ccb6ffa52ff449.v3dp
+   199 draw: OGLES3Cache:F108DBF3/a/a7c7e24a13ccb6ffa52ff449.v3dx (2 variants)
+   200 compiler: shader compiled in 20 ms
+   201 compiler: shader compiled in 20 ms
+   202 glLinkProgram: PROGDIR:93b69e758326e4c7a53102fa.v3dp (5 variants, 1232 bytes of code)
+   203 framebuffer 2: tile pools of its own for 64x64
+   204 framebuffer 3: tile pools of its own for 64x64
+   205 glLinkProgram: PROGDIR:622cd3f00b1a1a55d54f8f62.v3dp (0 variants, 0 bytes of code)
+   206 glLinkProgram: PROGDIR:7d868c333d039beeb6d68c77.v3dp (0 variants, 0 bytes of code)
+   207 glLinkProgram: PROGDIR:03997408a059745ce5089f7b.v3dp (0 variants, 0 bytes of code)
+   208 draw: PROGDIR:49f8c46f15f86c19d8532187.v3dx (5 variants)
+   209 compiler: shader compiled in 20 ms
+   210 glLinkProgram: PROGDIR:01cd91333537ee3d40f278a8.v3dp (1 variants, 432 bytes of code)
+   211 compiler: shader compiled in 20 ms
+   212 glLinkProgram: PROGDIR:ba71dbf49b699b951e7f5a73.v3dp (1 variants, 192 bytes of code)
+   213 aglDestroyContext: context 0x08375884: freeing
+   214 device: context freed, 0 bytes of GPU memory still in use
+   215 aglDestroyContext: context 0x08375884 (228 frames, 0 dropped, 0 binning blocks added)
+   216 timing: 228 jobs, each on average: 4848 us of CPU work before its flush, 7 us waiting for binning, 13 us for the render
+   217 timing: and in each flush 101 us building the render list, 65 us for the CPU cache before the GPU, 46 us after
+   218 timing: 3 swaps, 3524 us from one to the next on average, 2 us of it presenting
+   219 timing: per frame 77 draws, 603052 us in them; in all 0 ms in glBuffer(Sub)Data, 7 ms in glTex(Sub)Image2D
+   220 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   221 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   222 display: application bitmap, 64x64, BGRA
+   223 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   224 device: context pools for 64x64, D16, 4x MSAA (32x32 tiles), 17524096 bytes of GPU memory in use
+   225 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 64x64
+   226 glLinkProgram: PROGDIR:7ee13c2f34ea9e47f6cf8eb4.v3dp (5 variants, 584 bytes of code)
+   227 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dp
+   228 draw: OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dx (2 variants)
+   229 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dp
+   230 draw: OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dx (3 variants)
+   231 compiler: variants compiled in 100 ms, OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dp
+   232 draw: OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dx (4 variants)
+   233 aglDestroyContext: context 0x08375884: freeing
+   234 device: context freed, 0 bytes of GPU memory still in use
+   235 aglDestroyContext: context 0x08375884 (5 frames, 0 dropped, 0 binning blocks added)
+   236 timing: 5 jobs, each on average: 70864 us of CPU work before its flush, 7 us waiting for binning, 15 us for the render
+   237 timing: and in each flush 92 us building the render list, 63 us for the CPU cache before the GPU, 48 us after
+   238 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   239 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   240 display: application bitmap, 64x64, BGRA
+   241 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   242 device: context pools for 64x64, D16, 4x MSAA (32x32 tiles), 17524096 bytes of GPU memory in use
+   243 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 64x64
+   244 compiler: program compiled in 20 ms
+   245 compiler: shader compiled in 20 ms
+   246 glLinkProgram: PROGDIR:8363bf3c7c6794c97f67030d.v3dp (5 variants, 952 bytes of code)
+   247 compiler: variants compiled in 140 ms, OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dp
+   248 draw: OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dx (2 variants)
+   249 compiler: variants compiled in 160 ms, OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dp
+   250 draw: OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dx (3 variants)
+   251 aglDestroyContext: context 0x08375884: freeing
+   252 device: context freed, 0 bytes of GPU memory still in use
+   253 aglDestroyContext: context 0x08375884 (2 frames, 0 dropped, 0 binning blocks added)
+   254 timing: 2 jobs, each on average: 157490 us of CPU work before its flush, 9 us waiting for binning, 16 us for the render
+   255 timing: and in each flush 81 us building the render list, 63 us for the CPU cache before the GPU, 49 us after
+   256 display: fullscreen, 640x480, BGRA
+   257 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   258 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   259 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 640x480
+   260 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   261 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   262 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   263 job: framebuffer object 2: tile pools of its own, so that its jobs can be queued
+   264 framebuffer 2: tile pools of its own for 64x64
+   265 glCopyTexSubImage2D: copies from the default framebuffer drawn by the GPU (the first: 64x64)
+   266 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   267 draw: a uniform block without a buffer bound reads zeros (logged once)
+   268 aglDestroyContext: context 0x08375884: freeing
+   269 device: context freed, 0 bytes of GPU memory still in use
+   270 aglDestroyContext: context 0x08375884 (10 frames, 0 dropped, 0 binning blocks added)
+   271 job: 1 jobs queued behind a running render (job.c's chain), 0 of them waited for the older of two
+   272 timing: 10 jobs, each on average: 1868 us of CPU work before its flush, 14 us waiting for binning, 112 us for the render
+   273 timing: and in each flush 317 us building the render list, 81 us for the CPU cache before the GPU, 16 us after
+   274 timing: 13 swaps, 1021206 us from one to the next on average, 2 us of it presenting
+   275 timing: per frame 0 draws, 794 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   276 display: fullscreen, 640x480, BGRA
+   277 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   278 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   279 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 640x480
+   280 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   281 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   282 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   283 job: framebuffer object 2: tile pools of its own, so that its jobs can be queued
+   284 framebuffer 2: tile pools of its own for 64x64
+   285 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   286 draw: a uniform block without a buffer bound reads zeros (logged once)
+   287 aglDestroyContext: context 0x08375884: freeing
+   288 device: context freed, 0 bytes of GPU memory still in use
+   289 aglDestroyContext: context 0x08375884 (8 frames, 0 dropped, 0 binning blocks added)
+   290 job: 1 jobs queued behind a running render (job.c's chain), 0 of them waited for the older of two
+   291 timing: 8 jobs, each on average: 2501 us of CPU work before its flush, 14 us waiting for binning, 126 us for the render
+   292 timing: and in each flush 366 us building the render list, 61 us for the CPU cache before the GPU, 20 us after
+   293 timing: 10 swaps, 1019843 us from one to the next on average, 2 us of it presenting
+   294 timing: per frame 0 draws, 1475 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   295 display: 2 screen buffers asked for (OGLES3_CCT_PISTORM_BUFFERS)
+   296 display: screen buffer 1 at 0x367E9000, NOT in memory the GPU reaches
+   297 display: screen buffer 2 at 0x0CE72894
+   298 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+   299 display: 2 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   300 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   301 display: fullscreen, 640x480, BGRA
+   302 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   303 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   304 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 640x480
+   305 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   306 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   307 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   308 job: framebuffer object 2: tile pools of its own, so that its jobs can be queued
+   309 framebuffer 2: tile pools of its own for 64x64
+   310 display: screen buffer 2 moved from 0x0CE72894 to 0x36915000 (by rtg.library)
+   311 glCopyTexSubImage2D: copies from the default framebuffer drawn by the GPU (the first: 64x64)
+   312 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   313 draw: a uniform block without a buffer bound reads zeros (logged once)
+   314 aglDestroyContext: context 0x08375884: freeing
+   315 device: context freed, 0 bytes of GPU memory still in use
+   316 display: the flip task: 12 ChangeScreenBuffer calls, 6569 us on average (asleep to the blank)
+   317 display: 12 flips of 2 screen buffers, 0 refused, 1 swaps with nothing drawn (not flipped); 0 waits for a buffer off the display, 0 us on average; 8 pictures copied (preserved colour)
+   318 display: 9 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   319 display: 27 locks of a screen buffer, 5 us on average, 0 more spared during a flip; 1 moves by rtg.library
+   320 aglDestroyContext: context 0x08375884 (10 frames, 0 dropped, 0 binning blocks added)
+   321 job: 1 jobs queued behind a running render (job.c's chain), 0 of them waited for the older of two
+   322 timing: 10 jobs, each on average: 2019 us of CPU work before its flush, 14 us waiting for binning, 163 us for the render
+   323 timing: and in each flush 453 us building the render list, 84 us for the CPU cache before the GPU, 14 us after
+   324 timing: 13 swaps, 1024156 us from one to the next on average, 1 us of it presenting
+   325 timing: per frame 0 draws, 1037 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   326 display: 2 screen buffers asked for (OGLES3_CCT_PISTORM_BUFFERS)
+   327 display: screen buffer 1 at 0x367E9000, NOT in memory the GPU reaches
+   328 display: screen buffer 2 at 0x0CE72894
+   329 vsync: the HVS's frame counter, a refresh of 16666 us, 1080 lines
+   330 display: 2 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   331 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   332 display: fullscreen, 640x480, BGRA
+   333 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   334 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   335 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 640x480
+   336 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   337 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   338 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   339 job: framebuffer object 2: tile pools of its own, so that its jobs can be queued
+   340 framebuffer 2: tile pools of its own for 64x64
+   341 display: screen buffer 2 moved from 0x0CE72894 to 0x36915000 (by rtg.library)
+   342 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   343 draw: a uniform block without a buffer bound reads zeros (logged once)
+   344 aglDestroyContext: context 0x08375884: freeing
+   345 device: context freed, 0 bytes of GPU memory still in use
+   346 display: the flip task waited for 1 renders, 1283 us on average, in 1 sleeps (0 given up after 2 s)
+   347 display: the flip task: 10 ChangeScreenBuffer calls, 9060 us on average (asleep to the blank)
+   348 display: 10 flips of 2 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 0 waits for a buffer off the display, 0 us on average; 0 pictures copied (preserved colour)
+   349 display: 7 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   350 display: 13 locks of a screen buffer, 7 us on average, 0 more spared during a flip; 1 moves by rtg.library
+   351 aglDestroyContext: context 0x08375884 (8 frames, 0 dropped, 0 binning blocks added)
+   352 job: 1 jobs queued behind a running render (job.c's chain), 0 of them waited for the older of two
+   353 timing: 8 jobs, each on average: 1879 us of CPU work before its flush, 14 us waiting for binning, 125 us for the render
+   354 timing: and in each flush 373 us building the render list, 65 us for the CPU cache before the GPU, 19 us after
+   355 timing: 10 swaps, 1021213 us from one to the next on average, 1 us of it presenting
+   356 timing: per frame 0 draws, 919 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   357 display: 3 screen buffers asked for (OGLES3_CCT_PISTORM_BUFFERS)
+   358 display: screen buffer 1 at 0x367E9000, NOT in memory the GPU reaches
+   359 display: screen buffer 2 at 0x0CE72894
+   360 display: screen buffer 3 at 0x0CF9E89C
+   361 vsync: the HVS's frame counter, a refresh of 16666 us, 1080 lines
+   362 display: 3 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   363 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   364 display: fullscreen, 640x480, BGRA
+   365 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   366 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   367 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 640x480
+   368 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   369 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   370 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   371 job: framebuffer object 2: tile pools of its own, so that its jobs can be queued
+   372 framebuffer 2: tile pools of its own for 64x64
+   373 display: screen buffer 2 moved from 0x0CE72894 to 0x36915000 (by rtg.library)
+   374 display: screen buffer 3 moved from 0x0CF9E89C to 0x36A41000 (by rtg.library)
+   375 glCopyTexSubImage2D: copies from the default framebuffer drawn by the GPU (the first: 64x64)
+   376 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   377 draw: a uniform block without a buffer bound reads zeros (logged once)
+   378 aglDestroyContext: context 0x08375884: freeing
+   379 device: context freed, 0 bytes of GPU memory still in use
+   380 display: the flip task: 12 ChangeScreenBuffer calls, 10703 us on average (asleep to the blank)
+   381 display: 12 flips of 3 screen buffers, 0 refused, 1 swaps with nothing drawn (not flipped); 0 waits for a buffer off the display, 0 us on average; 8 pictures copied (preserved colour)
+   382 display: 8 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   383 display: 27 locks of a screen buffer, 13 us on average, 0 more spared during a flip; 2 moves by rtg.library
+   384 aglDestroyContext: context 0x08375884 (10 frames, 0 dropped, 0 binning blocks added)
+   385 job: 1 jobs queued behind a running render (job.c's chain), 0 of them waited for the older of two
+   386 timing: 10 jobs, each on average: 1699 us of CPU work before its flush, 13 us waiting for binning, 172 us for the render
+   387 timing: and in each flush 314 us building the render list, 86 us for the CPU cache before the GPU, 15 us after
+   388 timing: 13 swaps, 1022995 us from one to the next on average, 1 us of it presenting
+   389 timing: per frame 0 draws, 705 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   390 display: 3 screen buffers asked for (OGLES3_CCT_PISTORM_BUFFERS)
+   391 display: screen buffer 1 at 0x367E9000, NOT in memory the GPU reaches
+   392 display: screen buffer 2 at 0x0CE72894
+   393 display: screen buffer 3 at 0x0CF9E89C
+   394 vsync: the HVS's frame counter, a refresh of 16666 us, 1080 lines
+   395 display: 3 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   396 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   397 display: fullscreen, 640x480, BGRA
+   398 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   399 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   400 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 640x480
+   401 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   402 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   403 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   404 job: framebuffer object 2: tile pools of its own, so that its jobs can be queued
+   405 framebuffer 2: tile pools of its own for 64x64
+   406 display: screen buffer 2 moved from 0x0CE72894 to 0x36915000 (by rtg.library)
+   407 display: screen buffer 3 moved from 0x0CF9E89C to 0x36A41000 (by rtg.library)
+   408 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   409 draw: a uniform block without a buffer bound reads zeros (logged once)
+   410 aglDestroyContext: context 0x08375884: freeing
+   411 device: context freed, 0 bytes of GPU memory still in use
+   412 display: the flip task waited for 2 renders, 1203 us on average, in 2 sleeps (0 given up after 2 s)
+   413 display: the flip task: 10 ChangeScreenBuffer calls, 9379 us on average (asleep to the blank)
+   414 display: 10 flips of 3 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 0 waits for a buffer off the display, 0 us on average; 0 pictures copied (preserved colour)
+   415 display: 6 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   416 display: 13 locks of a screen buffer, 7 us on average, 0 more spared during a flip; 2 moves by rtg.library
+   417 aglDestroyContext: context 0x08375884 (8 frames, 0 dropped, 0 binning blocks added)
+   418 job: 1 jobs queued behind a running render (job.c's chain), 0 of them waited for the older of two
+   419 timing: 8 jobs, each on average: 1915 us of CPU work before its flush, 14 us waiting for binning, 126 us for the render
+   420 timing: and in each flush 374 us building the render list, 66 us for the CPU cache before the GPU, 19 us after
+   421 timing: 10 swaps, 1023139 us from one to the next on average, 1 us of it presenting
+   422 timing: per frame 0 draws, 947 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   423 display: one or three screen buffers, by the renders' time (ENV:OGLES3/Buffers auto)
+   424 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+   425 display: fullscreen, 640x480, BGRA
+   426 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   427 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   428 aglCreateContext2: context 0x08375884, OpenGL ES 3.1, 640x480
+   429 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   430 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   431 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   432 job: framebuffer object 1: tile pools of its own, so that its jobs can be queued
+   433 display: buffers auto: three from now on (renders over 12500 us, 3/4 of a refresh, blits into the screen, or without vsync frames over a refresh: 4 of the 14 looked at)
+   434 display: screen buffer 1 at 0x367E9000, NOT in memory the GPU reaches
+   435 display: screen buffer 2 at 0x0CE72894
+   436 display: screen buffer 3 at 0x0CF9E89C
+   437 display: 3 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   438 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   439 display: buffers auto: the switch took 29331 us
+   440 display: screen buffer 2 moved from 0x0CE72894 to 0x36915000 (by rtg.library)
+   441 display: screen buffer 3 moved from 0x0CF9E89C to 0x36A41000 (by rtg.library)
+   442 aglDestroyContext: context 0x08375884: freeing
+   443 device: context freed, 0 bytes of GPU memory still in use
+   444 vsync: 57 waits on the HVS's frame counter; 11 went at once (a refresh had begun), 0 slept through a refresh (woken at line 0 at most), 8 returned past the vertical blank (at most line 131)
+   445 display: the flip task: 23 ChangeScreenBuffer calls, 8593 us on average (asleep to the blank)
+   446 display: 23 flips of 3 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 0 waits for a buffer off the display, 0 us on average; 23 pictures copied (preserved colour)
+   447 display: 19 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   448 display: 23 locks of a screen buffer, 6 us on average, 0 more spared during a flip; 2 moves by rtg.library
+   449 aglDestroyContext: context 0x08375884 (41 frames, 0 dropped, 0 binning blocks added)
+   450 timing: 41 jobs, each on average: 5825 us of CPU work before its flush, 15 us waiting for binning, 4 us for the render
+   451 timing: and in each flush 64 us building the render list, 66 us for the CPU cache before the GPU, 2 us after
+   452 timing: 80 swaps, 60538 us from one to the next on average, 1 us of it presenting
+   453 timing: per frame 0 draws, 80 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   454 display: one or three screen buffers, by the renders' time (ENV:OGLES3/Buffers auto)
+   455 vsync: the HVS's frame counter, a refresh of 16666 us, 1080 lines
+   456 display: fullscreen, 640x480, BGRA
+   457 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+   458 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   459 aglCreateContext2: context 0x0837A254, OpenGL ES 3.1, 640x480
+   460 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+   461 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   462 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   463 job: framebuffer object 1: tile pools of its own, so that its jobs can be queued
+   464 display: buffers auto: three from now on (renders over 12499 us, 3/4 of a refresh, blits into the screen, or without vsync frames over a refresh: 4 of the 4 looked at)
+   465 display: screen buffer 1 at 0x367E9000, NOT in memory the GPU reaches
+   466 display: screen buffer 2 at 0x0CE72894
+   467 display: screen buffer 3 at 0x0CF9E89C
+   468 display: 3 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   469 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   470 display: buffers auto: the switch took 28625 us
+   471 display: screen buffer 2 moved from 0x0CE72894 to 0x36915000 (by rtg.library)
+   472 display: screen buffer 3 moved from 0x0CF9E89C to 0x36A41000 (by rtg.library)
+   473 aglDestroyContext: context 0x0837A254: freeing
+   474 device: context freed, 0 bytes of GPU memory still in use
+   475 display: the flip task: 23 ChangeScreenBuffer calls, 8675 us on average (asleep to the blank)
+   476 display: 23 flips of 3 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 0 waits for a buffer off the display, 0 us on average; 0 pictures copied (preserved colour)
+   477 display: 19 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   478 display: 23 locks of a screen buffer, 7 us on average, 0 more spared during a flip; 2 moves by rtg.library
+   479 aglDestroyContext: context 0x0837A254 (41 frames, 0 dropped, 0 binning blocks added)
+   480 timing: 41 jobs, each on average: 100 us of CPU work before its flush, 15 us waiting for binning, 91 us for the render
+   481 timing: and in each flush 77 us building the render list, 61 us for the CPU cache before the GPU, 2 us after
+   482 timing: 40 swaps, 60351 us from one to the next on average, 1 us of it presenting
+   483 timing: per frame 0 draws, 147 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D

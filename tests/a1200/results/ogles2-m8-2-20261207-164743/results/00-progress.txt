@@ -1,0 +1,5 @@
+ogles2 M8 run 2: --deqp-caselist-file M8R2:caselists/info.txt
+Monday 07-Dec-26 16:47:45
+info-full done
+finished
+Monday 07-Dec-26 16:47:47

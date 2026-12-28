@@ -1,0 +1,7 @@
+dEQP-GLES3 and -GLES31, every must-pass group but fbo and multisample (GLES3) and fbo, geometry_shading and
+multisample (GLES31), with ogles3.library 1.3 (bc741cf: the fix of ogles2's GitHub issue 7), 2026-12-10 to 12-12,
+packages m8-2c and m8-3c, programs compiled on the PC (compile_bridge.py). docs/GLES3_PLAN.md, at the top.
+groups.txt: a line a group (copy_image in parts copyimage-a1/-a2/-b/-c), its status counts, the library its log
+names, GPU resets and dropped frames, the results directory (not in git: 355 MB). order.txt: the order run.
+texture-fail.qpa: the one failure's log entry. freeze-*: the ends of shaders-random's output and the library's log
+at the freeze of 2026-12-11 18:59. cube1-3.txt: the 150 cube format cases alone, three times, after the run.

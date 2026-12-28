@@ -13,6 +13,7 @@
 #include <proto/exec.h>
 #include <string.h>
 #include "ogles3_internal.h"
+#include "../v3dp/v3dglsl_port.h" /* V3DGLSL_GEOM_MARK */
 #include "v3d_device.h"
 #include "v3d_context.h"
 #include "v3d_frame.h"
@@ -143,7 +144,8 @@ static BOOL recipe_ok(ULONG t)
            t == OGLES3_U_LINE_WIDTH || t == OGLES3_U_AA_LINE_WIDTH ||
            t == OGLES3_U_SPILL_OFFSET || t == OGLES3_U_SPILL_SIZE_PER_THREAD ||
            (t >= OGLES3_U_BLEND_CONSTANT_R && t <= OGLES3_U_BLEND_CONSTANT_R + 3) || t == OGLES3_U_CLIP_Z_COEFF ||
-           t == OGLES3_U_IMAGE_TMU_CONFIG_P0 || (t >= OGLES3_U_IMAGE_WIDTH && t <= OGLES3_U_IMAGE_ARRAY_SIZE);
+           t == OGLES3_U_IMAGE_TMU_CONFIG_P0 || (t >= OGLES3_U_IMAGE_WIDTH && t <= OGLES3_U_IMAGE_ARRAY_SIZE) ||
+           t == OGLES3_U_FB_LAYERS; /* a geometry shader writing gl_Layer */
 }
 
 /* ES 3.1's types, a compute shader's only so far (compute.c writes them;
@@ -177,8 +179,17 @@ static UBYTE matrix_columns(GLenum t)
 #define V3DP_FEATURE_COMPUTE 0x4 /* a compute program (ES 3.1), */
 #define V3DP_FEATURE_ATOMIC 0x8 /* atomic counter buffers (ES 3.1), */
 #define V3DP_FEATURE_SEPARABLE 0x10 /* a separable program, of one stage or two (ES 3.1) */
+#define V3DP_FEATURE_GEOMETRY 0x20 /* a geometry stage (EXT_geometry_shader, docs/GLES3_PLAN.md item 9) */
 #define V3DP_FEATURES                                                                                       \
-    (V3DP_FEATURE_TF | V3DP_FEATURE_STORAGE | V3DP_FEATURE_COMPUTE | V3DP_FEATURE_ATOMIC | V3DP_FEATURE_SEPARABLE)
+    (V3DP_FEATURE_TF | V3DP_FEATURE_STORAGE | V3DP_FEATURE_COMPUTE | V3DP_FEATURE_ATOMIC | V3DP_FEATURE_SEPARABLE | \
+     V3DP_FEATURE_GEOMETRY)
+
+/* A file stage's constant buffer: 0 vertex (a compute program's one), 1
+ * fragment, 2 geometry (OGLES3_GL_STAGES). */
+static ULONG stage_slot(ULONG stage)
+{
+    return stage == 4 ? 1 : stage == 3 ? 2 : 0;
+}
 #define MAX_ATOMIC_BINDINGS 16 /* GL_MAX_ATOMIC_COUNTER_BUFFER_BINDINGS (state.c) */
 #define COMPUTE_STAGES 0x20 /* PROGRAM's stages: bit 5 */
 
@@ -284,6 +295,7 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
             if (format2 && ((features = u32(&s)) & ~V3DP_FEATURES))
                 FAIL("the program uses features this library does not know", 0, ~0UL);
             im->compute = (features & V3DP_FEATURE_COMPUTE) != 0;
+            im->geometry = (features & V3DP_FEATURE_GEOMETRY) != 0;
             im->separable = (features & V3DP_FEATURE_SEPARABLE) != 0;
             im->stages = (UBYTE)stages;
             break;
@@ -291,9 +303,9 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
             ULONG stage = u32(&s), nvalues = u32(&s), nparams = u32(&s), si;
             ULONG *tmpl;
             struct OGLES3StateVar *sv;
-            if (stage != 0 && stage != 4 && stage != 5)
+            if (stage != 0 && stage != 4 && stage != 5 && !(stage == 3 && im->geometry))
                 FAIL("STAGE_PARAMS for an unknown stage", 0, stage);
-            si = stage == 4; /* a compute program's one stage in slot 0 */
+            si = stage_slot(stage); /* a compute program's one stage in slot 0 */
             if (nvalues > 4096)
                 FAIL("constant buffer too large:", 0, nvalues);
             /* Parameters: only state variables matter (the template holds the rest). */
@@ -321,10 +333,11 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
                 (void)name;
                 (void)size;
                 if (kind == 2) {
+                    BOOL one = st == OGLES3_STATE_ADVANCED_BLENDING_MODE || st == OGLES3_STATE_NUM_SAMPLES;
                     if (st != OGLES3_STATE_DEPTH_RANGE && st != OGLES3_STATE_FB_WPOS_Y_TRANSFORM &&
-                        st != OGLES3_STATE_FB_PNTC_Y_TRANSFORM)
+                        st != OGLES3_STATE_FB_PNTC_Y_TRANSFORM && !one)
                         FAIL("state variable not implemented: ", STR(name), st);
-                    if (off + 4 > nvalues)
+                    if (off + (one ? 1 : 4) > nvalues)
                         FAIL("state variable outside the constant buffer", 0, ~0UL);
                     sv[im->nstatevars].stage = (UBYTE)si;
                     sv[im->nstatevars].offset = (UWORD)off;
@@ -361,16 +374,18 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
                     u[k].flags = (UBYTE)(fl & 7);
                     if (format2 && (fl & 8)) /* an image (ES 3.1) */
                         u[k].flags |= OGLES3_UNIFORM_IMAGE;
+                    if (fl & 16) /* texelFetch reads it (EXT_texture_sRGB_decode) */
+                        u[k].flags |= OGLES3_UNIFORM_TXF;
                 }
                 np = u32(&s);
-                if (np > 2)
-                    FAIL("uniform with more than two storage places: ", u[k].name, np);
+                if (np > (im->geometry ? 3UL : 2UL))
+                    FAIL("uniform with more storage places than stages: ", u[k].name, np);
                 pl = alloc(im, (np + 1) * sizeof(*pl));
                 if (!pl)
                     FAIL("out of memory", 0, ~0UL);
                 for (j = 0; j < np; j++) {
                     ULONG stage = u32(&s);
-                    pl[j].stage = stage == 4;
+                    pl[j].stage = (UBYTE)stage_slot(stage);
                     pl[j].offset = (UWORD)u32(&s);
                     pl[j].elem_stride = (UBYTE)(u8(&s) / 4);
                     pl[j].vec_stride = (UBYTE)(u8(&s) / 4);
@@ -381,6 +396,7 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
                 u[k].places = pl;
                 u[k].sampler[0] = u32(&s);
                 u[k].sampler[1] = u32(&s);
+                u[k].sampler[2] = im->geometry ? u32(&s) : ~0UL; /* the geometry stage's (feature bit 5) */
                 if ((u[k].flags & OGLES3_UNIFORM_IMAGE) &&
                     ((u[k].sampler[0] != ~0UL && u[k].sampler[0] >= OGLES3_MAX_STAGE_IMAGES) ||
                      (u[k].sampler[1] != ~0UL && u[k].sampler[1] >= OGLES3_MAX_STAGE_IMAGES)))
@@ -491,7 +507,8 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
                 v->uses_center_w = u8(&s);
                 v->uses_implicit_point_line_varyings = u8(&s);
                 v->lock_scoreboard_on_first_thrsw = u8(&s);
-                skip(&s, 1 + 3);                  /* force_per_sample_msaa, pad */
+                v->force_per_sample_msaa = u8(&s); /* OES_sample_variables' (draw.c's shader record) */
+                skip(&s, 3);                      /* pad */
                 {
                     UBYTE *slots = need(&s, 64) ? alloc(im, 64) : 0;
                     if (!slots)
@@ -506,6 +523,33 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
                     v->noperspective_flags[j] = u32(&s);
                 for (j = 0; j < 3; j++)
                     v->centroid_flags[j] = u32(&s);
+            } else if ((v->stage == OGLES3_VARIANT_GS || v->stage == OGLES3_VARIANT_GS_BIN) && im->geometry) {
+                /* EXT_geometry_shader (FORMAT.md, feature bit 5) */
+                skip(&s, COMMON_KEY_BYTES);
+                skip(&s, 4 + 64);                 /* num_used_outputs+pad, used_outputs */
+                (void)u8(&s);                     /* is_coord (the stage says it) */
+                v->per_vertex_point_size = u8(&s);
+                skip(&s, 2);
+                klen = OGLES3_GS_KEY_BYTES;
+                if (!s.bad && (ULONG)(s.p - kstart) != klen)
+                    FAIL("a geometry key of another size:", 0, (ULONG)(s.p - kstart));
+                read_common_prog_data(&s, v);
+                v->uses_pid = u8(&s);
+                v->num_inputs = u8(&s);
+                v->gs_simd_width = u8(&s);
+                v->gs_out_prim = u8(&s);
+                v->gs_invocations = u8(&s);
+                v->writes_psiz = u8(&s);
+                skip(&s, 2 + 16);                 /* pad, input_sizes */
+                {
+                    UBYTE *slots = need(&s, 64) ? alloc(im, 64) : 0;
+                    if (!slots)
+                        FAIL("truncated or unreadable geometry input slots", 0, ~0UL);
+                    memcpy(slots, s.p, 64);       /* the vertex variant's used outputs */
+                    v->input_slots = slots;
+                    s.p += 64;
+                }
+                v->vpm_output_size = u32(&s);
             } else if (v->stage == OGLES3_VARIANT_COMPUTE) {
                 skip(&s, COMMON_KEY_BYTES);       /* the key: the common one (FORMAT.md) */
                 klen = COMMON_KEY_BYTES;
@@ -556,6 +600,9 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
                     v->uses_storage = 1;
                 if (rt[j] == OGLES3_U_IMAGE_TMU_CONFIG_P0)
                     v->uses_images = 1;
+                if (rt[j] == OGLES3_U_TMU_CONFIG_P0 || rt[j] == OGLES3_U_TMU_CONFIG_P1 ||
+                    rt[j] == OGLES3_U_IMAGE_TMU_CONFIG_P0)
+                    v->tmu_reads = 1;
                 if ((rt[j] == OGLES3_U_IMAGE_TMU_CONFIG_P0 && (rd2[j] >> 24) >= OGLES3_MAX_STAGE_IMAGES) ||
                     (rt[j] >= OGLES3_U_IMAGE_WIDTH && rt[j] <= OGLES3_U_IMAGE_ARRAY_SIZE &&
                      rd2[j] >= OGLES3_MAX_STAGE_IMAGES))
@@ -636,9 +683,9 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
             for (k = 0; k < nmaps && !s.bad; k++) {
                 ULONG stage = u32(&s), nb = u32(&s), si;
                 UWORD *map;
-                if (stage != 0 && stage != 4 && stage != 5)
+                if (stage != 0 && stage != 4 && stage != 5 && !(stage == 3 && im->geometry))
                     FAIL("a uniform block map for an unknown stage", 0, stage);
-                si = stage == 4;
+                si = stage_slot(stage);
                 if (nb > 255 || !(map = alloc(im, nb * 2 + 2)))
                     FAIL("a stage's uniform blocks:", 0, nb);
                 for (j = 0; j < nb; j++) {
@@ -689,9 +736,9 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
             for (k = 0; k < nmaps && !s.bad; k++) {
                 ULONG stage = u32(&s), nb = u32(&s), si;
                 UWORD *map;
-                if (stage != 0 && stage != 4 && stage != 5)
+                if (stage != 0 && stage != 4 && stage != 5 && !(stage == 3 && im->geometry))
                     FAIL("a storage block map for an unknown stage", 0, stage);
-                si = stage == 4;
+                si = stage_slot(stage);
                 if (nb > 255 || !(map = alloc(im, nb * 2 + 2)))
                     FAIL("a stage's storage blocks:", 0, nb);
                 for (j = 0; j < nb; j++) {
@@ -758,6 +805,20 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
             im->opaque_units = o;
             break;
         }
+        case 17: /* ADVANCED_BLEND: the fragment shader's blend_support modes */
+            if (sec_len[i] < 4)
+                FAIL("a short ADVANCED_BLEND section", 0, ~0UL);
+            im->blend_modes = u32(&s);
+            break;
+        case 16: /* GEOMETRY (feature bit 5): the geometry shader's layout */
+            if (!im->geometry || sec_len[i] < 16)
+                FAIL("a GEOMETRY section without the feature bit, or short", 0, ~0UL);
+            im->gs_in = (UWORD)u32(&s);
+            im->gs_out = (UWORD)u32(&s);
+            im->gs_vertices = (UWORD)u32(&s);
+            im->gs_invocations = (UBYTE)u32(&s);
+            im->gs_layout = TRUE;
+            break;
         case 15: { /* INTERFACE_TYPES (format 2): each interface entry's structure */
             ULONG n = u32(&s), j;
             ULONG *t;
@@ -862,7 +923,9 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
             FAIL("truncated section", 0, i);
     }
     if (im->compute ? stages != COMPUTE_STAGES
-                    : stages != 0x11 && !(im->separable && (stages == 0x01 || stages == 0x10)))
+                    : stages != (im->geometry ? 0x19UL : 0x11UL) && /* EXT_geometry_shader: bit 3 too */
+                          !(im->separable && !im->geometry && (stages == 0x01 || stages == 0x10)) &&
+                          !(im->separable && im->geometry && (stages & 0x08) && !(stages & ~0x19UL)))
         FAIL(im->compute ? "a compute program of other stages" : "not a vertex and fragment program", 0, ~0UL);
     if ((features & V3DP_FEATURE_STORAGE) && !im->v3dx && !im->sblocks)
         FAIL("storage blocks without their STORAGE_BLOCKS section", 0, ~0UL);
@@ -909,7 +972,7 @@ struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, UL
      * .v3dx's are checked against its program's when it is taken). */
     for (k = 0; k < im->nvariants && !im->v3dx; k++) {
         const struct OGLES3Variant *v = &vars[k];
-        ULONG j, si = v->stage == OGLES3_VARIANT_FS;
+        ULONG j, si = v->stage == OGLES3_VARIANT_FS ? 1 : v->stage == OGLES3_VARIANT_GS || v->stage == OGLES3_VARIANT_GS_BIN ? 2 : 0;
         for (j = 0; j < v->nrecipe; j++) {
             if ((v->rtype[j] == OGLES3_U_UBO_ADDR && (v->rdata[j] >> 24) > im->stage_nblocks[si]) ||
                 (v->rtype[j] == OGLES3_U_GET_UBO_SIZE && v->rdata[j] >= im->stage_nblocks[si]))
@@ -1022,6 +1085,8 @@ void ogles2_image_free(struct OGLES3Image *im, struct OGLES3Context *ctx)
         FreeVec(im->vs_src);
     if (im->fs_src)
         FreeVec(im->fs_src);
+    if (im->gs_src)
+        FreeVec(im->gs_src);
     free_blocks(im);
     FreeVec(im);
 }
@@ -1111,8 +1176,32 @@ static char *dup_str(struct OGLES3Image *im, const char *a, const char *b)
     return t;
 }
 
-struct OGLES3Image *ogles2_v3dp_compose(const struct OGLES3Image *a, const struct OGLES3Image *b,
-                                        const UBYTE hash[32], const char *pipe_line)
+/* A link state with a geometry shader in front (V3DGLSL_GEOM_MARK): its
+ * part after it (a vertex program's link state, when that program has the
+ * geometry stage too). */
+static const char *after_geom(const char *s)
+{
+    ULONG n = 0;
+    if (!s || strncmp(s, V3DGLSL_GEOM_MARK, sizeof(V3DGLSL_GEOM_MARK) - 1))
+        return s;
+    s += sizeof(V3DGLSL_GEOM_MARK) - 1;
+    while (*s >= '0' && *s <= '9')
+        n = n * 10 + (ULONG)(*s++ - '0');
+    if (*s == '\n')
+        s++;
+    while (n-- && *s)
+        s++;
+    return s;
+}
+
+/* The image of a program pipeline: vertex program a's, fragment program
+ * b's and (EXT_geometry_shader) the geometry stage's program g's (0: none;
+ * a or b when one of them has it, else its own), each stage as its program
+ * has it: uniforms a's, g's (its own), then b's, blocks so too, each
+ * stage's constant buffer, state variables, block maps and units its
+ * program's. Its variants come from its .v3dx (program.c's pair_image). */
+struct OGLES3Image *ogles2_v3dp_compose(const struct OGLES3Image *a, const struct OGLES3Image *g,
+                                        const struct OGLES3Image *b, const UBYTE hash[32], const char *pipe_line)
 {
     struct OGLES3Image *im = AllocVec(sizeof(*im), MEMF_ANY | MEMF_CLEAR);
     struct OGLES3ImageUniform *u;
@@ -1120,28 +1209,44 @@ struct OGLES3Image *ogles2_v3dp_compose(const struct OGLES3Image *a, const struc
     struct OGLES3ImageAtomic *ab;
     struct OGLES3StateVar *sv;
     struct OGLES3ImageVar *iv;
-    ULONG k, na, nb;
+    const struct OGLES3Image *gs = g && g != a && g != b ? g : 0; /* a geometry program of its own */
+    /* where g's and b's uniforms, uniform blocks, storage blocks and atomic
+     * counter buffers start */
+    ULONG bu = a->nuniforms + (gs ? gs->nuniforms : 0), bub = a->nublocks + (gs ? gs->nublocks : 0);
+    ULONG bsb = a->nsblocks + (gs ? gs->nsblocks : 0), bab = a->nabuffers + (gs ? gs->nabuffers : 0);
+    ULONG gub = g == a ? 0 : g == b ? bub : a->nublocks;
+    ULONG gsb = g == a ? 0 : g == b ? bsb : a->nsblocks;
+    ULONG k, na, ng, nb;
     if (!im)
         return 0;
     im->name = "program pipeline";
     CopyMem((APTR)hash, im->hash, 32);
     im->format2 = TRUE;
     im->separable = TRUE;
-    im->stages = 0x11;
+    im->stages = g ? 0x19 : 0x11;
     im->code_borrowed = TRUE;
-    /* uniforms: a's, then b's (their blocks moved past a's) */
-    im->nuniforms = (UWORD)(a->nuniforms + b->nuniforms);
+    im->blend_modes = b->blend_modes; /* the fragment program's blend_support (KHR_blend_equation_advanced) */
+    /* uniforms: a's, g's, then b's (their blocks moved past those before) */
+    im->nuniforms = (UWORD)(bu + b->nuniforms);
     if (!(u = alloc(im, (im->nuniforms + 1UL) * sizeof(*u))))
         goto fail;
     for (k = 0; k < a->nuniforms; k++)
         u[k] = a->uniforms[k];
-    for (k = 0; k < b->nuniforms; k++) {
+    for (k = 0; gs && k < gs->nuniforms; k++) {
         struct OGLES3ImageUniform *v = &u[a->nuniforms + k];
-        *v = b->uniforms[k];
+        *v = gs->uniforms[k];
         if (v->block >= 0)
             v->block = (WORD)(v->block + ((v->flags & OGLES3_UNIFORM_BUFFER)   ? a->nsblocks
                                           : (v->flags & OGLES3_UNIFORM_ATOMIC) ? a->nabuffers
                                                                                : a->nublocks));
+    }
+    for (k = 0; k < b->nuniforms; k++) {
+        struct OGLES3ImageUniform *v = &u[bu + k];
+        *v = b->uniforms[k];
+        if (v->block >= 0)
+            v->block = (WORD)(v->block + ((v->flags & OGLES3_UNIFORM_BUFFER)   ? bsb
+                                          : (v->flags & OGLES3_UNIFORM_ATOMIC) ? bab
+                                                                               : bub));
     }
     im->uniforms = u;
     /* each stage's constant buffer and state variables, its program's */
@@ -1149,13 +1254,19 @@ struct OGLES3Image *ogles2_v3dp_compose(const struct OGLES3Image *a, const struc
     im->cbuf_template[0] = a->cbuf_template[0];
     im->cbuf_words[1] = b->cbuf_words[1];
     im->cbuf_template[1] = b->cbuf_template[1];
-    im->nstatevars = (UWORD)(a->nstatevars + b->nstatevars);
+    if (g) {
+        im->cbuf_words[2] = g->cbuf_words[2];
+        im->cbuf_template[2] = g->cbuf_template[2];
+    }
+    im->nstatevars = (UWORD)(a->nstatevars + (gs ? gs->nstatevars : 0) + b->nstatevars);
     if (!(sv = alloc(im, (im->nstatevars + 1UL) * sizeof(*sv))))
         goto fail;
-    for (k = 0; k < a->nstatevars; k++)
-        sv[k] = a->statevars[k];
+    for (na = 0, k = 0; k < a->nstatevars; k++)
+        sv[na++] = a->statevars[k];
+    for (k = 0; gs && k < gs->nstatevars; k++)
+        sv[na++] = gs->statevars[k];
     for (k = 0; k < b->nstatevars; k++)
-        sv[a->nstatevars + k] = b->statevars[k];
+        sv[na++] = b->statevars[k];
     im->statevars = sv;
     /* the vertex program's attributes, transform feedback, clip control */
     im->nattribs = a->nattribs;
@@ -1163,95 +1274,151 @@ struct OGLES3Image *ogles2_v3dp_compose(const struct OGLES3Image *a, const struc
     im->xfb = a->xfb;
     im->clip_z_coeff = a->clip_z_coeff;
     /* uniform blocks and the stages' maps */
-    im->nublocks = (UWORD)(a->nublocks + b->nublocks);
+    im->nublocks = (UWORD)(bub + b->nublocks);
     if (!(ub = alloc(im, (im->nublocks + 1UL) * sizeof(*ub))) ||
         !blocks_moved(im, ub, a->ublocks, a->nublocks, 0) ||
-        !blocks_moved(im, ub + a->nublocks, b->ublocks, b->nublocks, a->nuniforms))
+        (gs && !blocks_moved(im, ub + a->nublocks, gs->ublocks, gs->nublocks, a->nuniforms)) ||
+        !blocks_moved(im, ub + bub, b->ublocks, b->nublocks, bu))
         goto fail;
     im->ublocks = ub;
     im->stage_nblocks[0] = a->stage_nblocks[0];
     im->stage_block[0] = a->stage_block[0];
     im->stage_nblocks[1] = b->stage_nblocks[1];
-    if (b->stage_nblocks[1] && !(im->stage_block[1] = moved(im, b->stage_block[1], b->stage_nblocks[1],
-                                                            a->nublocks, FALSE)))
+    if (b->stage_nblocks[1] && !(im->stage_block[1] = moved(im, b->stage_block[1], b->stage_nblocks[1], bub, FALSE)))
+        goto fail;
+    if (g && (im->stage_nblocks[2] = g->stage_nblocks[2]) != 0 &&
+        !(im->stage_block[2] = moved(im, g->stage_block[2], g->stage_nblocks[2], gub, FALSE)))
         goto fail;
     /* storage blocks (atomic counter buffers' entries kept: by binding) */
-    im->nsblocks = (UWORD)(a->nsblocks + b->nsblocks);
+    im->nsblocks = (UWORD)(bsb + b->nsblocks);
     if (!(sb = alloc(im, (im->nsblocks + 1UL) * sizeof(*sb))) ||
         !blocks_moved(im, sb, a->sblocks, a->nsblocks, 0) ||
-        !blocks_moved(im, sb + a->nsblocks, b->sblocks, b->nsblocks, a->nuniforms))
+        (gs && !blocks_moved(im, sb + a->nsblocks, gs->sblocks, gs->nsblocks, a->nuniforms)) ||
+        !blocks_moved(im, sb + bsb, b->sblocks, b->nsblocks, bu))
         goto fail;
-    for (k = 0; k < b->nsblocks; k++) /* the top-level arrays' sizes and strides: per member, b's own */
-        sb[a->nsblocks + k].top_level = b->sblocks[k].top_level;
+    for (k = 0; gs && k < gs->nsblocks; k++) /* the top-level arrays' sizes and strides: per member, its own */
+        sb[a->nsblocks + k].top_level = gs->sblocks[k].top_level;
+    for (k = 0; k < b->nsblocks; k++)
+        sb[bsb + k].top_level = b->sblocks[k].top_level;
     im->sblocks = sb;
     im->stage_nsblocks[0] = a->stage_nsblocks[0];
     im->stage_sblock[0] = a->stage_sblock[0];
     im->stage_nsblocks[1] = b->stage_nsblocks[1];
-    if (b->stage_nsblocks[1] && !(im->stage_sblock[1] = moved(im, b->stage_sblock[1], b->stage_nsblocks[1],
-                                                              a->nsblocks, TRUE)))
+    if (b->stage_nsblocks[1] && !(im->stage_sblock[1] = moved(im, b->stage_sblock[1], b->stage_nsblocks[1], bsb, TRUE)))
+        goto fail;
+    if (g && (im->stage_nsblocks[2] = g->stage_nsblocks[2]) != 0 &&
+        !(im->stage_sblock[2] = moved(im, g->stage_sblock[2], g->stage_nsblocks[2], gsb, TRUE)))
         goto fail;
     /* atomic counter buffers */
-    im->nabuffers = (UWORD)(a->nabuffers + b->nabuffers);
+    im->nabuffers = (UWORD)(bab + b->nabuffers);
     if (!(ab = alloc(im, (im->nabuffers + 1UL) * sizeof(*ab))))
         goto fail;
     for (k = 0; k < a->nabuffers; k++)
         ab[k] = a->abuffers[k];
-    for (k = 0; k < b->nabuffers; k++) {
-        ab[a->nabuffers + k] = b->abuffers[k];
-        if (b->abuffers[k].ncounters &&
-            !(ab[a->nabuffers + k].counters = moved(im, b->abuffers[k].counters, b->abuffers[k].ncounters,
+    for (k = 0; gs && k < gs->nabuffers; k++) {
+        ab[a->nabuffers + k] = gs->abuffers[k];
+        if (gs->abuffers[k].ncounters &&
+            !(ab[a->nabuffers + k].counters = moved(im, gs->abuffers[k].counters, gs->abuffers[k].ncounters,
                                                     a->nuniforms, FALSE)))
+            goto fail;
+    }
+    for (k = 0; k < b->nabuffers; k++) {
+        ab[bab + k] = b->abuffers[k];
+        if (b->abuffers[k].ncounters &&
+            !(ab[bab + k].counters = moved(im, b->abuffers[k].counters, b->abuffers[k].ncounters, bu, FALSE)))
             goto fail;
     }
     im->abuffers = ab;
     /* inputs and outputs */
-    im->ninterface = (UWORD)(a->ninterface + b->ninterface);
+    im->ninterface = (UWORD)(a->ninterface + (gs ? gs->ninterface : 0) + b->ninterface);
     if (!(iv = alloc(im, (im->ninterface + 1UL) * sizeof(*iv))))
         goto fail;
-    for (k = 0; k < a->ninterface; k++)
-        iv[k] = a->interface[k];
+    for (na = 0, k = 0; k < a->ninterface; k++)
+        iv[na++] = a->interface[k];
+    for (k = 0; gs && k < gs->ninterface; k++)
+        iv[na++] = gs->interface[k];
     for (k = 0; k < b->ninterface; k++)
-        iv[a->ninterface + k] = b->interface[k];
+        iv[na++] = b->interface[k];
     im->interface = iv;
-    if (a->interface_types && b->interface_types) {
+    if (a->interface_types && b->interface_types && (!gs || gs->interface_types)) {
         ULONG *t = alloc(im, (im->ninterface + 1UL) * 4);
         if (!t)
             goto fail;
-        for (k = 0; k < a->ninterface; k++)
-            t[k] = a->interface_types[k];
+        for (na = 0, k = 0; k < a->ninterface; k++)
+            t[na++] = a->interface_types[k];
+        for (k = 0; gs && k < gs->ninterface; k++)
+            t[na++] = gs->interface_types[k];
         for (k = 0; k < b->ninterface; k++)
-            t[a->ninterface + k] = b->interface_types[k];
+            t[na++] = b->interface_types[k];
         im->interface_types = t;
     }
     /* the units samplers and images start with: each entry the uniform, its
      * elements, then their units */
     for (na = 0, k = 0; k < a->nopaque; k++)
         na += 2 + a->opaque_units[na + 1];
+    for (ng = 0, k = 0; gs && k < gs->nopaque; k++)
+        ng += 2 + gs->opaque_units[ng + 1];
     for (nb = 0, k = 0; k < b->nopaque; k++)
         nb += 2 + b->opaque_units[nb + 1];
-    if (na + nb) {
-        UWORD *o = alloc(im, (na + nb) * 2 + 2);
-        ULONG at;
+    if (na + ng + nb) {
+        UWORD *o = alloc(im, (na + ng + nb) * 2 + 2);
+        ULONG at, base;
+        int part;
         if (!o)
             goto fail;
         for (k = 0; k < na; k++)
             o[k] = a->opaque_units[k];
-        for (at = 0, k = 0; k < b->nopaque; k++) {
-            ULONG n = b->opaque_units[at + 1], j;
-            o[na + at] = (UWORD)(b->opaque_units[at] + a->nuniforms);
-            for (j = 1; j < 2 + n; j++)
-                o[na + at + j] = b->opaque_units[at + j];
-            at += 2 + n;
+        for (part = 0; part < 2; part++) {
+            const struct OGLES3Image *x = part ? b : gs;
+            ULONG by = part ? bu : a->nuniforms;
+            base = part ? na + ng : na;
+            for (at = 0, k = 0; x && k < x->nopaque; k++) {
+                ULONG n = x->opaque_units[at + 1], j;
+                o[base + at] = (UWORD)(x->opaque_units[at] + by);
+                for (j = 1; j < 2 + n; j++)
+                    o[base + at + j] = x->opaque_units[at + j];
+                at += 2 + n;
+            }
         }
         im->opaque_units = o;
-        im->nopaque = (UWORD)(a->nopaque + b->nopaque);
+        im->nopaque = (UWORD)(a->nopaque + (gs ? gs->nopaque : 0) + b->nopaque);
+    }
+    /* EXT_geometry_shader: the geometry stage's layout */
+    if (g) {
+        im->geometry = TRUE;
+        im->gs_in = g->gs_in;
+        im->gs_out = g->gs_out;
+        im->gs_vertices = g->gs_vertices;
+        im->gs_invocations = g->gs_invocations;
+        im->gs_layout = g->gs_layout;
     }
     /* the pair's .v3dx: its own layout CRC, the compiles' sources and their
-     * link state ("PIPE <a's hash> <b's hash>", then a's) */
+     * link state ("PIPE <a's hash> <b's hash>" or "PIP3 ...", then a's; a
+     * geometry shader in front) */
     im->layout_crc = a->layout_crc ^ ((b->layout_crc << 7) | (b->layout_crc >> 25)) ^ 0x50495045UL;
+    if (g)
+        im->layout_crc ^= ((g->layout_crc << 13) | (g->layout_crc >> 19)) ^ 0x50495047UL;
     im->vs_src = dup_str(im, a->vs_src, 0);
     im->fs_src = dup_str(im, b->fs_src, 0);
-    im->bind_src = dup_str(im, pipe_line, a->bind_src);
+    if (g) {
+        char head[24];
+        ULONG ng2 = 0;
+        char *t1, *t2;
+        while (g->gs_src && g->gs_src[ng2])
+            ng2++;
+        if (!g->gs_src || !(im->gs_src = dup_str(im, g->gs_src, 0)))
+            goto fail;
+        ogles2_format(head, sizeof(head), V3DGLSL_GEOM_MARK "%lu\n", ng2);
+        t1 = dup_str(im, head, g->gs_src);
+        t2 = t1 ? dup_str(im, t1, pipe_line) : 0;
+        im->bind_src = t2 ? dup_str(im, t2, after_geom(a->bind_src)) : 0;
+        if (t1)
+            FreeVec(t1);
+        if (t2)
+            FreeVec(t2);
+    } else {
+        im->bind_src = dup_str(im, pipe_line, a->bind_src);
+    }
     if (!im->vs_src || !im->fs_src || !im->bind_src)
         goto fail;
     return im;

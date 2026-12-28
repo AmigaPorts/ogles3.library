@@ -47,7 +47,7 @@ static const struct OGLES3ImageAttrib smooth_attribs[] = {
 static const struct OGLES3Place smooth_mvp_place[] = {{0, 16, 4, 0, 0}};
 
 static const struct OGLES3ImageUniform smooth_uniforms[] = {
-    {"u_mvp", GL_FLOAT_MAT4, 0, 0, 1, smooth_mvp_place, {~0UL, ~0UL}, -1, 0, 0, 0, 0}, /* in no block */
+    {"u_mvp", GL_FLOAT_MAT4, 0, 0, 1, smooth_mvp_place, {~0UL, ~0UL, ~0UL}, -1, 0, 0, 0, 0}, /* in no block */
 };
 
 /* The vertex and coordinate shaders read the same stream (v3d_assembler.c:
@@ -69,40 +69,30 @@ static const ULONG smooth_rdata[20] = {0, 0, 0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10,
 static const struct OGLES3Variant smooth_variants[3] = {
     {OGLES3_VARIANT_CS, 4, 1, 0, 0, 4, 0, 0, 0, {3}, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
      {0}, {0}, {0}, 0, {0}, 0, 0, builtin_coordinate, sizeof(builtin_coordinate), 0, 20, smooth_rtype,
-     smooth_rdata, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     smooth_rdata, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {OGLES3_VARIANT_VS, 4, 1, 0, 0, 4, 0, 0, 0, {3, 4}, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
      {0}, {0}, {0}, 0, {0}, 0, 0, builtin_vertex_smooth, sizeof(builtin_vertex_smooth),
-     sizeof(builtin_coordinate), 20, smooth_rtype, smooth_rdata, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     sizeof(builtin_coordinate), 20, smooth_rtype, smooth_rdata, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {OGLES3_VARIANT_FS, 4, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0,
      {0}, {0}, {0}, 0, {0}, 0, 0, builtin_fragment_smooth, sizeof(builtin_fragment_smooth),
      sizeof(builtin_coordinate) + sizeof(builtin_vertex_smooth), 0, 0, 0, 0, 0, 0, 0, 0,
-     1 /* render target 0 */, 0, 0, 0, 0, 0},
+     1 /* render target 0 */, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 };
 
+/* Designated: the fields it has; every other (code memory, files, blocks,
+ * draw-time variants, ES 3 sections, ...) zero. */
 static const struct OGLES3Image builtin_smooth = {
-    "built-in smooth colour (PiStorm3D VERTEX_SMOOTH, FRAGMENT_UNTEXTURED_SMOOTH)",
-    {0},
-    3, smooth_variants,
-    2, smooth_attribs,
-    1, smooth_uniforms,
-    {16, 0}, {0, 0},
-    0, 0,
-    sizeof(builtin_coordinate) + sizeof(builtin_vertex_smooth) + sizeof(builtin_fragment_smooth),
-    0,          /* no OGLES3_U_CLIP_Z_COEFF: clears are drawn NEGATIVE_ONE_TO_ONE */
-    0, 0, 0,    /* code memory (draw.c uploads it per context), not borrowed, allocations */
-    0, 0,       /* no binary */
-    0, 0,       /* no 32-bit-sampler variants */
-    0, 0,       /* no alpha-to-coverage variants */
-    0, 0,       /* no sources */
-    0,          /* in no program cache */
-    0, 0, 0, {0, 0}, {0, 0}, 0, 0, /* format 1.0: no uniform blocks or interface */
-    0, 0, 0, 0, 0, 0, 0, 0, 0,     /* no draw-time variants */
-    0,                             /* no transform feedback */
-    0, 0, 0, 0, 0, {0, 0}, {0, 0}, /* not a compute or separable program, no storage blocks */
-    0, 0,                          /* no atomic counter buffers */
-    0, 0,                          /* locations numbered by the runtime */
-    0, 0,                          /* samplers start at unit 0 */
-    0,                             /* no interface types */
+    .name = "built-in smooth colour (PiStorm3D VERTEX_SMOOTH, FRAGMENT_UNTEXTURED_SMOOTH)",
+    .nvariants = 3,
+    .variants = smooth_variants,
+    .nattribs = 2,
+    .attribs = smooth_attribs,
+    .nuniforms = 1,
+    .uniforms = smooth_uniforms,
+    .cbuf_words = {16, 0, 0},
+    .code_total = sizeof(builtin_coordinate) + sizeof(builtin_vertex_smooth) + sizeof(builtin_fragment_smooth),
+    /* no OGLES3_U_CLIP_Z_COEFF: clears are drawn NEGATIVE_ONE_TO_ONE; the
+     * code goes to each context's GPU memory (draw.c) */
 };
 
 const struct OGLES3Image *ogles2_builtin_image(void)
@@ -214,7 +204,7 @@ static void release_shader(struct OGLES3Context *ctx, struct OGLES3Shader *s)
 static void unlink_program(struct OGLES3Context *ctx, struct OGLES3Program *p)
 {
     int k;
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < OGLES3_GL_STAGES; k++) {
         if (p->cbuf[k])
             FreeVec(p->cbuf[k]);
         if (p->cbuf_le[k])
@@ -280,6 +270,7 @@ static void free_program(struct OGLES3Context *ctx, struct OGLES3Program *p)
     release_shader(ctx, p->vs);
     release_shader(ctx, p->fs);
     release_shader(ctx, p->cs);
+    release_shader(ctx, p->gs);
     unlink_program(ctx, p);
     if (p->info_log)
         FreeVec(p->info_log);
@@ -299,7 +290,7 @@ static BOOL in_use(struct OGLES3Context *ctx, struct OGLES3Program *p)
             return TRUE;
         for (i = 0; i < m->npipes; i++) /* or a program pipeline's (ES 3.1) */
             if (m->pipes[i]) {
-                for (k = 0; k < 3; k++)
+                for (k = 0; k < 4; k++)
                     if (m->pipes[i]->stage[k] == p)
                         return TRUE;
                 if (m->pipes[i]->active == p)
@@ -370,7 +361,8 @@ GLuint ogles2_glCreateShader(struct OGLES3Context *ctx, GLenum type)
     if (!ogles2_context_valid(ctx))
         return 0;
     if (type != GL_VERTEX_SHADER && type != GL_FRAGMENT_SHADER &&
-        !(type == GL_COMPUTE_SHADER && ogles2_es31(ctx))) { /* ES 3.1's compute shaders */
+        !(type == GL_COMPUTE_SHADER && ogles2_es31(ctx)) && /* ES 3.1's compute shaders */
+        !(type == GL_GEOMETRY_SHADER_EXT && ogles2_es31(ctx))) { /* EXT_geometry_shader's */
         ogles2_error(ctx, GL_INVALID_ENUM);
         return 0;
     }
@@ -541,6 +533,7 @@ void ogles2_glCompileShader(struct OGLES3Context *ctx, GLuint shader)
         return;
     if (!(s = lookup(ctx, shader, OGLES3_OBJ_SHADER)))
         return;
+    ctx->display.au_load = TRUE; /* ENV:OGLES3/Buffers auto */
     if (s->info_log)
         FreeVec(s->info_log);
     s->info_log = 0;
@@ -591,8 +584,9 @@ void ogles2_glCompileShader(struct OGLES3Context *ctx, GLuint shader)
         s->compiled = GL_TRUE; /* checked again at link */
         return;
     }
-    rc = s->type == GL_COMPUTE_SHADER ? ogles2_compile_compute_shader(s->source, log, 4096)
-                                      : ogles2_compile_shader(s->type == GL_FRAGMENT_SHADER, s->source, log, 4096);
+    rc = s->type == GL_COMPUTE_SHADER    ? ogles2_compile_compute_shader(s->source, log, 4096)
+       : s->type == GL_GEOMETRY_SHADER_EXT ? ogles2_compile_geometry_shader(s->source, log, 4096)
+                                           : ogles2_compile_shader(s->type == GL_FRAGMENT_SHADER, s->source, log, 4096);
     if (rc < 0) {
         s->compiled = GL_TRUE; /* no compiler after all: as S1, the link decides */
     } else {
@@ -706,7 +700,8 @@ void ogles2_glAttachShader(struct OGLES3Context *ctx, GLuint program, GLuint sha
     if (!(p = lookup(ctx, program, OGLES3_OBJ_PROGRAM)) ||
         !(s = lookup(ctx, shader, OGLES3_OBJ_SHADER)))
         return;
-    slot = s->type == GL_VERTEX_SHADER ? &p->vs : s->type == GL_COMPUTE_SHADER ? &p->cs : &p->fs;
+    slot = s->type == GL_VERTEX_SHADER ? &p->vs : s->type == GL_COMPUTE_SHADER ? &p->cs
+         : s->type == GL_GEOMETRY_SHADER_EXT ? &p->gs : &p->fs;
     if (*slot) { /* already attached, or one of that type already is */
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
@@ -730,6 +725,8 @@ void ogles2_glDetachShader(struct OGLES3Context *ctx, GLuint program, GLuint sha
         p->fs = 0;
     else if (p->cs == s)
         p->cs = 0;
+    else if (p->gs == s)
+        p->gs = 0;
     else {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
@@ -756,6 +753,8 @@ void ogles2_glGetAttachedShaders(struct OGLES3Context *ctx, GLuint program, GLsi
         shaders[n++] = p->fs->name;
     if (p->cs && n < maxCount)
         shaders[n++] = p->cs->name;
+    if (p->gs && n < maxCount)
+        shaders[n++] = p->gs->name;
     if (count)
         *count = n;
 }
@@ -908,8 +907,8 @@ static void program_hash(const struct OGLES3Program *p, const char *state, UBYTE
 {
     static const char digits[] = "0123456789abcdef";
     struct blake3 h;
-    const char *src[5], *x;
-    ULONG stage[5], len[5];
+    const char *src[6], *x;
+    ULONG stage[6], len[6];
     BOOL sepa = state && !strncmp(state, V3DGLSL_SEPA_MARK, sizeof(V3DGLSL_SEPA_MARK) - 1);
     int k, n = 0;
     if (sepa) {
@@ -925,6 +924,10 @@ static void program_hash(const struct OGLES3Program *p, const char *state, UBYTE
     if (!p->cs && p->vs) { /* a separable program may have one stage (ES 3.1) */
         src[n] = p->vs->source;
         stage[n++] = 0;
+    }
+    if (!p->cs && p->gs) { /* EXT_geometry_shader: v3dglslc's write_program order */
+        src[n] = p->gs->source;
+        stage[n++] = 3;
     }
     if (!p->cs && p->fs) {
         src[n] = p->fs->source;
@@ -1001,8 +1004,9 @@ static void shader_record_path(char *path, const char *dir, const struct OGLES3S
     static const char digits[] = "0123456789abcdef";
     struct blake3 h;
     UBYTE out[32], w[8];
-    char sub[16];
-    ULONG stage = s->type == GL_FRAGMENT_SHADER ? 4 : s->type == GL_COMPUTE_SHADER ? 5 : 0, len = str_len(s->source), i;
+    char sub[32];
+    ULONG stage = s->type == GL_FRAGMENT_SHADER ? 4 : s->type == GL_COMPUTE_SHADER ? 5 : s->type == GL_GEOMETRY_SHADER_EXT ? 3 : 0,
+          len = str_len(s->source), i;
     char *q;
     blake3_init(&h);
     for (i = 0; i < 4; i++) {
@@ -1123,11 +1127,19 @@ static void note_missing(const struct OGLES3Program *p, const char *hex)
     if (p->cs) {
         FPuts(fh, (STRPTR) "\n--- compute shader\n");
         FPuts(fh, (STRPTR)p->cs->source);
-    } else {
-        FPuts(fh, (STRPTR) "\n--- vertex shader\n");
-        FPuts(fh, (STRPTR)p->vs->source);
-        FPuts(fh, (STRPTR) "\n--- fragment shader\n");
-        FPuts(fh, (STRPTR)p->fs->source);
+    } else { /* a separable program's stages it has (ES 3.1) */
+        if (p->vs) {
+            FPuts(fh, (STRPTR) "\n--- vertex shader\n");
+            FPuts(fh, (STRPTR)p->vs->source);
+        }
+        if (p->gs) {
+            FPuts(fh, (STRPTR) "\n--- geometry shader\n");
+            FPuts(fh, (STRPTR)p->gs->source);
+        }
+        if (p->fs) {
+            FPuts(fh, (STRPTR) "\n--- fragment shader\n");
+            FPuts(fh, (STRPTR)p->fs->source);
+        }
     }
     FPuts(fh, (STRPTR) "\n--- end\n");
     Close(fh);
@@ -1140,7 +1152,8 @@ static void note_missing(const struct OGLES3Program *p, const char *hex)
  * ES3 parts: docs/GLES3_PLAN.md §3). */
 static BOOL es3_program(const struct OGLES3Program *p)
 {
-    return p->cs || glsl_version(p->vs->source) >= 300 || glsl_version(p->fs->source) >= 300;
+    return p->cs || p->gs || (p->vs && glsl_version(p->vs->source) >= 300) ||
+           (p->fs && glsl_version(p->fs->source) >= 300);
 }
 
 /* Reads and checks one .v3dp file: the image, or 0 (with *refused set and
@@ -1202,10 +1215,24 @@ static void file_path(char *path, const char *dir, const char *hex)
  * sources go to T:ogles3_missing_shaders.txt. A file the library cannot use
  * does not end the search (docs/GLES3_PLAN.md §3): the next place is tried,
  * and the compiler replaces the cache's. */
+/* EXT_geometry_shader: link state with the geometry shader in front
+ * (V3DGLSL_GEOM_MARK), AllocVec'd; NULL: no memory. */
+static char *geometry_state(const char *gs, const char *state)
+{
+    ULONG ng = str_len(gs), ns = state ? str_len(state) : 0, n;
+    char *t = AllocVec(ng + ns + 24, MEMF_ANY);
+    if (!t)
+        return 0;
+    n = ogles2_format(t, 24, V3DGLSL_GEOM_MARK "%lu\n", ng);
+    memcpy(t + n, gs, ng);
+    memcpy(t + n + ng, state ? state : "", ns + 1);
+    return t;
+}
+
 static struct OGLES3Image *load_image(struct OGLES3Program *p, const UBYTE *hash, const char *hex,
                                       const char *bindings)
 {
-    char path[96], sub[16];
+    char path[96], sub[32];
     struct OGLES3Image *im;
     BOOL refused, any_refused = FALSE;
     const char *dirs[4];
@@ -1213,8 +1240,8 @@ static struct OGLES3Image *load_image(struct OGLES3Program *p, const UBYTE *hash
     dirs[0] = "PROGDIR:shaders/";
     dirs[1] = "PROGDIR:";
     dirs[2] = ogles2_cache_subdir(sub, hex[0]);
-    dirs[3] = ogles2_cache_dir(); /* a cache from before its subdrawers (read only) */
-    for (d = 0; d < (dirs[3] == dirs[2] ? 3 : 4); d++) {
+    dirs[3] = ogles2_cache_old(); /* a cache from before its subdrawers (read only; none with a compiler) */
+    for (d = 0; d < (!dirs[3] || dirs[3] == dirs[2] ? 3 : 4); d++) {
         file_path(path, dirs[d], hex);
         if ((im = try_file(p, hash, path, &refused)))
             return im;
@@ -1285,10 +1312,11 @@ static struct OGLES3Image *try_wide(const UBYTE *hash, const char *path)
  * for the compile (about a second on the A1200). */
 static struct OGLES3Image *extra_image(struct OGLES3Image *im, struct OGLES3Image **slot, BOOL *tried,
                                        const char *ext, const char *what,
-                                       BOOL (*compile)(const char *, const char *, const char *, char *, ULONG))
+                                       BOOL (*compile)(const char *, const char *, const char *, const char *, char *,
+                                                       ULONG))
 {
     static const char digits[] = "0123456789abcdef";
-    char hex[FILE_HASH_DIGITS + 1], path[96], sub[16];
+    char hex[FILE_HASH_DIGITS + 1], path[96], sub[32];
     const char *dirs[4];
     int d, k;
     if (*slot || *tried)
@@ -1302,8 +1330,8 @@ static struct OGLES3Image *extra_image(struct OGLES3Image *im, struct OGLES3Imag
     dirs[0] = "PROGDIR:shaders/";
     dirs[1] = "PROGDIR:";
     dirs[2] = ogles2_cache_subdir(sub, hex[0]);
-    dirs[3] = ogles2_cache_dir(); /* a cache from before its subdrawers (read only) */
-    for (d = 0; d < (dirs[3] == dirs[2] ? 3 : 4) && !*slot; d++) {
+    dirs[3] = ogles2_cache_old(); /* a cache from before its subdrawers (read only; none with a compiler) */
+    for (d = 0; d < (!dirs[3] || dirs[3] == dirs[2] ? 3 : 4) && !*slot; d++) {
         strcpy(path, dirs[d]);
         strcat(path, hex);
         strcat(path, ext);
@@ -1316,7 +1344,7 @@ static struct OGLES3Image *extra_image(struct OGLES3Image *im, struct OGLES3Imag
         return *slot;
     if (!*slot && im->vs_src && im->fs_src && ogles2_compiler_installed()) {
         char *log = AllocVec(1024, MEMF_ANY | MEMF_CLEAR);
-        if (log && compile(im->vs_src, im->fs_src, path, log, 1024))
+        if (log && compile(im->vs_src, im->fs_src, im->bind_src, path, log, 1024))
             *slot = try_wide(im->hash, path);
         else
             ogles2_log("draw: the compiler made no %s for program %s: %s", (ULONG)what, (ULONG)hex,
@@ -1400,7 +1428,8 @@ static struct OGLES3Image *try_x(const struct OGLES3Image *im, const char *path)
     }
     for (k = 0; k < x->nvariants; k++) {
         const struct OGLES3Variant *v = &x->variants[k];
-        ULONG si = v->stage == OGLES3_VARIANT_FS;
+        ULONG si = v->stage == OGLES3_VARIANT_FS ? 1
+                 : v->stage == OGLES3_VARIANT_GS || v->stage == OGLES3_VARIANT_GS_BIN ? 2 : 0;
         for (j = 0; j < v->nrecipe; j++)
             if ((v->rtype[j] == OGLES3_U_UBO_ADDR && (v->rdata[j] >> 24) > im->stage_nblocks[si]) ||
                 (v->rtype[j] == OGLES3_U_GET_UBO_SIZE && v->rdata[j] >= im->stage_nblocks[si])) {
@@ -1419,14 +1448,14 @@ const struct OGLES3Image *ogles2_image_x(struct OGLES3Image *im, BOOL cache)
     image_hex(im, hex);
     if (cache) {
         if (!im->xc_tried) {
-            char sub[16];
+            char sub[32];
             const char *sd = ogles2_cache_subdir(sub, hex[0]);
             im->xc_tried = TRUE;
             strcpy(path, sd);
             strcat(path, hex);
             strcat(path, ".v3dx");
-            if (!(im->xc = try_x(im, path)) && sd != ogles2_cache_dir()) {
-                strcpy(path, ogles2_cache_dir()); /* a cache from before its subdrawers */
+            if (!(im->xc = try_x(im, path)) && ogles2_cache_old() && sd != ogles2_cache_old()) {
+                strcpy(path, ogles2_cache_old()); /* a cache from before its subdrawers */
                 strcat(path, hex);
                 strcat(path, ".v3dx");
                 im->xc = try_x(im, path);
@@ -1459,7 +1488,7 @@ BOOL ogles2_image_compile_variants(struct OGLES3Context *ctx, struct OGLES3Image
         return FALSE;
     image_hex(im, hex);
     {
-        char sub[16];
+        char sub[32];
         file_path(path, ogles2_cache_subdir(sub, hex[0]), hex);
     }
     rc = ogles2_compile_variants(im->vs_src, im->fs_src, im->bind_src, keys, keys_len, im->layout_crc, path,
@@ -1555,12 +1584,12 @@ static BOOL bind_image(struct OGLES3Program *p, const struct OGLES3Image *im)
     p->sampler_unit = AllocVec(nloc + 1, MEMF_ANY | MEMF_CLEAR);
     p->uniform_loc = AllocVec((im->nuniforms + 1) * sizeof(UWORD), MEMF_ANY);
     p->block_binding = AllocVec((im->nublocks + 1) * sizeof(ULONG), MEMF_ANY);
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < OGLES3_GL_STAGES; k++) {
         p->cbuf[k] = AllocVec(im->cbuf_words[k] * 4 + 4, MEMF_ANY | MEMF_CLEAR);
         p->cbuf_le[k] = AllocVec(im->cbuf_words[k] * 4 + 4, MEMF_ANY | MEMF_CLEAR);
     }
     if (!p->loc_uniform || !p->sampler_unit || !p->uniform_loc || !p->block_binding || !p->cbuf[0] || !p->cbuf[1] ||
-        !p->cbuf_le[0] || !p->cbuf_le[1]) {
+        !p->cbuf[2] || !p->cbuf_le[0] || !p->cbuf_le[1] || !p->cbuf_le[2]) {
         set_log(p, "out of memory", 0);
         return FALSE;
     }
@@ -1608,7 +1637,7 @@ static BOOL bind_image(struct OGLES3Program *p, const struct OGLES3Image *im)
     }
     for (u = 0; u < im->nublocks; u++)
         p->block_binding[u] = im->ublocks[u].binding;
-    for (k = 0; k < 2; k++)
+    for (k = 0; k < OGLES3_GL_STAGES; k++)
         if (im->cbuf_template[k]) {
             UWORD w;
             for (w = 0; w < im->cbuf_words[k]; w++)
@@ -1892,6 +1921,7 @@ static void link_program(struct OGLES3Context *ctx, struct OGLES3Program *p, con
     /* A program in use keeps its old image in the open job until relinked:
      * the job's records already point at its code (ogles2_image_free defers). */
     unlink_program(ctx, p);
+    ctx->display.au_load = TRUE; /* ENV:OGLES3/Buffers auto */
     p->binary_hint = p->binary_hint_pending;
     if (p->cs) { /* ES 3.1: a compute shader links alone (7.3: else a link error) */
         if (p->vs || p->fs) {
@@ -1902,7 +1932,15 @@ static void link_program(struct OGLES3Context *ctx, struct OGLES3Program *p, con
             set_log(p, "the compute shader did not compile:\n", p->cs->info_log);
             return;
         }
-    } else if (p->separable && (p->vs || p->fs)) { /* ES 3.1 7.3: one stage, or both */
+    } else if (p->gs && !p->separable && (!p->vs || !p->fs)) {
+        /* EXT_geometry_shader: with a vertex and a fragment shader, unless
+         * separable (then of any stages beside it) */
+        set_log(p, "a geometry shader needs a vertex and a fragment shader", 0);
+        return;
+    } else if (p->gs && !p->gs->compiled) {
+        set_log(p, "the geometry shader did not compile:\n", p->gs->info_log);
+        return;
+    } else if (p->separable && (p->vs || p->fs || p->gs)) { /* ES 3.1 7.3: one stage, or more */
         if ((p->vs && !p->vs->compiled) || (p->fs && !p->fs->compiled)) {
             set_log(p, p->vs && !p->vs->compiled ? "the vertex shader did not compile:\n"
                                                  : "the fragment shader did not compile:\n",
@@ -1949,6 +1987,17 @@ static void link_program(struct OGLES3Context *ctx, struct OGLES3Program *p, con
     }
     bindings = p->cs ? 0 : state ? dup_text(state, str_len(state)) : link_state(p); /* compute: none */
     program_hash(p, bindings, hash, hex);
+    /* EXT_geometry_shader: the compiler's requests carry the geometry shader
+     * in front of the link state (V3DGLSL_GEOM_MARK), the hash not */
+    if (p->gs) {
+        char *g = geometry_state(p->gs->source, bindings);
+        if (bindings)
+            FreeVec(bindings);
+        if (!(bindings = g)) {
+            set_log(p, "out of memory", 0);
+            return;
+        }
+    }
     for (im = ctx->share->images; im && memcmp(im->hash, hash, 32); im = im->next)
         ;
     if (!im) {
@@ -1970,6 +2019,8 @@ static void link_program(struct OGLES3Context *ctx, struct OGLES3Program *p, con
             im->vs_src = dup_text(p->vs->source, str_len(p->vs->source));
         if (!p->cs && p->fs)
             im->fs_src = dup_text(p->fs->source, str_len(p->fs->source));
+        if (p->gs)
+            im->gs_src = dup_text(p->gs->source, str_len(p->gs->source));
         /* A binary proves its shaders compile: record them, so the next
          * glCompileShader of one needs no compiler. */
         if (ogles2_compiler_installed()) {
@@ -1979,6 +2030,8 @@ static void link_program(struct OGLES3Context *ctx, struct OGLES3Program *p, con
                 mark_compiled(p->vs);
             if (!p->cs && p->fs)
                 mark_compiled(p->fs);
+            if (p->gs)
+                mark_compiled(p->gs);
         }
     }
     if (bindings)
@@ -2152,7 +2205,7 @@ void ogles2_glGetProgramiv(struct OGLES3Context *ctx, GLuint program, GLenum pna
     case GL_INFO_LOG_LENGTH:
         *params = (p->info_log && p->info_log[0]) ? (GLint)str_len(p->info_log) + 1 : 0;
         break;
-    case GL_ATTACHED_SHADERS:  *params = (p->vs ? 1 : 0) + (p->fs ? 1 : 0) + (p->cs ? 1 : 0); break;
+    case GL_ATTACHED_SHADERS:  *params = (p->vs ? 1 : 0) + (p->fs ? 1 : 0) + (p->cs ? 1 : 0) + (p->gs ? 1 : 0); break;
     case GL_ACTIVE_ATTRIBUTES:
         for (n = 0; im && active_attrib(im, (GLuint)n); n++)
             ;
@@ -2193,6 +2246,24 @@ void ogles2_glGetProgramiv(struct OGLES3Context *ctx, GLuint program, GLenum pna
             break;
         }
         *params = p->separable;
+        break;
+    /* EXT_geometry_shader: a linked program's geometry shader's layout (its
+     * file's GEOMETRY section); GL_INVALID_OPERATION without one */
+    case GL_GEOMETRY_LINKED_VERTICES_OUT_EXT:
+    case GL_GEOMETRY_LINKED_INPUT_TYPE_EXT:
+    case GL_GEOMETRY_LINKED_OUTPUT_TYPE_EXT:
+    case GL_GEOMETRY_SHADER_INVOCATIONS_EXT:
+        if (!ogles2_es31(ctx)) {
+            ogles2_error(ctx, GL_INVALID_ENUM);
+            break;
+        }
+        if (!p->linked || !im || !im->gs_layout) {
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            break;
+        }
+        *params = pname == GL_GEOMETRY_LINKED_VERTICES_OUT_EXT ? im->gs_vertices
+                : pname == GL_GEOMETRY_LINKED_INPUT_TYPE_EXT  ? im->gs_in
+                : pname == GL_GEOMETRY_LINKED_OUTPUT_TYPE_EXT ? im->gs_out : im->gs_invocations;
         break;
     case GL_COMPUTE_WORK_GROUP_SIZE: /* ES 3.1: a linked compute program's local size */
         if (!ogles2_es31(ctx)) {
@@ -2576,6 +2647,7 @@ void ogles2_glProgramBinaryOES(struct OGLES3Context *ctx, GLuint program, GLenum
         set_log(p, "The V3D program binary targets another GPU", 0);
         return;
     }
+    ctx->display.au_load = TRUE; /* ENV:OGLES3/Buffers auto */
     if (!binary || length <= 0) {
         set_log(p, "the program binary was refused: ", "empty");
         return;
@@ -2641,11 +2713,11 @@ static void pipe_release(struct OGLES3Context *ctx, struct OGLES3Program *p)
 
 static void pipe_free(struct OGLES3Context *ctx, struct OGLES3Pipeline *pp)
 {
-    struct OGLES3Program *held[4];
+    struct OGLES3Program *held[5];
     int k;
-    for (k = 0; k < 3; k++)
+    for (k = 0; k < 4; k++)
         held[k] = pp->stage[k];
-    held[3] = pp->active;
+    held[4] = pp->active;
     pair_free(ctx, pp);
     ctx->pipes[pp->name] = 0;
     if (pp->info_log)
@@ -2654,7 +2726,7 @@ static void pipe_free(struct OGLES3Context *ctx, struct OGLES3Pipeline *pp)
     /* each once: a program of two stages, or a stage's and the active one,
      * was released twice, freed by the first (2026-10-28: the A1200's
      * recoverable alerts in dEQP's separate_shader.random) */
-    for (k = 0; k < 4; k++) {
+    for (k = 0; k < 5; k++) {
         int j;
         for (j = 0; j < k && held[j] != held[k]; j++)
             ;
@@ -2772,7 +2844,8 @@ void ogles2_glBindProgramPipeline(struct OGLES3Context *ctx, GLuint pipeline)
 
 void ogles2_glUseProgramStages(struct OGLES3Context *ctx, GLuint pipeline, GLbitfield stages, GLuint program)
 {
-    static const GLbitfield bits[3] = { GL_VERTEX_SHADER_BIT, GL_FRAGMENT_SHADER_BIT, GL_COMPUTE_SHADER_BIT };
+    static const GLbitfield bits[4] = { GL_VERTEX_SHADER_BIT, GL_FRAGMENT_SHADER_BIT, GL_COMPUTE_SHADER_BIT,
+                                        GL_GEOMETRY_SHADER_BIT_EXT };
     struct OGLES3Pipeline *pp;
     struct OGLES3Program *p = 0, *old;
     int k;
@@ -2784,7 +2857,8 @@ void ogles2_glUseProgramStages(struct OGLES3Context *ctx, GLuint pipeline, GLbit
     }
     pp->bound_once = TRUE;
     if (stages != GL_ALL_SHADER_BITS &&
-        (stages & ~(GLbitfield)(GL_VERTEX_SHADER_BIT | GL_FRAGMENT_SHADER_BIT | GL_COMPUTE_SHADER_BIT))) {
+        (stages & ~(GLbitfield)(GL_VERTEX_SHADER_BIT | GL_FRAGMENT_SHADER_BIT | GL_COMPUTE_SHADER_BIT |
+                                GL_GEOMETRY_SHADER_BIT_EXT))) {
         ogles2_error(ctx, GL_INVALID_VALUE);
         return;
     }
@@ -2801,14 +2875,14 @@ void ogles2_glUseProgramStages(struct OGLES3Context *ctx, GLuint pipeline, GLbit
             return;
         }
     }
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < 4; k++) {
         struct OGLES3Program *s;
         if (!(stages & bits[k]))
             continue;
         /* the stage the program has, else none */
         s = !p || !p->image ? 0
           : k == 2          ? (p->image->compute ? p : 0)
-          : !p->image->compute && (p->image->stages & (k ? 0x10 : 0x01)) ? p : 0;
+          : !p->image->compute && (p->image->stages & (k == 3 ? 0x08 : k ? 0x10 : 0x01)) ? p : 0;
         old = pp->stage[k];
         pp->stage[k] = s;
         if (old != s)
@@ -2895,24 +2969,43 @@ static BOOL pipe_validate(struct OGLES3Pipeline *pp)
     if (pp->info_log)
         FreeVec(pp->info_log);
     pp->info_log = 0;
-    /* a program active for some of the stages it was linked with, not all */
-    for (k = 0; k < 2; k++) {
+    /* a program active for some of the stages it was linked with, not all
+     * (vertex, fragment and geometry) */
+    for (k = 0; k < 4; k++) {
         struct OGLES3Program *p = pp->stage[k];
-        if (p && p->image && !p->image->compute && p->image->stages == 0x11 && pp->stage[1 - k] != p) {
+        if (p && p->image && !p->image->compute &&
+            (((p->image->stages & 0x01) && pp->stage[0] != p) || ((p->image->stages & 0x10) && pp->stage[1] != p) ||
+             ((p->image->stages & 0x08) && pp->stage[3] != p))) {
             pipe_log(pp, "Program is not active for all shaders that was linked");
             return FALSE;
         }
     }
-    for (k = 0; k < 3; k++)
+    /* ES 3.2 7.4.1: one program active for two stages with a stage
+     * between them another program's (a vertex and fragment program around
+     * a geometry program of its own) */
+    if (pp->stage[3] && pp->stage[0] && pp->stage[0] == pp->stage[1] && pp->stage[3] != pp->stage[0]) {
+        pipe_log(pp, "Program is active for multiple shader stages with an intervening stage provided by "
+                     "another program");
+        return FALSE;
+    }
+    for (k = 0; k < 4; k++)
         if (pp->stage[k] && (!pp->stage[k]->image || !pp->stage[k]->image->separable)) {
             pipe_log(pp, "Program was relinked without PROGRAM_SEPARABLE state");
             return FALSE;
         }
-    if (!pp->stage[0] && !pp->stage[1] && !pp->stage[2])
+    if (!pp->stage[0] && !pp->stage[1] && !pp->stage[2] && !pp->stage[3])
         return FALSE; /* empty */
-    if (pp->stage[0] && pp->stage[1] && pp->stage[0] != pp->stage[1] &&
-        !interfaces_match(pp->stage[0]->image, pp->stage[1]->image))
-        return FALSE;
+    /* each program's outputs the next one's inputs: vertex to fragment, or
+     * through a geometry program of its own (EXT_geometry_shader) */
+    {
+        struct OGLES3Program *v = pp->stage[0], *g = pp->stage[3], *f = pp->stage[1];
+        if (g && g != v && g != f) {
+            if ((v && !interfaces_match(v->image, g->image)) || (f && !interfaces_match(g->image, f->image)))
+                return FALSE;
+        } else if (v && f && v != f && !interfaces_match(v->image, f->image)) {
+            return FALSE;
+        }
+    }
     pp->validated = GL_TRUE;
     return TRUE;
 }
@@ -2963,29 +3056,39 @@ static void pair_free(struct OGLES3Context *ctx, struct OGLES3Pipeline *pp)
  * shipped, cached, else compiled through a Mesa pipeline of the two
  * (V3DGLSL_LINK_PIPELINE). NULL: no memory, no variants (logged). */
 static struct OGLES3Image *pair_image(struct OGLES3Context *ctx, const struct OGLES3Image *a,
-                                      const struct OGLES3Image *b)
+                                      const struct OGLES3Image *g, const struct OGLES3Image *b)
 {
     static const char digits[] = "0123456789abcdef";
-    char line[140], hex[FILE_HASH_DIGITS + 1], path[96];
+    char line[210], hex[FILE_HASH_DIGITS + 1], path[96];
     UBYTE hash[32];
     struct blake3 h;
     struct OGLES3Image *im;
     const struct OGLES3Image *x;
-    int k, s;
-    /* "PIPE <a's hash> <b's hash>\n", the hex the pseudo-stages hash */
-    memcpy(line, "PIPE ", 5);
-    for (s = 0; s < 2; s++)
+    int k, s, n = g ? 3 : 2;
+    /* "PIPE <a's hash> <b's hash>\n", the hex the pseudo-stages hash; with a
+     * geometry stage (EXT_geometry_shader, V3DGLSL_PIP3_MARK) "PIP3 <a's>
+     * <g's> <b's> <V|F|G>\n" (its shader in a, in b, or a program of its
+     * own), hashed as PIPV, PIPG, PIPF */
+    memcpy(line, g ? "PIP3 " : "PIPE ", 5);
+    for (s = 0; s < n; s++) {
+        const UBYTE *hh = s == 0 ? a->hash : s == n - 1 ? b->hash : g->hash;
         for (k = 0; k < 32; k++) {
-            const UBYTE *hh = s ? b->hash : a->hash;
             line[5 + 65 * s + 2 * k] = digits[hh[k] >> 4];
             line[5 + 65 * s + 2 * k + 1] = digits[hh[k] & 15];
         }
-    line[69] = ' ';
-    line[134] = '\n';
-    line[135] = 0;
+        line[69 + 65 * s] = ' ';
+    }
+    if (g) {
+        line[200] = g == a ? 'V' : g == b ? 'F' : 'G';
+        line[201] = '\n';
+        line[202] = 0;
+    } else {
+        line[134] = '\n';
+        line[135] = 0;
+    }
     blake3_init(&h);
-    for (s = 0; s < 2; s++) {
-        ULONG stage = s ? 0x50495046UL : 0x50495056UL; /* "PIPF", "PIPV" */
+    for (s = 0; s < n; s++) {
+        ULONG stage = s == 0 ? 0x50495056UL : s == n - 1 ? 0x50495046UL : 0x50495047UL; /* "PIPV", "PIPF", "PIPG" */
         UBYTE w[8];
         for (k = 0; k < 4; k++) {
             w[k] = (UBYTE)(stage >> (8 * k));
@@ -2998,7 +3101,7 @@ static struct OGLES3Image *pair_image(struct OGLES3Context *ctx, const struct OG
     for (im = ctx->share->images; im && memcmp(im->hash, hash, 32); im = im->next)
         ;
     if (!im) {
-        if (!(im = ogles2_v3dp_compose(a, b, hash, line)))
+        if (!(im = ogles2_v3dp_compose(a, g, b, hash, line)))
             return 0;
         im->next = ctx->share->images;
         ctx->share->images = im;
@@ -3007,7 +3110,7 @@ static struct OGLES3Image *pair_image(struct OGLES3Context *ctx, const struct OG
         return im;
     if (!(x = ogles2_image_x(im, FALSE)) && !(x = ogles2_image_x(im, TRUE)) && ogles2_compiler_installed()) {
         char *log = AllocVec(1024, MEMF_ANY | MEMF_CLEAR);
-        char sub[16];
+        char sub[32];
         image_hex(im, hex);
         file_path(path, ogles2_cache_subdir(sub, hex[0]), hex);
         if (log && ogles2_compile_pipeline(im->vs_src, im->fs_src, im->bind_src, im->layout_crc, path, log, 1024)) {
@@ -3046,12 +3149,12 @@ static UWORD stage_uniform(const struct OGLES3Program *s, const char *name)
  * stage programs' units and bindings by. */
 static BOOL pair_link(struct OGLES3Context *ctx, struct OGLES3Pipeline *pp)
 {
-    struct OGLES3Program *a = pp->stage[0], *b = pp->stage[1], *q;
+    struct OGLES3Program *a = pp->stage[0], *b = pp->stage[1], *g = pp->stage[3], *q;
     struct OGLES3Image *im;
     UWORD k, n;
-    if (!a->image->vs_src || !b->image->fs_src)
+    if (!a->image->vs_src || !b->image->fs_src || (g && !g->image->gs_src))
         return FALSE;
-    if (!(im = pair_image(ctx, a->image, b->image)))
+    if (!(im = pair_image(ctx, a->image, g ? g->image : 0, b->image)))
         return FALSE;
     if (!(q = AllocVec(sizeof(*q), MEMF_ANY | MEMF_CLEAR)))
         return FALSE;
@@ -3083,20 +3186,23 @@ static BOOL pair_link(struct OGLES3Context *ctx, struct OGLES3Pipeline *pp)
         u = &q->image->uniforms[q->loc_uniform[k]];
         if (!(u->flags & (OGLES3_UNIFORM_SAMPLER | OGLES3_UNIFORM_IMAGE)))
             continue;
-        st = u->sampler[1] != ~0UL ? 1 : 0;
+        /* the pipeline stage whose program has it: 1 fragment, 3 geometry, 0 vertex */
+        st = u->sampler[1] != ~0UL ? 1 : u->sampler[2] != ~0UL && g ? 3 : 0;
         s = pp->stage[st];
         if ((su = stage_uniform(s, u->name)) != 0xFFFF && s->uniform_loc[su] != 0xFFFF)
             pp->pair_loc[k] = ((ULONG)st << 16) | (ULONG)(s->uniform_loc[su] + q->loc_element[k]);
     }
-    /* each uniform block's binding from its stage's program */
+    /* each uniform block's binding from its stage's program (the pipeline
+     * stage in the top two bits: 0 vertex, 1 fragment, 3 geometry) */
     for (k = 0; k < q->image->nublocks; k++) {
         const struct OGLES3ImageBlock *bl = &q->image->ublocks[k];
-        const struct OGLES3Program *s = pp->stage[(bl->stages & 1) ? 0 : 1];
+        int st = (bl->stages & 1) ? 0 : (bl->stages & 0x10) ? 1 : g && (bl->stages & 0x08) ? 3 : 1;
+        const struct OGLES3Program *s = pp->stage[st];
         UWORD j;
         pp->pair_blk[k] = 0xFFFF;
-        for (j = 0; j < s->image->nublocks; j++)
+        for (j = 0; j < s->image->nublocks && j < 0x3FFF; j++)
             if (str_eq(s->image->ublocks[j].name, bl->name))
-                pp->pair_blk[k] = (UWORD)(((bl->stages & 1) ? 0 : 0x8000) | j);
+                pp->pair_blk[k] = (UWORD)(((UWORD)st << 14) | j);
     }
     return TRUE;
 }
@@ -3109,9 +3215,11 @@ static void pair_sync(struct OGLES3Pipeline *pp)
     struct OGLES3Program *q = pp->pair;
     UWORD k;
     int st;
-    for (st = 0; st < 2; st++) {
-        struct OGLES3Program *s = pp->stage[st];
+    for (st = 0; st < 3; st++) { /* constant buffers: vertex, fragment, geometry */
+        struct OGLES3Program *s = pp->stage[st == 2 ? 3 : st];
         ULONG n = q->image->cbuf_words[st];
+        if (!s)
+            continue;
         if (pp->pair_src[st] == s && pp->pair_ver[st] == s->cbuf_ver[st])
             continue;
         if (s->image->cbuf_words[st] < n)
@@ -3131,7 +3239,7 @@ static void pair_sync(struct OGLES3Pipeline *pp)
         }
     for (k = 0; k < q->image->nublocks; k++)
         if (pp->pair_blk[k] != 0xFFFF)
-            q->block_binding[k] = pp->stage[pp->pair_blk[k] >> 15]->block_binding[pp->pair_blk[k] & 0x7FFF];
+            q->block_binding[k] = pp->stage[pp->pair_blk[k] >> 14]->block_binding[pp->pair_blk[k] & 0x3FFF];
 }
 
 struct OGLES3Program *ogles2_pipeline_program(struct OGLES3Context *ctx, BOOL compute)
@@ -3141,16 +3249,19 @@ struct OGLES3Program *ogles2_pipeline_program(struct OGLES3Context *ctx, BOOL co
         return 0;
     if (compute)
         return pp->stage[2];
-    if (pp->stage[0] == pp->stage[1]) /* one program of both stages */
+    /* one program of all its stages: that program */
+    if (pp->stage[0] == pp->stage[1] && (!pp->stage[3] || pp->stage[3] == pp->stage[0]))
         return pp->stage[0];
-    if (!pp->pair || pp->pair_img[0] != pp->stage[0]->image || pp->pair_img[1] != pp->stage[1]->image) {
+    if (!pp->pair || pp->pair_img[0] != pp->stage[0]->image || pp->pair_img[1] != pp->stage[1]->image ||
+        pp->pair_img[2] != (pp->stage[3] ? pp->stage[3]->image : 0)) {
         pair_free(ctx, pp);
         pp->pair_img[0] = pp->stage[0]->image;
         pp->pair_img[1] = pp->stage[1]->image;
-        pp->pair_src[0] = pp->pair_src[1] = 0;
+        pp->pair_img[2] = pp->stage[3] ? pp->stage[3]->image : 0;
+        pp->pair_src[0] = pp->pair_src[1] = pp->pair_src[2] = 0;
         if (!pair_link(ctx, pp)) {
             pair_free(ctx, pp);
-            pp->pair_img[0] = pp->pair_img[1] = 0;
+            pp->pair_img[0] = pp->pair_img[1] = pp->pair_img[2] = 0;
             return 0;
         }
     }
@@ -3187,6 +3298,7 @@ void ogles2_glGetProgramPipelineiv(struct OGLES3Context *ctx, GLuint pipeline, G
     case GL_VERTEX_SHADER:      v = pp->stage[0] ? (GLint)pp->stage[0]->name : 0; break;
     case GL_FRAGMENT_SHADER:    v = pp->stage[1] ? (GLint)pp->stage[1]->name : 0; break;
     case GL_COMPUTE_SHADER:     v = pp->stage[2] ? (GLint)pp->stage[2]->name : 0; break;
+    case GL_GEOMETRY_SHADER_EXT: v = pp->stage[3] ? (GLint)pp->stage[3]->name : 0; break;
     case GL_VALIDATE_STATUS:    v = pp->validated; break;
     case GL_INFO_LOG_LENGTH:    v = pp->info_log && pp->info_log[0] ? (GLint)str_len(pp->info_log) + 1 : 0; break;
     default:
@@ -3520,11 +3632,18 @@ static int type_shape(GLenum t, int *kind, int *comps, int *cols)
     case GL_UNSIGNED_INT_SAMPLER_2D_ARRAY:
     case GL_SAMPLER_2D_MULTISAMPLE: case GL_INT_SAMPLER_2D_MULTISAMPLE: /* GLSL ES 3.10 */
     case GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE:
+    case GL_SAMPLER_CUBE_MAP_ARRAY_OES: case GL_SAMPLER_CUBE_MAP_ARRAY_SHADOW_OES: /* EXT_texture_cube_map_array */
+    case GL_INT_SAMPLER_CUBE_MAP_ARRAY_OES: case GL_UNSIGNED_INT_SAMPLER_CUBE_MAP_ARRAY_OES:
+    case GL_SAMPLER_BUFFER_OES: case GL_INT_SAMPLER_BUFFER_OES: case GL_UNSIGNED_INT_SAMPLER_BUFFER_OES:
+    case GL_SAMPLER_2D_MULTISAMPLE_ARRAY_OES: case GL_INT_SAMPLER_2D_MULTISAMPLE_ARRAY_OES:
+    case GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE_ARRAY_OES:
         *kind = K_SAMPLER; *comps = 1; return 1;
     case GL_IMAGE_2D: case GL_IMAGE_3D: case GL_IMAGE_CUBE: case GL_IMAGE_2D_ARRAY:
     case GL_INT_IMAGE_2D: case GL_INT_IMAGE_3D: case GL_INT_IMAGE_CUBE: case GL_INT_IMAGE_2D_ARRAY:
     case GL_UNSIGNED_INT_IMAGE_2D: case GL_UNSIGNED_INT_IMAGE_3D: case GL_UNSIGNED_INT_IMAGE_CUBE:
     case GL_UNSIGNED_INT_IMAGE_2D_ARRAY:
+    case GL_IMAGE_CUBE_MAP_ARRAY_OES: case GL_INT_IMAGE_CUBE_MAP_ARRAY_OES: case GL_UNSIGNED_INT_IMAGE_CUBE_MAP_ARRAY_OES:
+    case GL_IMAGE_BUFFER_OES: case GL_INT_IMAGE_BUFFER_OES: case GL_UNSIGNED_INT_IMAGE_BUFFER_OES:
         *kind = K_IMAGE; *comps = 1; return 1;
     default:              return 0;
     }
@@ -3589,6 +3708,33 @@ static void set_uniform(struct OGLES3Context *ctx, GLint location, GLsizei count
             }
         for (i = 0; i < count; i++)
             p->sampler_unit[location + i] = (UBYTE)iv[i];
+        return;
+    }
+    /* Floats into a float uniform (glUniform*f, glUniformMatrix*fv; the
+     * checks above: kind is K_FLOAT too): their bits as they are, each
+     * place's constant buffers fetched once and its version moved once.
+     * ogles2_cbuf_set word by word, the address multiplied out and the kind
+     * tested for each, was most of glUniformMatrix4fv's 0.69 us
+     * (tests/perf/drawbench, the PC sampler, 2026-12-21). */
+    if (ukind == K_FLOAT) {
+        for (pl = 0; pl < u->nplaces; pl++) {
+            const struct OGLES3Place *place = &u->places[pl];
+            int st = place->stage;
+            ULONG *cb = p->cbuf[st], *cl = p->cbuf_le[st], lim = p->image->cbuf_words[st];
+            const ULONG *src = (const ULONG *)(const void *)fv;
+            for (i = 0, e = first; i < count; i++, e++) {
+                ULONG at = place->offset + (ULONG)e * place->elem_stride;
+                for (c = 0; c < cols; c++, at += place->vec_stride)
+                    for (k = 0; k < comps; k++) {
+                        ULONG w = *src++;
+                        if (at + k < lim) {
+                            cb[at + k] = w;
+                            cl[at + k] = (w >> 24) | ((w >> 8) & 0xff00UL) | ((w << 8) & 0xff0000UL) | (w << 24);
+                        }
+                    }
+            }
+            p->cbuf_ver[st]++; /* draw.c's kept uniform streams are made again */
+        }
         return;
     }
     for (pl = 0; pl < u->nplaces; pl++) {
@@ -3862,9 +4008,11 @@ void ogles2_glUniform4ui(struct OGLES3Context *ctx, GLint location, GLuint v0, G
 }
 
 /* glGetUniformfv / iv / uiv: the value as the first storage place holds it
- * (uns: iv receives unsigned values). */
+ * (uns: iv receives unsigned values); at most `room` bytes of it (KHR_ and
+ * EXT_robustness' glGetnUniform*: GL_INVALID_OPERATION for a value that
+ * needs more). */
 static void get_uniform(struct OGLES3Context *ctx, GLuint program, GLint location, GLfloat *fv,
-                        GLint *iv, BOOL uns)
+                        GLint *iv, BOOL uns, ULONG room)
 {
     struct OGLES3Program *p;
     const struct OGLES3ImageUniform *u;
@@ -3879,6 +4027,10 @@ static void get_uniform(struct OGLES3Context *ctx, GLuint program, GLint locatio
     u = &p->image->uniforms[p->loc_uniform[location]];
     if (!type_shape(u->type, &kind, &comps, &cols))
         return;
+    if ((kind == K_SAMPLER || kind == K_IMAGE ? 4UL : (ULONG)comps * (ULONG)cols * 4) > room) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return;
+    }
     if (kind == K_SAMPLER || kind == K_IMAGE) {
         if (fv) *fv = (GLfloat)p->sampler_unit[location];
         if (iv) *iv = p->sampler_unit[location];
@@ -3916,20 +4068,65 @@ void ogles2_glGetUniformfv(struct OGLES3Context *ctx, GLuint program, GLint loca
                            GLfloat *params)
 {
     if (params)
-        get_uniform(ctx, program, location, params, 0, FALSE);
+        get_uniform(ctx, program, location, params, 0, FALSE, ~0UL);
 }
 
 void ogles2_glGetUniformiv(struct OGLES3Context *ctx, GLuint program, GLint location,
                            GLint *params)
 {
     if (params)
-        get_uniform(ctx, program, location, 0, params, FALSE);
+        get_uniform(ctx, program, location, 0, params, FALSE, ~0UL);
 }
 
 void ogles2_glGetUniformuiv(struct OGLES3Context *ctx, GLuint program, GLint location, GLuint *params)
 {
     if (ogles2_es3_entry(ctx) && params)
-        get_uniform(ctx, program, location, 0, (GLint *)params, TRUE);
+        get_uniform(ctx, program, location, 0, (GLint *)params, TRUE, ~0UL);
+}
+
+/* KHR_ and EXT_robustness: glGetUniform* into bufSize bytes. */
+static BOOL buf_size_ok(struct OGLES3Context *ctx, GLsizei bufSize)
+{
+    if (!ogles2_context_valid(ctx))
+        return FALSE;
+    if (bufSize < 0) {
+        ogles2_error(ctx, GL_INVALID_VALUE);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+void ogles2_glGetnUniformfvEXT(struct OGLES3Context *ctx, GLuint program, GLint location, GLsizei bufSize,
+                               GLfloat *params)
+{
+    if (buf_size_ok(ctx, bufSize))
+        get_uniform(ctx, program, location, params, 0, FALSE, (ULONG)bufSize);
+}
+
+void ogles2_glGetnUniformivEXT(struct OGLES3Context *ctx, GLuint program, GLint location, GLsizei bufSize,
+                               GLint *params)
+{
+    if (buf_size_ok(ctx, bufSize))
+        get_uniform(ctx, program, location, 0, params, FALSE, (ULONG)bufSize);
+}
+
+void ogles2_glGetnUniformfvKHR(struct OGLES3Context *ctx, GLuint program, GLint location, GLsizei bufSize,
+                               GLfloat *params)
+{
+    ogles2_glGetnUniformfvEXT(ctx, program, location, bufSize, params);
+}
+
+void ogles2_glGetnUniformivKHR(struct OGLES3Context *ctx, GLuint program, GLint location, GLsizei bufSize,
+                               GLint *params)
+{
+    ogles2_glGetnUniformivEXT(ctx, program, location, bufSize, params);
+}
+
+void ogles2_glGetnUniformuivKHR(struct OGLES3Context *ctx, GLuint program, GLint location, GLsizei bufSize,
+                                GLuint *params)
+{
+    if (ogles2_es3_entry(ctx) && buf_size_ok(ctx, bufSize))
+        get_uniform(ctx, program, location, 0, (GLint *)params, TRUE, (ULONG)bufSize);
 }
 
 /* All precisions are fp32 and 32-bit ints on V3D (plan 7.8). */
@@ -4119,12 +4316,14 @@ static ULONG uniform_stages(const struct OGLES3Image *im, const struct OGLES3Ima
         return im->abuffers[u->block].stages;
     if (u->block >= 0)
         return (u->flags & OGLES3_UNIFORM_BUFFER ? im->sblocks : im->ublocks)[u->block].stages;
-    for (k = 0; k < u->nplaces; k++)
-        m |= u->places[k].stage ? 0x10 : first;
+    for (k = 0; k < u->nplaces; k++) /* slots 0, 1 and 2 (stage_slot): Mesa's stages 0, 4 and 3 */
+        m |= u->places[k].stage == 1 ? 0x10 : u->places[k].stage == 2 ? 0x08 : first;
     if (u->sampler[0] != ~0UL)
         m |= first;
     if (u->sampler[1] != ~0UL)
         m |= 0x10;
+    if (u->sampler[2] != ~0UL)
+        m |= 0x08;
     return m;
 }
 
@@ -4381,11 +4580,13 @@ static LONG property(struct OGLES3Program *p, GLenum iface, const struct resourc
     case GL_REFERENCED_BY_VERTEX_SHADER:
     case GL_REFERENCED_BY_FRAGMENT_SHADER:
     case GL_REFERENCED_BY_COMPUTE_SHADER:
+    case GL_REFERENCED_BY_GEOMETRY_SHADER_EXT: /* EXT_geometry_shader (ES 3.1 contexts) */
         if (iface == GL_TRANSFORM_FEEDBACK_VARYING)
             return -1;
         stages = u ? uniform_stages(im, u) : r->b ? r->b->stages : r->a ? r->a->stages : r->v ? r->v->stages : 0;
         v[0] = (stages & (prop == GL_REFERENCED_BY_VERTEX_SHADER     ? 0x01
                           : prop == GL_REFERENCED_BY_FRAGMENT_SHADER ? 0x10
+                          : prop == GL_REFERENCED_BY_GEOMETRY_SHADER_EXT ? 0x08
                                                                      : 0x20)) != 0;
         return 1;
     case GL_LOCATION:

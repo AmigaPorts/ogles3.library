@@ -1,0 +1,367 @@
+Writing test log into M8R3:results/fbo.qpa
+dEQP Core unknown (0xcafebabe) starting..
+  target implementation = 'AmigaOS3'
+ogles3.library: 4 functions of the ES 3.0 table not implemented yet: glTexStorage1DEXT glTextureStorage1DEXT glTextureStorage2DEXT glTextureStorage3DEXT
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba32i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba32ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba16i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba16ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba8'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba8i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba8ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.srgb8_alpha8'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgb10_a2'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgb10_a2ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba4'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgb5_a1'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgb8'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgb565'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg32i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg32ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg16i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg16ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg8'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg8i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg8ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r32i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r32ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r16i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r16ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r8'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r8i'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r8ui'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba32f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgba16f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r11f_g11f_b10f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg32f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rg16f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r32f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.r16f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.texcubearray.rgb16f'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.color.tex2d.r16'..
+  NotSupported (Format not supported)
+
+Test case 'dEQP-GLES31.functional.fbo.color.tex2d.rg16'..
+  NotSupported (Format not supported)
+
+Test case 'dEQP-GLES31.functional.fbo.color.tex2d.rgba16'..
+  NotSupported (Format not supported)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.16x16'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.16x64'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.16x256'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.16x1024'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.64x16'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.64x64'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.64x256'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.64x1024'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.256x16'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.256x64'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.256x256'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.256x1024'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.1024x16'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.1024x64'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.1024x256'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.size.1024x1024'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.1x1'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.3x3'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.15x15'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.17x17'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.31x31'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.33x33'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.63x63'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.65x65'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.127x127'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.129x129'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.255x255'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.257x257'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.511x511'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.513x513'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.1023x1023'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.1025x1025'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.2047x2047'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.15x511'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.127x15'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.129x127'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.511x127'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.npot_size.2047x1025'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.multisample.samples0'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.multisample.samples1'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.multisample.samples2'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.multisample.samples3'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.multisample.samples4'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.0'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.1'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.2'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.3'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.4'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.5'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.6'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.7'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.8'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.9'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.10'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.11'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.12'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.13'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.14'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.random.15'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms0_default_128x128ms1'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms1_default_128x128ms0'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms0_default_512x512ms2'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms2_default_128x512ms0'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.127x127ms0_default_129x129ms0'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.17x512ms4_default_16x16ms2'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.2048x2048ms4_default_1x1ms0'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.interaction.1x1ms0_default_2048x2048ms4'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.maximums.width'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.maximums.height'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.maximums.size'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.maximums.samples'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.no_attachments.maximums.all'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.completeness.no_attachments'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled'..
+  NotSupported (Test requires extension GL_EXT_sRGB_write_control at es31fFboSRGBWriteControlTests.cpp:1498)
+
+Test case 'dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_col_attach'..
+  NotSupported (Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367)
+
+Test case 'dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_blend'..
+  NotSupported (Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367)
+
+Test case 'dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_render_target_ignore'..
+  NotSupported (Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367)
+
+Test case 'dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_copy_to_linear'..
+  NotSupported (Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367)
+
+Test case 'dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_unsupported_enum'..
+  Pass (Pass)
+
+DONE!
+
+Test run totals:
+  Passed:        110/118 (93.2%)
+  Failed:        0/118 (0.0%)
+  Not supported: 8/118 (6.8%)
+  Warnings:      0/118 (0.0%)
+  Waived:        0/118 (0.0%)

@@ -1,0 +1,8 @@
+Directory "M8R3:results" on Thursday 10-Dec-26
+00-progress.txt                  98 ----rwed Today     18:57:36
+fbo.txt                       11296 ----rwed Today     18:57:36
+fbo.qpa                      125101 ----rwed Today     18:57:36
+ogles2.log                    11491 ----rwed Today     18:57:36
+notes.txt                       228 ----rwed Today     18:57:36
+99-files.txt                    196 ----rwed Today     18:57:36
+6 files - 144K bytes - 300 blocks used

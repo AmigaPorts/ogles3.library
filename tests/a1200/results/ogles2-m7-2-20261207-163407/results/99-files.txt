@@ -1,0 +1,8 @@
+Directory "M7R2:results" on Monday 07-Dec-26
+00-progress.txt                  86 ----rwed Today     16:34:07
+1-s3tc.txt                     1997 ----rwed Today     16:34:07
+ogles2.log                     3352 ----rwed Today     16:34:07
+2-texture.txt                  2418 ----rwed Today     16:34:07
+notes.txt                       366 ----rwed Today     16:34:07
+99-files.txt                    196 ----rwed Today     16:34:07
+6 files - 8K bytes - 25 blocks used

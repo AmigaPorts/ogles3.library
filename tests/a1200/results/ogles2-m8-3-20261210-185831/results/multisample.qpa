@@ -1,0 +1,93 @@
+#sessionInfo releaseName unknown
+#sessionInfo releaseId 0xcafebabe
+#sessionInfo targetName "AmigaOS3"
+#sessionInfo logFormatVersion "0.3.4"
+#sessionInfo vendor "ogles3.library"
+#sessionInfo renderer "V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM"
+#sessionInfo commandLineParameters "--deqp-caselist-file M8R3:caselists/multisample.txt --deqp-archive-dir=M8R3:bin --deqp-log-filename=M8R3:results/multisample.qpa --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-surface-width=256 --deqp-surface-height=256 --deqp-gl-config-name=rgba8888d24s8ms0"
+
+#beginSession
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.sample_position
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.sample_position" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">11471</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.sample_mask_sum_of_inverses
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.sample_mask_sum_of_inverses" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6751</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.proportionality_sample_mask
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.proportionality_sample_mask" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6309</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.constancy_sample_mask
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.constancy_sample_mask" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">7117</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.constancy_alpha_to_coverage_sample_mask
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.constancy_alpha_to_coverage_sample_mask" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">7887</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.constancy_sample_coverage_sample_mask
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.constancy_sample_coverage_sample_mask" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6226</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.constancy_alpha_to_coverage_sample_coverage_sample_mask
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.constancy_alpha_to_coverage_sample_coverage_sample_mask" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6167</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.multisample.default_framebuffer.sample_mask_non_effective_bits
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.multisample.default_framebuffer.sample_mask_non_effective_bits" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6867</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+Run took 0.24 seconds
+
+#endSession

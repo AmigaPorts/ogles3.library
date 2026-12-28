@@ -42,9 +42,11 @@ enum {
     SEC_UNIFORM_LOCATIONS = 13,  /* format 2 */
     SEC_OPAQUE_UNITS = 14,       /* format 2 */
     SEC_INTERFACE_TYPES = 15,    /* format 2: INTERFACE's structures (ES 3.1's interface matching) */
+    SEC_GEOMETRY = 16,           /* format 2, with the feature bit V3DP_FEATURE_GEOMETRY */
+    SEC_ADVANCED_BLEND = 17,     /* format 2: KHR_blend_equation_advanced's blend_support modes */
 };
 
-enum { VARIANT_VS = 0, VARIANT_VS_BIN = 1, VARIANT_FS = 4, VARIANT_CS = 5 };
+enum { VARIANT_VS = 0, VARIANT_VS_BIN = 1, VARIANT_GS = 2, VARIANT_GS_BIN = 3, VARIANT_FS = 4, VARIANT_CS = 5 };
 
 /* The file numbers stages as Mesa does; the fixed-size arrays below are part
  * of the format, so a Mesa that changes them needs a new format version. */
@@ -172,6 +174,38 @@ static void put_prog_data_common(struct buf *b, const struct v3d_prog_data *d)
     put_u8(b, d->has_control_barrier);
     put_u8(b, d->has_global_address);
     put_u16(b, 0);
+}
+
+/* EXT_geometry_shader (FORMAT.md, format 2): a geometry variant's key and
+ * prog data, as the vertex shader's are put. */
+static_assert(V3D_MAX_GS_INPUTS == 64 && V3D_MAX_FS_INPUTS == 64, "the file's 64 slots");
+static void put_gs(struct buf *b, const struct v3d_gs_key *k, const struct v3d_gs_prog_data *d)
+{
+    unsigned i;
+
+    put_key_common(b, &k->base);
+    put_u8(b, k->num_used_outputs);
+    put_u8(b, 0);
+    put_u16(b, 0);
+    for (i = 0; i < 64; i++)
+        put_u8(b, k->used_outputs[i].slot_and_component);
+    put_u8(b, k->is_coord);
+    put_u8(b, k->per_vertex_point_size);
+    put_u16(b, 0);
+
+    put_prog_data_common(b, &d->base);
+    put_u8(b, d->uses_pid);
+    put_u8(b, d->num_inputs);
+    put_u8(b, d->simd_width);
+    put_u8(b, d->out_prim_type);
+    put_u8(b, d->num_invocations);
+    put_u8(b, d->writes_psiz);
+    put_u16(b, 0);
+    for (i = 0; i < 16; i++)
+        put_u8(b, d->input_sizes[i]);
+    for (i = 0; i < 64; i++)
+        put_u8(b, d->input_slots[i].slot_and_component);
+    put_u32(b, d->vpm_output_size);
 }
 
 static void put_vs(struct buf *b, const struct v3d_vs_key *k, const struct v3d_vs_prog_data *d)
@@ -337,6 +371,20 @@ static void get_vs_key(struct rd *r, struct v3d_vs_key *k)
     r->p += 1;
 }
 
+/* The inverse of put_gs's key part (EXT_geometry_shader). */
+static void get_gs_key(struct rd *r, struct v3d_gs_key *k)
+{
+    unsigned i;
+    get_key_common(r, &k->base);
+    k->num_used_outputs = get_u8(r);
+    r->p += 3;
+    for (i = 0; i < 64; i++)
+        k->used_outputs[i].slot_and_component = get_u8(r);
+    k->is_coord = get_u8(r);
+    k->per_vertex_point_size = get_u8(r);
+    r->p += 2;
+}
+
 static void get_fs_key(struct rd *r, struct v3d_fs_key *k)
 {
     unsigned i, j;
@@ -377,7 +425,7 @@ static void get_fs_key(struct rd *r, struct v3d_fs_key *k)
 }
 
 size_t v3dp_key_parse(const uint8_t *b, size_t len, unsigned *variant_stage, struct v3d_vs_key *vs,
-                      struct v3d_fs_key *fs)
+                      struct v3d_fs_key *fs, struct v3d_gs_key *gs)
 {
     struct rd r;
     r.p = b;
@@ -392,6 +440,11 @@ size_t v3dp_key_parse(const uint8_t *b, size_t len, unsigned *variant_stage, str
     } else if (*variant_stage == VARIANT_FS) {
         memset(fs, 0, sizeof(*fs));
         get_fs_key(&r, fs);
+    } else if (*variant_stage == VARIANT_GS || *variant_stage == VARIANT_GS_BIN) {
+        memset(gs, 0, sizeof(*gs));
+        get_gs_key(&r, gs);
+        if (gs->is_coord != (*variant_stage == VARIANT_GS_BIN))
+            r.bad = 1;
     } else {
         r.bad = 1;
     }
@@ -432,6 +485,10 @@ static void variant_hook(mesa_shader_stage stage, const struct v3d_key *key, siz
     } else if (stage == MESA_SHADER_COMPUTE && key_size == sizeof(struct v3d_key)) {
         put_u32(b, VARIANT_CS);
         put_cs(b, key, (const struct v3d_compute_prog_data *)prog_data);
+    } else if (stage == MESA_SHADER_GEOMETRY && key_size == sizeof(struct v3d_gs_key)) {
+        const struct v3d_gs_key *k = (const struct v3d_gs_key *)key;
+        put_u32(b, k->is_coord ? VARIANT_GS_BIN : VARIANT_GS);
+        put_gs(b, k, (const struct v3d_gs_prog_data *)prog_data);
     } else {
         fprintf(stderr, "v3dp: unexpected variant (stage %d, key size %u)\n", (int)stage,
                 (unsigned)key_size);
@@ -527,10 +584,12 @@ static int stage_index(mesa_shader_stage stage)
     return stage == MESA_SHADER_VERTEX ? 0 : stage == MESA_SHADER_FRAGMENT ? 1 : -1;
 }
 
-/* A program's stages in file order: vertex and fragment, or (ES 3.1) compute. */
-#define NUM_FILE_STAGES 3
+/* A program's stages in file order: vertex and fragment, or (ES 3.1) compute;
+ * EXT_geometry_shader's geometry stage after them (files without one keep
+ * their layout). */
+#define NUM_FILE_STAGES 4
 static const mesa_shader_stage stages_in_file[NUM_FILE_STAGES] = { MESA_SHADER_VERTEX, MESA_SHADER_FRAGMENT,
-                                                                  MESA_SHADER_COMPUTE };
+                                                                  MESA_SHADER_COMPUTE, MESA_SHADER_GEOMETRY };
 
 static int put_stage_params(struct buf *b, struct buf *strings, mesa_shader_stage stage,
                             const struct gl_program_parameter_list *pl)
@@ -580,6 +639,24 @@ static int put_stage_params(struct buf *b, struct buf *strings, mesa_shader_stag
     return 0;
 }
 
+/* A sampler some stage reads with texelFetch (Mesa's textures_used_by_txf,
+ * by texture index: EXT_texture_sRGB_decode's texelFetch decodes whatever
+ * SKIP_DECODE says, st_get_sampler_views): flags bit 4. */
+static int read_by_txf(const struct gl_shader_program *prog, const struct gl_uniform_storage *u)
+{
+    unsigned st, e, n = u->array_elements ? u->array_elements : 1;
+    for (st = 0; st < MESA_SHADER_STAGES; st++) {
+        const struct gl_linked_shader *sh = prog->_LinkedShaders[st];
+        if (!sh || !sh->Program || !u->opaque[st].active)
+            continue;
+        for (e = 0; e < n; e++)
+            if (u->opaque[st].index + e < 128 &&
+                BITSET_TEST(sh->Program->info.textures_used_by_txf, u->opaque[st].index + e))
+                return 1;
+    }
+    return 0;
+}
+
 static int put_uniforms(struct buf *b, struct buf *strings, struct gl_shader_program *prog, int format2)
 {
     const struct gl_shader_program_data *data = prog->data;
@@ -595,7 +672,8 @@ static int put_uniforms(struct buf *b, struct buf *strings, struct gl_shader_pro
         put_u32(b, str_add(strings, u->name.string));
         put_u32(b, u->type->gl_type);
         put_u32(b, u->array_elements);
-        put_u32(b, (sampler ? 1u : 0u) | (u->builtin ? 2u : 0u) | (u->hidden ? 4u : 0u) | (image ? 8u : 0u));
+        put_u32(b, (sampler ? 1u : 0u) | (u->builtin ? 2u : 0u) | (u->hidden ? 4u : 0u) | (image ? 8u : 0u) |
+                       (sampler && read_by_txf(prog, u) ? 16u : 0u));
         put_u32(b, u->num_driver_storage);
         for (j = 0; j < u->num_driver_storage; j++) {
             const struct gl_uniform_driver_storage *ds = &u->driver_storage[j];
@@ -630,9 +708,9 @@ static int put_uniforms(struct buf *b, struct buf *strings, struct gl_shader_pro
         /* The vertex and fragment stages' sampler (or image) index; a
          * compute program's compute stage's in the first word (FORMAT.md,
          * format 2). */
-        for (s = 0; s < 2; s++) {
+        for (s = 0; s < (prog->_LinkedShaders[MESA_SHADER_GEOMETRY] ? 3u : 2u); s++) { /* the geometry stage's third */
             mesa_shader_stage st = prog->_LinkedShaders[MESA_SHADER_COMPUTE] ? (s ? MESA_SHADER_NONE : MESA_SHADER_COMPUTE)
-                                                                         : stages_in_file[s];
+                                 : s == 2 ? MESA_SHADER_GEOMETRY : stages_in_file[s];
             put_u32(b, (sampler || image) && st != MESA_SHADER_NONE && u->opaque[st].active ? u->opaque[st].index
                                                                                           : 0xffffffffu);
         }
@@ -933,10 +1011,15 @@ static uint32_t struct_hash(const struct glsl_type *t)
 }
 
 /* Format 2, ES 3.1: per INTERFACE entry (in its order) the identity of the
- * structure it is a member of (0: none). */
+ * structure it is a member of (0: none), and of the interface block that
+ * holds it (Mesa's validate_io compares both; a block's members in order,
+ * its array size: 2026-11-16, dEQP-GLES31 separate_shader.validation
+ * io_blocks). A geometry stage's inputs are per-vertex arrays, compared as
+ * their element (as Mesa does). Outside a block the word is as before. */
 static void put_interface_types(struct buf *b, struct gl_shader_program *prog)
 {
     const struct gl_program_resource *res = prog->data->ProgramResourceList;
+    int gs_first = prog->_LinkedShaders[MESA_SHADER_GEOMETRY] && !prog->_LinkedShaders[MESA_SHADER_VERTEX];
     unsigned i, n = 0;
     for (i = 0; i < prog->data->NumProgramResourceList; i++)
         if (res[i].Type == GL_PROGRAM_INPUT || res[i].Type == GL_PROGRAM_OUTPUT)
@@ -944,8 +1027,23 @@ static void put_interface_types(struct buf *b, struct gl_shader_program *prog)
     put_u32(b, n);
     for (i = 0; i < prog->data->NumProgramResourceList; i++) {
         const struct gl_shader_variable *var = res[i].Data;
-        if (res[i].Type == GL_PROGRAM_INPUT || res[i].Type == GL_PROGRAM_OUTPUT)
-            put_u32(b, struct_hash(var->outermost_struct_type));
+        const struct glsl_type *it;
+        uint32_t h, w[2];
+        if (res[i].Type != GL_PROGRAM_INPUT && res[i].Type != GL_PROGRAM_OUTPUT)
+            continue;
+        h = struct_hash(var->outermost_struct_type);
+        it = var->interface_type;
+        if (it && gs_first && res[i].Type == GL_PROGRAM_INPUT && glsl_type_is_array(it))
+            it = it->fields.array;
+        if (it) {
+            w[0] = h;
+            w[1] = glsl_type_is_array(it) ? glsl_get_length(it) : 0xffffffffu;
+            h = fnv(2166136261u, w, sizeof(w));
+            w[0] = struct_hash(glsl_without_array(it));
+            h = fnv(h, w, 4);
+            h = h ? h : 1;
+        }
+        put_u32(b, h);
     }
 }
 
@@ -1101,6 +1199,8 @@ static unsigned old_variants(const char *path, const uint8_t *hash, uint32_t lay
 /* Writes the program's file (v3dx 0) or its draw-time variants file (v3dx
  * 1: the captured variants added to those of the existing file, which a
  * temporary file and a rename replace). */
+int v3dp_pipeline_geometry;
+
 static int write_file(const char *path, struct gl_shader_program *prog, unsigned num_sources,
                       const unsigned *stages, const char *const *sources, int v3dx, uint32_t expect_crc)
 {
@@ -1112,7 +1212,7 @@ static int write_file(const char *path, struct gl_shader_program *prog, unsigned
     char commit[12];
     unsigned i, num_sections = 0, stage_mask = 0, nold = 0;
     int rc = -1, format2 = prog->GLSL_Version >= 300 || v3dx == 2, separable = 0;
-    size_t layout_end = 0;
+    size_t layout_start = 0, layout_end = 0;
     struct buf *old = NULL;
     char tmp[600];
     FILE *f;
@@ -1130,7 +1230,7 @@ static int write_file(const char *path, struct gl_shader_program *prog, unsigned
     /* ES 3.1's objects come with stage D (docs/GLES3_PLAN.md §7): storage
      * blocks, atomic counters, compute programs and images. */
     if (prog->data->NumShaderStorageBlocks || prog->data->NumAtomicBuffers ||
-        prog->_LinkedShaders[MESA_SHADER_COMPUTE])
+        prog->_LinkedShaders[MESA_SHADER_COMPUTE] || prog->_LinkedShaders[MESA_SHADER_GEOMETRY])
         format2 = 1;
     for (i = 0; i < NUM_FILE_STAGES; i++) {
         const struct gl_linked_shader *sh = prog->_LinkedShaders[stages_in_file[i]];
@@ -1155,8 +1255,9 @@ static int write_file(const char *path, struct gl_shader_program *prog, unsigned
     for (i = 0; i < NUM_FILE_STAGES; i++)
         if (prog->_LinkedShaders[stages_in_file[i]])
             stage_mask |= 1u << stages_in_file[i];
-    if (v3dx == 2) /* a pipeline's: its vertex program's and its fragment program's */
-        stage_mask = (1u << MESA_SHADER_VERTEX) | (1u << MESA_SHADER_FRAGMENT);
+    if (v3dx == 2) /* a pipeline's: its vertex program's and its fragment program's (and geometry) */
+        stage_mask = (1u << MESA_SHADER_VERTEX) | (1u << MESA_SHADER_FRAGMENT) |
+                     (v3dp_pipeline_geometry ? 1u << MESA_SHADER_GEOMETRY : 0);
     put_bytes(&sec, hash, sizeof(hash));
     put_u32(&sec, stage_mask);
     if (format2) /* features (FORMAT.md, format 2) */
@@ -1165,12 +1266,30 @@ static int write_file(const char *path, struct gl_shader_program *prog, unsigned
                                ? V3DP_FEATURE_STORAGE : 0) |
                           (prog->data->NumAtomicBuffers ? V3DP_FEATURE_ATOMIC : 0) |
                           (prog->_LinkedShaders[MESA_SHADER_COMPUTE] ? V3DP_FEATURE_COMPUTE : 0) |
+                          (prog->_LinkedShaders[MESA_SHADER_GEOMETRY] || (v3dx == 2 && v3dp_pipeline_geometry)
+                               ? V3DP_FEATURE_GEOMETRY : 0) |
                           (separable ? V3DP_FEATURE_SEPARABLE : 0));
     put_section(&program, SEC_PROGRAM, &sec);
     num_sections++;
     buf_free(&sec);
 
-    /* STAGE_PARAMS */
+    /* GEOMETRY (feature bit 5): the geometry shader's layout, for the
+     * library's program queries and draws */
+    if (prog->_LinkedShaders[MESA_SHADER_GEOMETRY]) {
+        const struct gl_program *gp = prog->_LinkedShaders[MESA_SHADER_GEOMETRY]->Program;
+        put_u32(&sec, (uint32_t)gp->info.gs.input_primitive);  /* Mesa's enum mesa_prim: GL's values */
+        put_u32(&sec, (uint32_t)gp->info.gs.output_primitive);
+        put_u32(&sec, gp->info.gs.vertices_out);
+        put_u32(&sec, gp->info.gs.invocations);
+        put_section(&body, SEC_GEOMETRY, &sec);
+        num_sections++;
+        buf_free(&sec);
+    }
+
+    /* STAGE_PARAMS: the layout CRC from here (a geometry program's GEOMETRY
+     * section before it is not in it: the library's loader takes STAGE_PARAMS
+     * to ATTRIBUTES, FORMAT.md's VARIANT_OF) */
+    layout_start = body.len;
     for (i = 0; i < NUM_FILE_STAGES; i++) {
         const struct gl_linked_shader *sh = prog->_LinkedShaders[stages_in_file[i]];
         if (!sh)
@@ -1238,13 +1357,27 @@ static int write_file(const char *path, struct gl_shader_program *prog, unsigned
         put_section(&body, SEC_UNIFORM_LOCATIONS, &sec);
         num_sections++;
         buf_free(&sec);
+        /* ADVANCED_BLEND: the fragment shader's blend_support modes (Mesa's
+         * info.fs.advanced_blend_modes, a bit per enum gl_advanced_blend_mode),
+         * which a draw blending with an advanced equation needs (Mesa's
+         * draw_validate.c); only when it declares some */
+        if (prog->_LinkedShaders[MESA_SHADER_FRAGMENT]) {
+            const struct gl_program *fp = prog->_LinkedShaders[MESA_SHADER_FRAGMENT]->Program;
+            uint32_t modes = fp->info.fs.advanced_blend_modes | (fp->nir ? fp->nir->info.fs.advanced_blend_modes : 0);
+            if (modes) {
+                put_u32(&sec, modes);
+                put_section(&body, SEC_ADVANCED_BLEND, &sec);
+                num_sections++;
+                buf_free(&sec);
+            }
+        }
     }
 
     if (v3dx) {
         /* A .v3dx: PROGRAM, an empty STRINGS, VARIANT_OF, the variants of
          * the existing file (oldest dropped past the limit), then the new
          * ones that are not among them. */
-        uint32_t crc = v3dx == 2 ? expect_crc : crc32_le(body.p, layout_end); /* a pipeline's: the library's */
+        uint32_t crc = v3dx == 2 ? expect_crc : crc32_le(body.p + layout_start, layout_end - layout_start); /* a pipeline's: the library's */
         unsigned keep, j;
         if (expect_crc && crc != expect_crc) {
             fprintf(stderr, "v3dp: the program's link lays it out otherwise (%08x, not %08x): another "

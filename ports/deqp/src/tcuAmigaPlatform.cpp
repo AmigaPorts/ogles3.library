@@ -5,7 +5,9 @@
  * with its window on the Workbench screen (whatever the surface type asked
  * for: ogles2 has no pbuffers), RGBA8 with depth 24 and stencil 8, 4x
  * multisampled when the configuration asks for samples
- * (--deqp-gl-config-name=rgba8888d24s8ms4), no vsync. The GL functions,
+ * (--deqp-gl-config-name=rgba8888d24s8ms4), no vsync; with
+ * --deqp-visibility=fullscreen on a 640x480 screen of the library's own, where
+ * ENV:OGLES3/Buffers applies. The GL functions,
  * core and extensions, are aglGetProcAddress's thunks, which call the
  * current context through the library's dispatch table. Ctrl-C stops the
  * run between tests.
@@ -43,6 +45,7 @@ void aglDestroyContext(void *context);
 void aglMakeCurrent(void *context);
 void aglSwapBuffers(void);
 void *aglGetProcAddress(const char *name);
+unsigned long deqpAmigaScreenMode(void); /* deqp-amiga-os.c; 0: none */
 }
 
 namespace tcu
@@ -171,10 +174,18 @@ RenderContext::RenderContext(const glu::RenderConfig &config) : m_type(config.ty
     const bool es31  = api == glu::ApiType::es(3, 1);
     const bool es3   = api == glu::ApiType::es(3, 0) || es31;
     ULONG err        = 0;
+    /* full screen: the whole screen (a smaller picture gets one buffer, its
+     * bitmap's rows being the screen's and the other buffers' not) */
+    const bool full  = config.windowVisibility == glu::RenderConfig::VISIBILITY_FULLSCREEN;
+    const ULONG mode = full ? deqpAmigaScreenMode() : 0;
+    if (full && !mode)
+        throw tcu::ResourceError("no 640x480 BGRA32 or RGBA32 screen mode");
     m_ctx            = aglCreateContextTags2(
-        &err, OGLES3_CCT_PISTORM_WIDTH, (ULONG)width, OGLES3_CCT_PISTORM_HEIGHT, (ULONG)height, OGLES3_CCT_DEPTH,
+        &err, full ? (ULONG)TAG_IGNORE : (ULONG)OGLES3_CCT_PISTORM_WIDTH, (ULONG)width,
+        full ? (ULONG)TAG_IGNORE : (ULONG)OGLES3_CCT_PISTORM_HEIGHT, (ULONG)height, OGLES3_CCT_DEPTH,
         24UL, OGLES3_CCT_STENCIL, 8UL, OGLES3_CCT_VSYNC, (ULONG)FALSE, OGLES3_CCT_PISTORM_MSAA,
-        (ULONG)(samples ? 4 : 0), OGLES3_CCT_PISTORM_ES_VERSION, es31 ? 31UL : es3 ? 30UL : 20UL, TAG_DONE);
+        (ULONG)(samples ? 4 : 0), OGLES3_CCT_PISTORM_ES_VERSION, es31 ? 31UL : es3 ? 30UL : 20UL,
+        full ? (ULONG)OGLES3_CCT_MODEID : (ULONG)TAG_IGNORE, mode, TAG_DONE);
     if (!m_ctx && err == OGLES3_CCE_UNSUPPORTED && es3)
         throw tcu::NotSupportedError(es31 ? "ogles3.library: no OpenGL ES 3.1 contexts in this build"
                                           : "ogles3.library: no OpenGL ES 3.0 contexts in this build");

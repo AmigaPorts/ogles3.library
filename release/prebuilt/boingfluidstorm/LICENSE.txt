@@ -1,0 +1,76 @@
+Boing Fluid Storm
+================
+
+Copyright (c) 2026 Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
+
+Boing Fluid Storm (the program BoingFluidStorm, its compiled shaders in
+shaders/, BoingFluidStorm.looks and this documentation) is licensed under the
+Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+License (CC BY-NC-ND 4.0).
+
+The full legal text: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+A summary:           https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+In short -- the legal text above is what binds, not this summary:
+
+  You may   use it, and copy and redistribute it in any medium or format,
+            free of charge, as long as you give appropriate credit (the
+            name "Boing Fluid Storm", the copyright line above and a link to
+            the licence) and keep this file with it.
+
+  You may not
+            - use it for commercial purposes: sell it, or include it in a
+              product or service that is sold or paid for;
+            - distribute modified versions of it, or anything built from
+              it (no derivatives): changed programs, extracted or changed
+              shaders, re-packaged versions with parts left out or added.
+
+  No warranty: it is provided as is, without any warranty; the licensor is
+  not liable for any damages arising from its use.
+
+For uses the licence does not allow, ask the authors.
+
+Boing Fluid Storm is distributed as a program only: its source code is not
+part of this distribution.
+
+
+Third-party notices
+-------------------
+
+The program is linked with the following, which keep their own licences:
+
+ogles3 import library (client/, MIT License)
+
+  Copyright (c) 2026 Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the
+  following conditions:
+
+  The above copyright notice and this permission notice shall be included
+  in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+  OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+  NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+  USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+clib2, the ISO C runtime library for the Amiga
+
+  Copyright (c) 2002-2015 by Olaf Barthel. All rights reserved.
+  Distributed under its own BSD-style licence; it is provided by the
+  copyright holders and contributors "as is", without any express or
+  implied warranties.
+
+The GCC runtime support library (libgcc), under the GCC Runtime Library
+Exception.
+
+ogles3.library itself is not part of this program: it is opened at run time
+and keeps its own licence (the ogles3 release's LICENSE).

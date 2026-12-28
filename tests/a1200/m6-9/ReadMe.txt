@@ -19,6 +19,14 @@ The four ways, in order:
   3 drawn on a hidden screen buffer, then switched to it
   4 the same, switching only once per screen refresh
 
+Then ogles3.library draws the same bar (bin/m6_vsync), with as many squares
+as the way's number:
+  5, 7 vsync off        6, 8 vsync on
+  9 three screen buffers        10 two screen buffers
+  11 one buffer, then three once the pictures take long (Buffers auto)
+9 and 10 must not tear. The checks of the screen buffers are PASS or FAIL in
+results/2-vsync.txt.
+
 How to run by hand
 ------------------
 1. Open a Shell and type:
@@ -31,4 +39,5 @@ Contents
 --------
 Run-M1               the test script
 bin/m6_flip          the test
+bin/m6_vsync         the ways drawn by ogles3.library
 notes-template.txt   copied to results/notes.txt at the end

@@ -1,9 +1,10 @@
-Getting started with ogles3.library 1.0 (release 1.0)
+Getting started with ogles3.library 1.3 (release 1.1)
 =====================================================
 
 How to write, build, debug and ship an AmigaOS 3.x program that draws with
-ogles3.library (OpenGL ES 3.1, 3.0 and 2.0 on the Raspberry Pi 4's V3D GPU, through
-PiStorm and Emu68), and how to have an AI assistant help with it.
+ogles3.library (OpenGL ES 3.1 with OpenGL ES 3.2 features, 3.0 and 2.0 on
+the Raspberry Pi 4's V3D GPU, through PiStorm and Emu68), and how to have an
+AI assistant help with it.
 
 The reference for every call is ogles3.doc (in this drawer). The examples
 in ../examples are complete programs: start from them.
@@ -35,7 +36,7 @@ To build: one of
   - vbcc with the AmigaOS 3 target and the NDK headers.
 and this SDK: include/ and lib/.
 
-On Windows: unpack ogles3-1.0-sdk.zip anywhere (no spaces in the path is
+On Windows: unpack ogles3-1.1-sdk.zip anywhere (no spaces in the path is
 safest for make). Build with amiga-gcc in WSL (or a Windows build of it) or
 with vbcc for Windows. In VS Code, give the C/C++ extension the headers
 for IntelliSense, in .vscode/c_cpp_properties.json:
@@ -43,12 +44,12 @@ for IntelliSense, in .vscode/c_cpp_properties.json:
     "defines": [ "__AMIGA__", "__mc68000__" ],
     "compilerPath": ""
 (<NDK headers>: the AmigaOS headers your compiler uses, e.g. amiga-gcc's
-m68k-amigaos/ndk-include, or the NDK's Include_H for vbcc). Copy the built program to
-the Amiga by network share, CF/SD card or a serial or TCP tool of your
-choice.
+m68k-amigaos/ndk-include, or the NDK's Include_H for vbcc). Copy the built
+program to the Amiga by network share, CF/SD card or a serial or TCP tool
+of your choice.
 
-For shaders: the shader compiler v3dglslc installed on the development
-Amiga (LIBS:v3dglslc3, from the archive's Libs/). Your users do not need it
+For shaders: the shader compiler v3dglslc3 installed on the development
+Amiga (in LIBS:, from the archive's Libs/). Your users do not need it
 if you ship your shaders' binaries (section 5).
 
 
@@ -97,7 +98,19 @@ ogles3.doc lists), 30 and 31 give 3.1. In a 3.1 context shaders may be
 storage buffers, images, atomic counters, indirect draws and program
 pipelines are there, as are ES 3.0's instancing, uniform buffers,
 transform feedback, multisampled framebuffer objects and the rest.
-GL_VERSION reads "OpenGL ES 3.1 ogles3.library 1.0".
+GL_VERSION reads "OpenGL ES 3.1 ogles3.library 1.3".
+
+OpenGL ES 3.2's features are extensions of a 3.1 context: geometry shaders
+and layered rendering, ASTC textures, texture buffers, cube map arrays,
+advanced blending, blending for each render target, glCopyImageSubData,
+sample shading, multisample array and stencil textures, border colours and
+robust reads. To use one:
+  - look for its name in glGetString(GL_EXTENSIONS);
+  - call its functions by their extension names (glTexBufferEXT, not
+    glTexBuffer): <proto/ogles3.h> has them all;
+  - in a shader, write its #extension line after "#version 310 es", for
+    instance  #extension GL_EXT_geometry_shader : require
+Not there: tessellation shaders, EXT_gpu_shader5 and "#version 320 es".
 
 
 3. Building
@@ -128,7 +141,11 @@ vbcc:
 The program needs a 68020 and an FPU, which Emu68 always provides.
 OGLES3Open() itself refuses a library older than the headers you built
 with (its function table must be at least as large), so a program built
-with this SDK runs on ogles3.library 1.0 or newer.
+with this SDK runs on ogles3.library 1.1 or newer. If it needs what came
+with 1.2 (double and triple buffering) or 1.3 (the tags that prepare
+textures and meshes, OGLES3_CCT_PISTORM_SHARE_ONE_TASK), call
+OGLES3OpenVersion(1, 2) or (1, 3) instead: it never takes an older one, not
+even when another program is using it.
 
 
 4. Windows, screens and input
@@ -152,7 +169,7 @@ Where a context draws is chosen when it is created:
       OGLES3_CCT_RESIZE_VIEWPORT is ignored: set the viewport yourself.
 
   OGLES3_CCT_MODEID, full screen
-      ogles2 opens a screen in that display mode (take one from
+      ogles3 opens a screen in that display mode (take one from
       BestModeID() or an ASL screen-mode requester, a 32-bit RTG mode) and
       draws straight into it. For input, ask for its backdrop window and
       switch its messages on:
@@ -163,7 +180,7 @@ Where a context draws is chosen when it is created:
                           IDCMP_MOUSEMOVE);
       then read iw->UserPort as usual. The pointer is blank there.
 
-  no target tag, a window of ogles2's own
+  no target tag, a window of ogles3's own
       640 x 480 (or OGLES3_CCT_PISTORM_WIDTH/_HEIGHT) on the default public
       screen. It has no close gadget and no IDCMP: fine for a quick test;
       for input use OGLES3_CCT_PISTORM_GET_WINDOW and ModifyIDCMP as above.
@@ -172,8 +189,9 @@ Where a context draws is chosen when it is created:
       For drawing off screen; aglSetBitmap changes it.
 
 Other useful tags: OGLES3_CCT_VSYNC (TRUE: no tearing, at most the display's
-rate), OGLES3_CCT_PISTORM_MSAA 4 (4x antialiasing of the window or screen;
-framebuffer objects are not multisampled), OGLES3_CCT_STENCIL 8.
+rate), OGLES3_CCT_PISTORM_MSAA 4 (4x antialiasing of the window or screen; a
+framebuffer object gets it from glRenderbufferStorageMultisample),
+OGLES3_CCT_STENCIL 8.
 
 Rendering from a second task: <proto/ogles3.h> calls use the program's one
 current context. A second task calls through OGLES3Dispatch with its own
@@ -184,18 +202,22 @@ that share objects are created with OGLES3_CCT_SHARE_WITH.
 5. Shaders and their binaries
 -----------------------------
 The GPU runs machine code compiled from your GLSL by Mesa's compiler. On
-the Amiga that compiler is v3dglslc (19 MB), which ogles2 starts by itself
-when a program links a shader pair it has no binary for. Compiling takes
-about 0.2 s per program, plus about 1 s when the compiler starts.
+the Amiga that compiler is v3dglslc3 (19 MB), which ogles3 starts by itself
+when a program links shaders it has no binary for. Compiling takes about
+0.2 s per program, plus about 1 s when the compiler starts.
 
-ogles2 finds a program's binary by a hash of the two shader texts, byte
+ogles3 finds a program's binary by a hash of its shaders' texts, byte
 for byte: <24 hex digits>.v3dp, looked for in a shaders/ drawer beside the
 program (PROGDIR:shaders/), then beside the program (PROGDIR:), then in
-OGLES3Cache: (or T:), else compiled now (ogles3.doc, --shaders--). Ship the
-shader records (<hash>.v3ds) from the cache in shaders/ as well: where a
-compiler is installed, glCompileShader starts it for every shader that has
-no record, binaries or not. Records are looked for in PROGDIR:shaders/
-only, not beside the program.
+the cache, else compiled now (ogles3.doc, --shaders--). The cache is
+OGLES3Cache:, where each compiler has a drawer (eight hex digits) with
+drawers 0 to f in it, by the hash's first digit; without that assign it is
+T:, with no drawers.
+
+Ship the shader records (<hash>.v3ds) from the cache in shaders/ as well:
+where a compiler is installed, glCompileShader starts it for every shader
+that has no record, binaries or not. Records are looked for in
+PROGDIR:shaders/ only, not beside the program.
 
 Rules that follow from it:
   - Keep shader sources as constant strings (as triangle_shaders.h does).
@@ -203,27 +225,31 @@ Rules that follow from it:
     is a new text with a new hash, which needs the compiler.
   - Any change to a shader, even a space, needs a new binary.
   - glBindAttribLocation does not change the hash: bind as you like.
-  - GLSL ES 1.00 only: "precision mediump float;" in fragment shaders,
-    attribute/varying, gl_FragColor, texture2D. No "#version 300 es".
+  - In an OpenGL ES 2.0 context GLSL ES 1.00 only: attribute/varying,
+    gl_FragColor, texture2D, no "#version 300 es". A 3.1 context takes
+    1.00, 3.00 and 3.10. Fragment shaders need "precision mediump float;".
 
-While developing: install v3dglslc; programs compile as they link, and the
+While developing: install v3dglslc3; programs compile as they link, and the
 results stay in OGLES3Cache: (assign it: Install-ogles3 offers it).
 
 For release, ship the binaries so users need no compiler:
-  1. Delete your program's .v3dp files from OGLES3Cache: (or all of them).
+  1. Let the compiled files go to T:, where they are all in one place:
+     "Assign OGLES3Cache:" with nothing after it takes the assign away until
+     the next reboot. Then "Delete T:#?.v3d?", and empty your shaders/
+     drawer.
   2. Run the program once, through every effect it has, with the compiler
      installed.
-  3. Copy the new .v3dp and .v3ds files from OGLES3Cache: (sort by date)
-     into a shaders/ drawer beside the program.
+  3. Copy the new files into a shaders/ drawer beside the program:
+     "Copy T:#?.v3d? shaders/".
   4. Test without the compiler: rename LIBS:v3dglslc3, Avail FLUSH, run.
      A missing binary fails the link; its shaders' sources are then in
      T:ogles3_missing_shaders.txt.
   5. Test with the compiler, from an empty cache: put LIBS:v3dglslc3 back,
-     delete OGLES3Cache:#?.v3ds (or T:#?.v3ds), Avail FLUSH, run. The
-     compiler must not start (Status lists no v3dglslc): a shader without
-     a record would start it.
-A .v3dw or .v3da file next to a .v3dp (programs that sample float or depth
-textures, or use alpha to coverage) belongs with it: ship it too.
+     "Delete T:#?.v3d?", Avail FLUSH, run. The compiler must not start
+     (Status lists no v3dglslc3): a shader without a record would start it.
+Beside a .v3dp there may be a .v3dw, .v3da or .v3dx file of the same name
+(for programs that sample float or depth textures, use alpha to coverage, or
+draw into float or integer targets): it belongs with the .v3dp, ship it too.
 
 Without an Amiga compiler, binaries can be made on a PC with the source
 distribution's offline compiler (tools/v3dglslc; v3dp/split_shaders.py
@@ -247,14 +273,24 @@ limits most programs: each GL call costs CPU time. So:
     textures; sort by program and texture to change state less often.
   - Set uniforms only when they change; look up locations once.
   - Upload textures once; use mipmaps (glGenerateMipmap) for minified
-    textures. S3TC/DXT textures stay compressed on the GPU (a quarter to
-    an eighth of the memory); ETC1 is accepted but decoded when uploaded.
+    textures. S3TC/DXT, ETC1, ETC2/EAC and ASTC textures stay compressed on
+    the GPU: a quarter to an eighth of the memory, ASTC down to 1/36.
+    Give texels in the format's own type (GL_RGB565 as
+    GL_UNSIGNED_SHORT_5_6_5, GL_RGBA16F as GL_HALF_FLOAT): others are
+    converted.
+  - A texture or a mesh costs more at its first draw (up to a few ms for
+    large ones). A game that loads ahead can spread that with
+    OGLES3_CCT_PISTORM_PREPARE_TEXTURE and _PREPARE_VERTEX_ARRAY
+    (aglSetParams2 in ogles3.doc).
   - Avoid glReadPixels and glFinish in the frame loop: they wait for the
     GPU. aglSwapBuffers does not: the CPU builds the next frame while the
     GPU renders this one.
   - Ship your shader binaries (section 5): compiling at start costs seconds.
   - Measure with VSYNC off; switch it on for smooth output when the frame
     rate is above the display's.
+  - Full screen without tearing: OGLES3_CCT_PISTORM_BUFFERS, 3. It costs
+    about 1% of the speed below the display's rate, and the rate is at
+    most the display's: measure with 1.
 
 
 7. Shipping your program
@@ -262,16 +298,17 @@ limits most programs: each GL call costs CPU time. So:
 Ship:
   - your program;
   - its .v3dp (and .v3dw/.v3da) files, beside it (section 5).
-Optionally, for users who have not installed ogles2:
-  - libs/ogles3.library in your program's drawer. OGLES3Open() uses an
-    installed one first, else the one in your libs/ (or beside the
-    program). It also replaces an installed one that is too old for your
-    program, unless another program is using it at that moment;
-  - libs/v3dglslc, only if your program makes shaders at run time
+Optionally, for users who have not installed ogles3:
+  - libs/ogles3.library in your program's drawer. OGLES3Open() uses
+    whichever is newer, the installed one or the one in your libs/ (or
+    beside the program); at the same version the installed one. An older
+    one in memory is replaced unless another program is using it at that
+    moment;
+  - libs/v3dglslc3, only if your program makes shaders at run time
     (19 MB; most programs do not need it).
 Licences: your program may have any licence: the import library and the
-headers are MIT. If you ship ogles3.library or v3dglslc, include LICENSE
-and the licences/ drawer of the ogles2 archive: the library is under the
+headers are MIT. If you ship ogles3.library or v3dglslc3, include LICENSE
+and the licences/ drawer of the ogles3 archive: the library is under the
 Hyperion MiniGL Open Source License (AmigaOS only; its source is
 published), the compiler is Mesa (MIT).
 Tell users in your ReadMe: a PiStorm with a Raspberry Pi 4 or CM4, Emu68,
@@ -304,8 +341,9 @@ still running. It says why a context, a link or a texture failed.
   Numbers slightly off (colours 1 too high, maths wrong)
       Built without -fbbb=abcfhilmnprsz0, or with -lm instead of -lm881.
   Two GL programs at once
-      Supported, but a hang has been seen with a game left running while
-      another started: avoid it while testing.
+      Supported. Before library 1.3 one could write over the other's GPU
+      memory: use 1.3. A hang was once seen, with an older library, when a
+      program started while a game was running: avoid it while testing.
   Changes to the library have no effect
       The old one is still in memory: Avail FLUSH before running.
 
@@ -318,32 +356,35 @@ developing.
 AmigaOS 4 (ogles2.library there): source compiles unchanged. The context
 tags have the same NAMES but different VALUES, so recompile against these
 headers; OS4 binaries do not run. aglCreateContext/aglCreateContextTags
-(deprecated names) are macros for the "2" forms. Tags OS4 has and ogles2
+(deprecated names) are macros for the "2" forms. Tags OS4 has and ogles3
 ignores are listed in ogles3.doc (--deviations--).
 
-Other GLES2 code (Linux, Android, emscripten): the GL part ports as it is;
+Other OpenGL ES code (Linux, Android, emscripten): the GL part ports as it is;
 replace EGL (or SDL/GLFW window setup) with OGLES3Open, a window and
 aglCreateContextTags2, and eglSwapBuffers with aglSwapBuffers. Make shader
-sources constant (section 5). SDL2/SDL3 ports with ogles2 backends exist
-in the source distribution (ports/).
+sources constant (section 5). OpenGL ES 3.2 code needs the extension names
+(section 2). SDL programs: the SDL archive (ogles3-1.1-sdl) has SDL2 and SDL3
+with an ogles3 backend.
 
 Desktop OpenGL (immediate mode, fixed function, MiniGL programs): use gl4es
 (ports/gl4es in the source distribution), which translates it to GLES2;
-it runs on ogles2.library 1.x (rebuilt against this SDK, on ogles3 too). gl4es writes shaders at run time, so its programs need the
-compiler installed.
+it runs on ogles2.library 1.x (rebuilt against this SDK, on ogles3 too).
+gl4es writes shaders at run time, so its programs need the compiler
+installed.
 
 Deviations to know: cube maps are always filtered seamlessly; with
 EXT_draw_buffers, gl_FragColor goes to the first buffer only; glPolygonMode
 takes GL_FRONT_AND_BACK only; 32-bit float textures are sampled nearest;
-multisampling is always 4x; no geometry or tessellation shaders (OpenGL ES
-3.2). Details in ogles3.doc.
+multisampling is always 4x; no tessellation shaders and no OpenGL ES 3.2
+contexts. Details in ogles3.doc.
 
 
 10. Working with an AI assistant
 --------------------------------
 An assistant knows OpenGL ES well, but not this platform: left alone it
-writes EGL or SDL setup, desktop-GL or OpenGL ES 3.2 calls, shaders
-assembled at run time, or the wrong compiler flags. Give it the reference and the rules.
+writes EGL or SDL setup, desktop-GL calls or OpenGL ES 3.2's under their
+core names, shaders assembled at run time, or the wrong compiler flags. Give
+it the reference and the rules.
 
 Attach (or paste) these files from the SDK:
   - doc/GettingStarted.txt (this file)
@@ -358,10 +399,11 @@ The prompt (copy, then fill in the task at the end):
 ------------------------------------------------------------------------
 I am writing a C program for AmigaOS 3.x (68020 + FPU, running on a PiStorm
 with Emu68 and a Raspberry Pi 4) that draws with ogles3.library: OpenGL ES
-3.1 on the Pi's V3D GPU, with AmigaOS 4's ogles2 API (agl* calls). The attached files
-are the reference: GettingStarted.txt (rules and workflow), ogles3.doc
-(every call, tag, extension and deviation), libraries/ogles3.h (tags,
-errors) and cube.c (a complete program). Follow cube.c's structure.
+3.1, and OpenGL ES 3.2 features as extensions, on the Pi's V3D GPU, with
+AmigaOS 4's ogles2 API (agl* calls). The attached files are the reference:
+GettingStarted.txt (rules and workflow), ogles3.doc (every call, tag,
+extension and deviation), libraries/ogles3.h (tags, errors) and cube.c (a
+complete program). Follow cube.c's structure.
 
 Rules:
 - C99. Builds with bebbo's m68k-amigaos-gcc 6.5 (-O2 -m68020 -m68881
@@ -382,10 +424,12 @@ Rules:
   mediump float;" in fragment shaders), or OpenGL ES 3.0 / GLSL ES 3.00
   when I say so. Include <GLES3/gl31.h> after <proto/ogles3.h>. Only the
   extensions ogles3.doc lists, and check GL_EXTENSIONS before using one.
-  No desktop GL, nothing of OpenGL ES 3.2 (no geometry or tessellation
-  shaders).
+  No desktop GL. Of OpenGL ES 3.2 only what those extensions give
+  (geometry shaders, texture buffers and others), with the extension's
+  function names (glTexBufferEXT) and its #extension line in the shader:
+  no "#version 320 es", no tessellation shaders, no EXT_gpu_shader5.
 - Shaders are constant strings in a header, never assembled at run time:
-  ogles2 finds precompiled binaries by a hash of the exact text.
+  ogles3 finds precompiled binaries by a hash of the exact text.
 - Speed: the 68k CPU is the limit, not the GPU. Vertex and index data in
   buffer objects created once; glDrawElements with GL_UNSIGNED_SHORT; few
   draw calls; uniform locations looked up once; no glReadPixels or
@@ -395,7 +439,7 @@ Rules:
   on every exit path (aglDestroyContext before CloseWindow, OGLES3Close
   last). Print an error message for each failure.
 - Mind the deviations in ogles3.doc (--deviations--).
-- When unsure whether ogles2 supports something, say so instead of
+- When unsure whether ogles3 supports something, say so instead of
   guessing; give me the line to check in ogles3.doc or the log.
 
 Task: <describe what to build: what is drawn, the window or screen size,
@@ -414,8 +458,9 @@ Follow-up prompts that work well:
               frame following GettingStarted.txt section 6; keep the
               image the same."
   Review:    "Check the attached code against the rules above: OpenGL ES
-              3.1 only, constant shaders, every resource freed on every exit
-              path, all IDCMP messages replied."
+              3.1 and listed extensions only, constant shaders, every
+              resource freed on every exit path, all IDCMP messages
+              replied."
 
 Check what comes back before you build it:
   - only <proto/ogles3.h> (and <GLES3/gl31.h>) for GL, no EGL code;

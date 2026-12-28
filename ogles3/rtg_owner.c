@@ -453,7 +453,7 @@ void ogles2_rtg_clear(struct OGLES3Context *ctx, GLbitfield mask, const GLfloat 
         .depth = depth, .stencil = stencil, .stencilWriteMask = s->stencil_write_mask[0]};
     memcpy(clear->color, color, sizeof(clear->color));
     for (unsigned i = 0; i < 4; ++i)
-        if (s->color_mask[i]) clear->colorWriteMask |= 1U << i;
+        if (s->color_mask[0][i]) clear->colorWriteMask |= 1U << i;
     RTG3DHandle handle;
     struct RTG3DTarget target;
     struct OGLES3Texture *texture = NULL;

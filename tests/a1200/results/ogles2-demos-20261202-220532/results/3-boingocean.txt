@@ -1,0 +1,1 @@
+150 frames in 3.1 s: 48.93 fps at 640x480 (window 640x480)

@@ -8,6 +8,7 @@
 #include "nvidia_target.h"
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
+#include <exec/execbase.h>
 #include <dos/dos.h>
 #include <graphics/rastport.h>
 #include <utility/tagitem.h>
@@ -25,12 +26,22 @@
 /* ogles3.library 1.0 (2026-10-28): the ogles2.library 1.3 work with OpenGL
  * ES 3.0 and 3.1 (docs/GLES3_PLAN.md), a library of its own beside
  * ogles2.library 1.x. */
+/* 1.2 (release 1.0.3): the screen buffers; no new entries. For programs that
+ * ask for them by OGLES3OpenVersion(1, 2).
+ * 1.3 (release 1.1; its betas 1.0.4-beta1 and -beta2 have the same number):
+ * the binner's tile state address (ogles2 issue 7), the draw path's work,
+ * three context tags; no new entries. A number of its own, so that OGLES3Open
+ * takes a program's 1.3 before an installed 1.2. */
 #define OGLES3_LIB_VERSION  1
-#define OGLES3_LIB_REVISION 0
-#define OGLES3_LIB_DATE     "20.12.2026"
+#define OGLES3_LIB_REVISION 3
+#define OGLES3_LIB_DATE     "26.12.2026"
+/* v3dglslc3's revision (its version is the library's): its own, so that a new
+ * library does not need a new compiler, whose new id would have every cache
+ * compiled again. */
+#define OGLES3_COMPILER_REVISION 1
 /* the release's name (its archives, release/build_release.sh): a release may
    rebuild a library without a new version.revision */
-#define OGLES3_RELEASE      "1.0.3"
+#define OGLES3_RELEASE      "1.1"
 
 struct OGLES3Library
 {
@@ -45,6 +56,11 @@ struct OGLES3Library
     struct OGLES3Context *pend_ctx;       /* a context whose render may still run (job.c), */
     struct Task *pend_task;               /* the task that submitted it, */
     UBYTE pend_frame;                     /* and its v3d_submit_render count */
+    /* The bitmaps last rendered into as a context's default framebuffer, and
+     * the last job (its serial) that did: two contexts may draw into the same
+     * one (job.c, bitmap_rendered; under Forbid). */
+    struct { struct BitMap *bitmap; ULONG job; } rendered[16];
+    UBYTE rendered_next;                  /* the entry a bitmap not there takes */
 };
 
 /* Objects shared between contexts (OGLES3_CCT_SHARE_WITH; GLES 2.0 appendix
@@ -104,6 +120,11 @@ struct OGLES3Share
     GLuint nsmp;
     struct OGLES3Sync *syncs;         /* sync.c: ES 3.0's sync objects */
     struct OGLES3Buffer *orphans;     /* buffer.c: deleted buffers vertex array objects still use */
+    struct OGLES3Buffer *acting[16];  /* buffer.c: static buffers that act as dynamic ones now */
+    UBYTE nacting;
+#define OGLES3_SPARED_MAX 16
+    struct OGLES3Texture *spared[OGLES3_SPARED_MAX]; /* texture.c: textures that keep earlier GPU copies */
+    UBYTE nspared;
     struct OGLES3Label *labels;       /* debug_khr.c: KHR_debug's object labels */
 };
 
@@ -119,12 +140,14 @@ struct OGLES3PixelStore
 /* A GL context. Opaque to clients (struct OGLES3Context in the headers). */
 #define OGLES3_CONTEXT_MAGIC 0x474c4532UL /* "GLE2" */
 #define OGLES3_MAX_VERTEX_ATTRIBS 16
-/* Texture units are binding points: a program may use units 0-47 across its
- * stages (GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS: ES 3.1's minimum, in every
- * context version, docs/GLES3_PLAN.md §2; 32 until 1.3), but a stage has at
+/* Texture units are binding points: a program may use units 0-63 across its
+ * stages (GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS: four stages of 16 with
+ * EXT_geometry_shader's, as Mesa sums them, in every context version,
+ * docs/GLES3_PLAN.md §2; 48, ES 3.1's minimum, until 2026-11-16; 32 until
+ * 1.3), but a stage has at
  * most 16 samplers, its texture indices 0-15 (GL_MAX_TEXTURE_IMAGE_UNITS, the
  * TMU_CONFIG recipes' index). M7 step 2; plan 7.6. */
-#define OGLES3_MAX_TEXTURE_UNITS  48
+#define OGLES3_MAX_TEXTURE_UNITS  64
 #define OGLES3_MAX_STAGE_SAMPLERS 16
 #define OGLES3_MAX_STAGE_IMAGES 32 /* ES 3.1: GL_MAX_*_IMAGE_UNIFORMS */
 #define OGLES3_MAX_VIEWPORT 4096 /* V3D_MAX_FRAMEBUFFER_SIZE on 4.2; GL_MAX_VIEWPORT_DIMS */
@@ -142,13 +165,24 @@ struct OGLES3PixelStore
 #define OGLES3_CAP_PRIMITIVE_RESTART       (1UL << 9) /* GL_PRIMITIVE_RESTART_FIXED_INDEX (ES 3.0) */
 #define OGLES3_CAP_RASTERIZER_DISCARD      (1UL << 10) /* GL_RASTERIZER_DISCARD (ES 3.0) */
 #define OGLES3_CAP_SAMPLE_MASK             (1UL << 11) /* GL_SAMPLE_MASK (ES 3.1) */
+#define OGLES3_CAP_SAMPLE_SHADING          (1UL << 12) /* OES_sample_shading's GL_SAMPLE_SHADING (draw.c) */
+#define OGLES3_CAP_BLEND_ADV_COHERENT      (1UL << 13) /* KHR_blend_equation_advanced_coherent's (on) */
+
+/* EXT_draw_buffers (M7 step 5): colour attachments 0..3, each a render
+ * target of the tile buffer. */
+#define OGLES3_MAX_DRAW_BUFFERS 4
 
 /* Fixed-function state (state.c), GLES 2.0 defaults set by ogles2_state_init. */
 struct OGLES3State
 {
-    ULONG caps;                     /* OGLES3_CAP_* bits (glEnable) */
+    ULONG caps;                     /* OGLES3_CAP_* bits (glEnable); OGLES3_CAP_BLEND: some draw buffer
+                                     * blends (blend_rts) */
     GLboolean depth_mask;
-    GLboolean color_mask[4];
+    /* EXT_draw_buffers_indexed: blending and the colour masks by draw
+     * buffer; glEnable(GL_BLEND), glBlendFunc, glColorMask, ... set all of
+     * them, their queries answer draw buffer 0's (ES 3.2 17.3.6, 17.4.2) */
+    UBYTE blend_rts;                /* the draw buffers blended, while OGLES3_CAP_BLEND is set */
+    GLboolean color_mask[OGLES3_MAX_DRAW_BUFFERS][4];
     GLboolean sample_coverage_invert;
     GLfloat clear_color[4];
     GLfloat clear_depth;
@@ -157,6 +191,7 @@ struct OGLES3State
     GLenum clip_origin, clip_depth; /* glClipControlEXT (M7): GL_LOWER_LEFT_EXT, GL_NEGATIVE_ONE_TO_ONE_EXT */
     GLfloat polygon_offset_factor, polygon_offset_units;
     GLfloat sample_coverage_value;
+    GLfloat min_sample_shading;     /* OES_sample_shading's glMinSampleShadingOES, [0, 1] */
     GLbitfield sample_mask;         /* ES 3.1's glSampleMaski word 0 (GL_MAX_SAMPLE_MASK_WORDS 1) */
     GLfloat attrib[OGLES3_MAX_VERTEX_ATTRIBS][4]; /* current generic attributes */
     GLenum generate_mipmap_hint;    /* glHint */
@@ -164,8 +199,14 @@ struct OGLES3State
     GLenum polygon_mode;            /* glPolygonMode (AmigaOS 4): GL_FILL, GL_LINE, GL_POINT */
     GLenum provoking_vertex;        /* glProvokingVertex (AmigaOS 4) */
     GLenum cull_face_mode, front_face, depth_func;
-    GLenum blend_src_rgb, blend_dst_rgb, blend_src_alpha, blend_dst_alpha;
-    GLenum blend_eq_rgb, blend_eq_alpha;
+    GLenum blend_src_rgb[OGLES3_MAX_DRAW_BUFFERS], blend_dst_rgb[OGLES3_MAX_DRAW_BUFFERS];
+    GLenum blend_src_alpha[OGLES3_MAX_DRAW_BUFFERS], blend_dst_alpha[OGLES3_MAX_DRAW_BUFFERS];
+    GLenum blend_eq_rgb[OGLES3_MAX_DRAW_BUFFERS], blend_eq_alpha[OGLES3_MAX_DRAW_BUFFERS];
+    /* the draw buffers' blending may differ (EXT_draw_buffers_indexed's
+     * glBlendFunci, glBlendEquationi and their kin): bit 0 the factors, bit 1
+     * the equations; 0, every buffer's as buffer 0's (draw.c's packets then
+     * made once, as before the indexed calls; drawbench, 2026-11-18) */
+    UBYTE blend_split;
     GLfloat blend_color[4];
     GLfloat bounding_box[8];        /* OES_primitive_bounding_box: kept, never used */
     /* stencil, [0] front and [1] back */
@@ -180,6 +221,16 @@ struct OGLES3State
 };
 
 struct OGLES3Buffer; /* buffer.c */
+
+/* The start of buffer.c's GPU copy of a static buffer (asserted there):
+ * gen, set each time the copy is made (never 0; 0 once it is dropped);
+ * the data serial it holds, kept up by changes patched in place; the job
+ * that last read it, which its memory outlives (draw.c, copy_array, keeps
+ * an array's copy across jobs by these). */
+struct OGLES3CopyTag
+{
+    ULONG gen, serial, used_job;
+};
 
 /* glVertexAttribPointer state, one per generic attribute. */
 struct OGLES3Array
@@ -212,15 +263,22 @@ struct OGLES3Array
     ULONG fmt_key, fmt_ctype;
     UWORD fmt_in_bytes, fmt_dst_stride;
     UBYTE fmt_nconv, fmt_vsize, fmt_vtype, fmt_normalized, fmt_is_signed;
-    /* The last GPU copy of a static buffer this array was read from in job
-     * bc_job (draw.c, copy_array): the buffer's uid and data serial, read at
-     * bc_ptr with stride bc_stride in format bc_key; vertex 0 at bc_base,
-     * bc_dst_stride apart, bc_vertices of them. A copy a job read stays
-     * until the job is rendered, and a change of the data bumps the serial. */
+    /* The last GPU copy of a static buffer this array was read from
+     * (draw.c, copy_array): bc_copy, made as copy bc_gen of the buffer of
+     * uid bc_uid (checked first: bc_copy lies in that buffer), read at bc_ptr
+     * with stride bc_stride in format bc_key; vertex 0 at bc_base,
+     * bc_dst_stride apart, bc_vertices of them. Good while the copy is still
+     * generation bc_gen and holds the buffer's data serial; each job that
+     * reads it marks it (used_job), so that it outlives the job. */
     const void *bc_ptr;
-    ULONG bc_job, bc_uid, bc_serial, bc_key, bc_base, bc_dst_stride, bc_vertices;
+    struct OGLES3CopyTag *bc_copy;
+    ULONG bc_gen, bc_uid, bc_key, bc_base, bc_dst_stride, bc_vertices;
     GLsizei bc_stride;
 };
+
+/* The format of array a as its fmt_key */
+#define OGLES3_FMT_KEY(a)                                                                          \
+    (((ULONG)(a)->type << 16) | ((ULONG)(a)->size << 8) | ((a)->normalized ? 2 : 0) | ((a)->integer ? 1 : 0))
 
 /* ---- program images (program.c, v3dp.c) ----
  * What a linked program runs: compiled shaders plus what the driver must
@@ -259,19 +317,27 @@ struct OGLES3Array
 #define OGLES3_U_SPILL_OFFSET      31 /* the context's spill area (register spilling, draw.c) */
 #define OGLES3_U_SPILL_SIZE_PER_THREAD 32
 #define OGLES3_U_SHARED_OFFSET     33 /* compute: the dispatch's shared memory's address */
+#define OGLES3_U_FB_LAYERS         35 /* EXT_geometry_shader: the job's layers (gl_Layer beyond: layer 0) */
 #define OGLES3_U_BLEND_CONSTANT_R  42 /* to _A, 45 */
 #define OGLES3_U_CLIP_Z_COEFF      46 /* Mesa patch 0013 (EXT_clip_control): z lerped towards w */
 #define OGLES3_U_PISTORM_VP_WIDTH  0x100 /* PiStorm3D's scale_p: viewport width in pixels */
 #define OGLES3_U_PISTORM_VP_HEIGHT 0x101 /* PiStorm3D's scale_p_y */
 
 /* Mesa's gl_state_index values at the validated commit, for STAGE_PARAMS. */
+#define OGLES3_STATE_NUM_SAMPLES        38 /* OES_sample_variables' gl_NumSamples: one int */
 #define OGLES3_STATE_DEPTH_RANGE        39
 #define OGLES3_STATE_FB_WPOS_Y_TRANSFORM 63
 #define OGLES3_STATE_FB_PNTC_Y_TRANSFORM 64
+#define OGLES3_STATE_ADVANCED_BLENDING_MODE 67 /* KHR_blend_equation_advanced: one int, the mode */
 
 #define OGLES3_VARIANT_VS 0 /* .v3dp VARIANT stages */
 #define OGLES3_VARIANT_CS 1 /* binning (coordinate) shader */
+#define OGLES3_VARIANT_GS 2 /* EXT_geometry_shader (docs/GLES3_PLAN.md item 9) */
+#define OGLES3_VARIANT_GS_BIN 3 /* its binning variant */
 #define OGLES3_VARIANT_FS 4
+/* The stages with constant buffers: 0 vertex (and its binning variant), 1
+ * fragment, 2 geometry (and its binning variant); a compute program's in 0. */
+#define OGLES3_GL_STAGES 3
 #define OGLES3_VARIANT_COMPUTE 5 /* ES 3.1's compute shader (docs/GLES3_PLAN.md stage D item 1) */
 
 /* One compiled shader (a .v3dp VARIANT): its key fields the runtime selects
@@ -319,8 +385,19 @@ struct OGLES3Variant
     const UBYTE *input_slots;     /* fragment: prog data's 64 input slots (a vertex key's used outputs) */
     UBYTE uses_storage;           /* the recipe has OGLES3_U_SSBO_OFFSET (ES 3.1; v3dp.c) */
     UBYTE uses_images;            /* the recipe has OGLES3_U_IMAGE_TMU_CONFIG_P0 (ES 3.1) */
+    UBYTE force_per_sample_msaa;  /* fragment: a sample at a time in a 4x job (gl_SampleID, sample
+                                   * inputs: OES_sample_variables; draw.c) */
+    /* geometry (EXT_geometry_shader; uses_pid, num_inputs, writes_psiz,
+     * vpm_output_size and input_slots as above): its SIMD width, output
+     * primitive (Mesa's enum mesa_prim) and invocations */
+    UBYTE gs_simd_width, gs_out_prim, gs_invocations;
+    /* Last: program.c's built-in variants are initialised by position. */
+    UBYTE tmu_reads;              /* it reads through the TMU (textures, texel buffers, images): a
+                                   * binning variant's makes its job wait for a running render
+                                   * (job.c's chain, ctx->job_bin_tmu) */
 };
 #define OGLES3_VS_KEY_BYTES 88  /* struct v3d_vs_key as the file writes it */
+#define OGLES3_GS_KEY_BYTES 84  /* struct v3d_gs_key (EXT_geometry_shader) */
 #define OGLES3_FS_KEY_BYTES 296 /* struct v3d_fs_key */
 
 struct OGLES3ImageAttrib
@@ -388,6 +465,7 @@ struct OGLES3Place
 #define OGLES3_UNIFORM_BUFFER  8 /* ES 3.1: a storage block's member (GL_BUFFER_VARIABLE), no uniform */
 #define OGLES3_UNIFORM_ATOMIC  16 /* ES 3.1: an atomic counter (block: its atomic counter buffer), no location */
 #define OGLES3_UNIFORM_IMAGE   32 /* ES 3.1: an image (sampler: its image index), its unit layout(binding)'s */
+#define OGLES3_UNIFORM_TXF     64 /* a sampler texelFetch reads in some stage (FORMAT.md, flags bit 4) */
 
 struct OGLES3ImageUniform
 {
@@ -397,7 +475,7 @@ struct OGLES3ImageUniform
     UBYTE flags;          /* OGLES3_UNIFORM_* */
     UBYTE nplaces;
     const struct OGLES3Place *places;
-    ULONG sampler[2];     /* texture index in the vertex and fragment stage, ~0: none */
+    ULONG sampler[OGLES3_GL_STAGES]; /* texture index in the vertex, fragment and geometry stage, ~0: none */
     /* Format 2: a uniform block member's place in its block (block -1: none). */
     WORD block;
     UBYTE row_major;
@@ -448,8 +526,8 @@ struct OGLES3Image
     const struct OGLES3ImageAttrib *attribs;
     UWORD nuniforms;
     const struct OGLES3ImageUniform *uniforms;
-    UWORD cbuf_words[2];                  /* constant buffers, vertex and fragment */
-    const ULONG *cbuf_template[2];
+    UWORD cbuf_words[OGLES3_GL_STAGES];   /* constant buffers, vertex, fragment and geometry */
+    const ULONG *cbuf_template[OGLES3_GL_STAGES];
     UWORD nstatevars;
     const struct OGLES3StateVar *statevars;
     ULONG code_total;                     /* bytes of code, all variants */
@@ -473,7 +551,7 @@ struct OGLES3Image
      * draw into a 4x MSAA default framebuffer with GL_SAMPLE_ALPHA_TO_COVERAGE. */
     struct OGLES3Image *a2c;
     BOOL a2c_tried;
-    char *vs_src, *fs_src;
+    char *vs_src, *fs_src, *gs_src; /* gs_src: a geometry shader's (EXT_geometry_shader), else NULL */
     struct OGLES3Image *next;             /* the context's program cache (program.c) */
     /* Format 2 (an OpenGL ES 3 program; v3dp/FORMAT.md): its uniform blocks,
      * each stage's map from its block i (QUNIFORM_UBO_ADDR unit i + 1) to
@@ -481,8 +559,8 @@ struct OGLES3Image
     BOOL format2;
     UWORD nublocks;
     const struct OGLES3ImageBlock *ublocks;
-    UBYTE stage_nblocks[2];               /* vertex, fragment */
-    const UWORD *stage_block[2];
+    UBYTE stage_nblocks[OGLES3_GL_STAGES]; /* vertex, fragment, geometry */
+    const UWORD *stage_block[OGLES3_GL_STAGES];
     UWORD ninterface;
     const struct OGLES3ImageVar *interface;
     /* Draw-time variants (docs/GLES3_PLAN.md stage A item 5). A program
@@ -504,12 +582,19 @@ struct OGLES3Image
      * blocks and each stage's map from its storage buffer i
      * (QUNIFORM_SSBO_OFFSET data i) to them, as the uniform blocks'. */
     BOOL compute;
+    BOOL geometry;                        /* EXT_geometry_shader: the file's feature bit 5 */
+    /* its GEOMETRY section: the input and output primitive (GL's enums),
+     * the vertices out and the invocations */
+    UWORD gs_in, gs_out, gs_vertices;
+    UBYTE gs_invocations;
+    BOOL gs_layout;                       /* the section was there */
+    ULONG blend_modes;                    /* ADVANCED_BLEND: the fragment shader's blend_support, bit m mode m */
     BOOL separable;                   /* ES 3.1: GL_PROGRAM_SEPARABLE (stage D item 5) */
     UBYTE stages;                     /* PROGRAM's: bit 0 vertex, bit 4 fragment, bit 5 compute */
     UWORD nsblocks;
     const struct OGLES3ImageBlock *sblocks;
-    UBYTE stage_nsblocks[2];
-    const UWORD *stage_sblock[2];       /* 0x8000 | b: atomic counter buffer binding b (FORMAT.md) */
+    UBYTE stage_nsblocks[OGLES3_GL_STAGES];
+    const UWORD *stage_sblock[OGLES3_GL_STAGES]; /* 0x8000 | b: atomic counter buffer binding b (FORMAT.md) */
     UWORD nabuffers;                    /* atomic counter buffers (ES 3.1) */
     const struct OGLES3ImageAtomic *abuffers;
     /* Format 2's UNIFORM_LOCATIONS (explicit locations, ES 3.1): per
@@ -554,7 +639,7 @@ struct OGLES3Pipeline
 {
     GLuint name;
     BOOL bound_once;                  /* an object (glIsProgramPipeline) once bound or used */
-    struct OGLES3Program *stage[3];
+    struct OGLES3Program *stage[4];   /* vertex, fragment, compute, geometry (EXT_geometry_shader) */
     struct OGLES3Program *active;
     GLboolean validated;
     char *info_log;                   /* AllocVec'd or NULL */
@@ -565,11 +650,11 @@ struct OGLES3Pipeline
      * uniform block of it the stage program's block (0xFFFF none), and the
      * stage programs' constant buffer versions last copied. */
     struct OGLES3Program *pair;
-    const struct OGLES3Image *pair_img[2];
-    struct OGLES3Program *pair_src[2];
+    const struct OGLES3Image *pair_img[3];  /* the vertex, fragment and geometry programs' */
+    struct OGLES3Program *pair_src[3];      /* by constant buffer: vertex, fragment, geometry */
     ULONG *pair_loc;
     UWORD *pair_blk;
-    ULONG pair_ver[2];
+    ULONG pair_ver[3];
 };
 
 struct OGLES3Program
@@ -578,12 +663,13 @@ struct OGLES3Program
     BOOL delete_pending;
     GLuint name;
     struct OGLES3Shader *vs, *fs;
+    struct OGLES3Shader *gs;          /* EXT_geometry_shader (ES 3.1 contexts) */
     struct OGLES3Shader *cs;          /* ES 3.1: a compute shader (a program of it alone) */
     GLboolean linked;
     const struct OGLES3Image *image;  /* after a successful link */
     UBYTE attrib_index[OGLES3_MAX_IMAGE_ATTRIBS]; /* image attribute i <- generic attribute */
-    ULONG *cbuf[2];                   /* constant buffers, vertex and fragment */
-    ULONG *cbuf_le[2];                /* the same in the GPU's byte order, for the draws'
+    ULONG *cbuf[OGLES3_GL_STAGES];    /* constant buffers, vertex, fragment and geometry */
+    ULONG *cbuf_le[OGLES3_GL_STAGES]; /* the same in the GPU's byte order, for the draws'
                                          uniform streams: written with ogles2_cbuf_set */
     UWORD nlocations;                 /* uniform locations: one per array element */
     UWORD *loc_uniform, *loc_element; /* location -> uniform, element */
@@ -601,21 +687,23 @@ struct OGLES3Program
     const struct OGLES3Variant *rec_var[3];
     ULONG rec_code[3];
     BOOL rec_points;
+    BOOL rec_sample_rate;           /* its sample-rate shading (a 4x job's, force_per_sample_msaa) */
     /* draw.c: the variants and code addresses for the last primitive mode
      * drawn, and the image's sampler uniforms (0xff: not listed yet). */
     BOOL var_ok;
     GLenum var_mode, var_fsmode;      /* the draw's primitive, the fragment shader's (glPolygonMode) */
     const struct OGLES3Image *var_fim; /* the fragment shader's image: the program's, or its .v3dw */
     UBYTE var_nrt;                    /* the render targets drawn into (EXT_draw_buffers) */
-    const struct OGLES3Variant *var[3];
-    ULONG var_code[3];
+    const struct OGLES3Variant *var[5]; /* binning, vertex, fragment, and a geometry program's geometry
+                                         * binning and geometry variants */
+    ULONG var_code[5];
     UBYTE nsamplers;
     UWORD samplers[16];
     /* draw.c: the coordinate and vertex shaders' last uniform streams,
      * reused while the vertex constant buffer and the state they read are
      * the same (cbuf_ver[0], the context's ustate_ver), in the same
      * context's job (a shared program draws in several). */
-    ULONG cbuf_ver[2];                /* bumped by every change to cbuf[k] */
+    ULONG cbuf_ver[OGLES3_GL_STAGES]; /* bumped by every change to cbuf[k] */
     const struct OGLES3Variant *us_var[2];
     ULONG us_gen[2], us_cbuf_ver[2], us_state_ver[2], us_addr[2];
     struct OGLES3Context *us_ctx[2];
@@ -625,7 +713,10 @@ struct OGLES3Program
     BOOL var_logged;                  /* a draw-time variant miss logged (draw.c) */
     /* An OpenGL ES 3 program's last choice also by these (draw.c's
      * es3_variants): each stage's 32-bit samplers, alpha to coverage. */
-    ULONG var_bits[2];
+    ULONG var_bits[3];              /* vertex, fragment, geometry */
+    UBYTE var_sx;                   /* bit 0 the per-sample fragment variant (OES_sample_shading),
+                                     * bit 1 chosen for a multisampled framebuffer (ctx->fb_msaa):
+                                     * one byte compared at each draw */
     BOOL var_a2c;
     struct OGLES3VkTargets var_tg;  /* and the render targets' key fields (variant_key.h) */
     UBYTE var_f32;                  /* the fragment variant's f32_color_rb (draw: ctx->fb_wide) */
@@ -658,8 +749,8 @@ void ogles2_program_builtin_free(struct OGLES3Program *p);
 struct OGLES3Image *ogles2_v3dp_load(const UBYTE *file, ULONG len, char *why, ULONG whylen);
 /* ES 3.1: a program pipeline's image, a's vertex stage and b's fragment
  * stage, its hash and its compiles' link state line (v3dp.c). */
-struct OGLES3Image *ogles2_v3dp_compose(const struct OGLES3Image *a, const struct OGLES3Image *b,
-                                        const UBYTE hash[32], const char *pipe_line);
+struct OGLES3Image *ogles2_v3dp_compose(const struct OGLES3Image *a, const struct OGLES3Image *g,
+                                        const struct OGLES3Image *b, const UBYTE hash[32], const char *pipe_line);
 void ogles2_image_free(struct OGLES3Image *im, struct OGLES3Context *ctx);
 /* The image's variant for `stage` and a draw of primitive `mode` (GL_POINTS ...). */
 const struct OGLES3Variant *ogles2_image_variant(const struct OGLES3Image *im, UBYTE stage, UBYTE cbufs,
@@ -675,6 +766,9 @@ const struct OGLES3Image *ogles2_image_wide_file(struct OGLES3Image *im);
 const struct OGLES3Image *ogles2_image_a2c_file(struct OGLES3Image *im);
 
 /* The default framebuffer's surface (display.c). */
+struct ScreenBuffer;
+struct MsgPort;
+struct Task;
 struct OGLES3Display
 {
     struct Screen *screen;          /* fullscreen: ours; window: the window's */
@@ -696,6 +790,85 @@ struct OGLES3Display
      * its frame's submission, and its own priority. */
     struct Task *boosted;
     BYTE boost_pri;
+    /* Vsync on the HVS's frame counter (display.c): 0 not tried, 1 in
+     * use, -1 not there (WaitBOVP); the refresh's length (us) and lines;
+     * the counter when the last frame went out; statistics for the log. */
+    BYTE vs_state;
+    UBYTE vs_last;
+    BOOL vs_have_last;
+    UWORD vs_lines;
+    ULONG vs_period;
+    ULONG vs_waits, vs_at_once, vs_late, vs_slept_through, vs_through_line, vs_max_line;
+    /* Screen buffers (OGLES3_CCT_PISTORM_BUFFERS, display.c): on a screen
+     * of our own, nbuf (2 or 3) bitmaps flipped by ChangeScreenBuffer; 0
+     * none. bitmap is sb[sb_cur]'s, the one drawn into; sb_shown the one
+     * last flipped; each one's safe and displayed messages outstanding;
+     * a job of the default framebuffer since the last flip; the buffer the
+     * next frame's picture is copied from (preserved colour), -1 none. */
+    struct ScreenBuffer *sb[3];
+    struct MsgPort *sb_port;
+    UBYTE sb_want;                  /* asked for (tag or ENV:OGLES3/Buffers): 1, 2 or 3 */
+    BOOL sb_card_logged;
+    UBYTE nbuf, sb_cur, sb_shown;
+    BOOL sb_pend_safe[3], sb_pend_disp[3];
+    BOOL sb_drawn;
+    BYTE sb_copy_from;
+    ULONG sb_flips, sb_refused, sb_skipped, sb_waits, sb_copies;
+    double sb_wait_us;
+    /* Each buffer's address at its last lock (rtg.library may move a
+     * bitmap between the card's memory and fast RAM), the moves seen, the
+     * locks of the buffers and their time, for the log. */
+    ULONG sb_base[3], sb_moves, sb_locks;
+    double sb_lock_us;
+    /* The flip task (display.c): ChangeScreenBuffer, which sleeps a
+     * refresh, off the program's task; 0 none (flips on the program's
+     * task). Its queue of flips (a ring of four): each one's buffer, and the
+     * render it waits for first (fl_wait) by that render's frame number;
+     * the task at work on one; the task to signal (fl_reply_sig) at its start
+     * and end; asked to end; started; statistics for the log. */
+    struct Task *fl_task;
+    struct Task *fl_reply;
+    BYTE fl_reply_sig;
+    UBYTE fl_head;
+    volatile UBYTE fl_count;
+    volatile BOOL fl_busy;
+    BOOL fl_quit, fl_ok;
+    UBYTE fl_buf[4], fl_frame[4];
+    BOOL fl_wait[4];
+    ULONG fl_t[4];                  /* queued when (its render just started) */
+    ULONG fl_est, fl_polls;         /* the last render's time from there, as seen; sleeps made */
+    ULONG fl_render_waits, fl_timeouts, fl_calls;
+    /* While the task is in ChangeScreenBuffer (fl_calling): the buffer after
+     * the one it shows, where it is, looked up right before the call; the
+     * buffers flipped once (bits), so in card memory; the locks spared. */
+    volatile BOOL fl_calling;
+    UBYTE fl_next, fl_flipped;
+    ULONG fl_next_base, fl_next_bprow, fl_spared;
+    BOOL sb_unlocked;               /* "locked" by that address, no lock held */
+    /* The buffer a flip replaced, free as soon as the HVS reads the new one
+     * (display.c, flip_shown): for each buffer its flip not known to be on
+     * display yet (the safe message ends it too); the flip task's message
+     * that it is; the buffers' addresses as the task last saw them; how often
+     * it could tell, and not. */
+    BOOL sb_pend_show[3];
+    struct Message fl_shown[3];
+    ULONG fl_base[3];
+    ULONG fl_early, fl_not_early;
+    /* ENV:OGLES3/Buffers auto (display.c): one buffer until the renders of
+     * the screen take too long for it, then three. au_on: one buffer, every
+     * fourth frame's render looked at by the flip task au_limit us after its
+     * start; the last eight looks (a bit set: still running), all looks and
+     * those still running. A frame with a blit into the screen (au_blit), or
+     * without vsync one longer than a refresh, counts as still running.
+     * au_load: the program loaded something in this frame (a texture image it
+     * did not have, a shader or a program), au_loads: such frames in a row. */
+    BOOL sb_auto, au_on, au_blit, au_load;
+    UBYTE au_count, au_loads;
+    volatile UBYTE au_seen;
+    ULONG au_limit;
+    volatile ULONG au_looks, au_over;
+    BOOL cpu_dirty;                 /* the CPU wrote pixels the display reads, no cache clean since */
+    double fl_render_us, fl_call_us;
 };
 
 struct V3DContext; /* v3dcore */
@@ -712,6 +885,7 @@ struct OGLES3Surface
     UBYTE force_alpha1;    /* load: an RGB format */
     UBYTE cpp;             /* bytes per pixel of the image */
     ULONG ub;              /* UIF: padded height in UIF blocks; else 0 */
+    ULONG layer_stride;    /* EXT_geometry_shader: a layered attachment's bytes from a layer to the next */
 };
 
 /* A colour render target's format (texture.c, ogles2_texture_rt; GLES3
@@ -740,8 +914,7 @@ struct OGLES3RtFormat
 /* What a framebuffer object's job renders into (ogles2_fbo_target). */
 struct OGLES3Texture;
 /* EXT_draw_buffers (M7 step 5): colour attachments 0..3, each a render
- * target of the tile buffer. */
-#define OGLES3_MAX_DRAW_BUFFERS 4
+ * target of the tile buffer (OGLES3_MAX_DRAW_BUFFERS, above). */
 
 struct OGLES3Target
 {
@@ -756,6 +929,7 @@ struct OGLES3Target
     struct OGLES3RtFormat rt[OGLES3_MAX_DRAW_BUFFERS]; /* the drawn targets' formats */
     UBYTE depth_type;      /* V3D_INTERNAL_TYPE_DEPTH* for the tile buffer */
     ULONG ta_addr, ta_size, ts_addr; /* own tile pools, 4096-aligned; 0: the context's fit */
+    UWORD layers;          /* EXT_geometry_shader: a layered framebuffer's layers rendered (1: not layered) */
 };
 
 struct OGLES3Context
@@ -797,6 +971,7 @@ struct OGLES3Context
     double sum_build, sum_bin, sum_render, sum_present, sum_frame;
     double sum_list, sum_pre, sum_post; /* the flush's own: render list, cache before, after */
     ULONG n_jobs, n_swaps;
+    ULONG n_queued, n_chain_waits;  /* job.c's chain: jobs queued behind a running render; waits for the older */
     ULONG n_renames;                /* textures renamed (texture.c) */
     ULONG n_draws;                  /* draws issued (draw.c) */
     double sum_draw, sum_bufdata, sum_teximage; /* microseconds in draws, buffer data, texture images */
@@ -806,6 +981,8 @@ struct OGLES3Context
     double stage[8], p_stage[8];
     double n_uwords, n_vbytes, n_indices; /* probe P: uniform stream words, vertex bytes, indices copied */
     double n_scans, n_emits;        /* probe P: index scans, state packets made (emit_state_all) */
+    double n_inplace;               /* probe P: indexed draws whose indices the GPU read in the buffer (draw.c) */
+    double n_picks;                 /* probe P: draws whose variants were chosen anew (draw.c pick_variants) */
     ULONG n_a_const, n_a_hit, n_a_stream, n_a_static, n_a_client; /* probe P: draws' attributes by source */
     /* draw.c: the state the uniform recipes read besides the constant
      * buffers, as at the last draw, and its version. */
@@ -824,7 +1001,11 @@ struct OGLES3Context
     ULONG p_jobs, p_renames;
     ULONG probe;                    /* OGLES3_PROBE_*, from ENV:OGLES3/Probe (context.c) */
     ULONG probe_addr;               /* OGLES3_PROBE_ADDR's buffer (4 KB, the test's) */
-    struct OGLES3Array array[OGLES3_MAX_VERTEX_ATTRIBS];
+    /* The attribute arrays: the bound vertex array object's own (vao.c: a
+     * bind only moves the pointer), array0 without one. Set before the
+     * context joins its share group, never NULL. */
+    struct OGLES3Array *array;
+    struct OGLES3Array array0[OGLES3_MAX_VERTEX_ATTRIBS];
     struct OGLES3Share *share;      /* the objects (alone in the group without OGLES3_CCT_SHARE_WITH) */
     struct OGLES3Context *share_next; /* the group's next member */
     struct OGLES3Program *program;  /* glUseProgram */
@@ -853,6 +1034,10 @@ struct OGLES3Context
     struct OGLES3Framebuffer *read_fb; /* ES 3.0's GL_READ_FRAMEBUFFER binding (GLES2: draw_fb's) */
     struct OGLES3Framebuffer *job_fb;  /* what the open job renders into */
     BOOL job_msaa;                  /* the open job is 4x MSAA (the default framebuffer's, or multisampled renderbuffers', job.c) */
+    UWORD job_layers;               /* the open job's layers (EXT_geometry_shader's layered framebuffers, job.c) */
+    BOOL gen_active;                /* GL_PRIMITIVES_GENERATED's query is active (query.c; draw.c counts) */
+    BOOL query_paused;              /* the library's own draw: no query counts it (ogles2_query_pause) */
+    BOOL job_counts;                /* the open job's binning list ends storing the primitive counts (xfb.c) */
     UWORD fb_w, fb_h;
     BOOL fb_flip;                   /* the default framebuffer: drawn upside down (plan 7.11) */
     UBYTE fb_depth_bits, fb_stencil_bits, fb_depth_format;
@@ -861,6 +1046,8 @@ struct OGLES3Context
     struct OGLES3RtFormat fb_rt[OGLES3_MAX_DRAW_BUFFERS]; /* the drawn targets' formats (kind NONE: none) */
     UBYTE fb_soft_blend;            /* a drawn target the tile buffer cannot blend: the shader blends (Mesa) */
     UBYTE fb_wide;                  /* the drawn targets of 32 bits a channel (F32, INT, UINT): bit i */
+    UBYTE fb_msaa;                  /* the draw framebuffer is multisampled (4x): the fragment key's msaa */
+    UBYTE draw_gpu_count;           /* draw.c: the draw's counts only the binner knows (draw_arrays) */
     BOOL fb_default_made;           /* the fb_ fields are the default framebuffer's, as fb_update made them */
     BOOL vab_moved;                 /* ES 3.1: glVertexAttribBinding gave an attribute another binding once */
     UBYTE draw_rts;                 /* the draw buffers a draw writes (ogles2_draw_clear: those it clears) */
@@ -875,6 +1062,17 @@ struct OGLES3Context
     ULONG pend_serial;              /* its job_serial */
     struct OGLES3Framebuffer *pend_fb; /* NULL: the default framebuffer */
     struct OGLES3Target pend_tg;
+    ULONG pend_seq;                 /* its blocks' retire tag (v3d_frame's render_seq after its submission) */
+    ULONG pend_ta;                  /* its tile pools' address, 0: the context's */
+    /* The chain (job.c, from ogles2pi3): a job flushed while pend runs is
+     * binned at once and its render queued behind pend's on the GPU; pend
+     * becomes the older render, pp, and the new one pend. */
+    BOOL pp_active;
+    UBYTE pp_frame;                 /* its v3d_submit_render count (pend_frame - 1) */
+    ULONG pp_serial, pp_seq;        /* its job_serial and retire tag */
+    struct OGLES3Framebuffer *pp_fb; /* NULL: the default framebuffer */
+    BOOL job_own_pools;             /* the open job's framebuffer object has tile pools of its own */
+    UBYTE no_queue;                 /* ENV:OGLES3/NoQueue: 0 not read yet, 1 unset, 2 set (no chain) */
     UBYTE marker_depth;             /* EXT_debug_marker: groups pushed (debug.c) */
     struct OGLES3Debug *dbg;        /* KHR_debug's state (debug_khr.c), NULL until first used */
     UBYTE gles2_ext;                /* a GLES2 extension's entry is calling its ES 3.0 one (gles2_ext.c) */
@@ -882,6 +1080,8 @@ struct OGLES3Context
     UBYTE job_noload;               /* and those it does not load (discarded before it began) */
     UBYTE default_discarded;        /* the default framebuffer's colour discarded with no job open
                                      * (OGLES3_DISCARD_COLOR): its next job does not load it */
+    BOOL swap_preserve;             /* OGLES3_CCT_PISTORM_SWAP_BEHAVIOR: aglSwapBuffers keeps the colour;
+                                     * otherwise it discards it, as above (frame.c) */
     struct OGLES3VaoState *vao;     /* vao.c's (ES 3.0's vertex array objects), NULL until first used */
     struct OGLES3QueryState *query; /* query.c's (ES 3.0's query objects), NULL until first used */
     ULONG oq_addr;                  /* the active occlusion query's counter (0: none): job.c points new jobs at it */
@@ -894,6 +1094,22 @@ struct OGLES3Context
     BOOL draw_fed;                  /* the draw being built reads, as the GPU wrote them, words transform
                                      * feedback wrote in the open job (draw.c: it waits for the feedback) */
     BOOL job_storage;               /* a draw of the open job stores into storage buffers (ES 3.1, draw.c) */
+    BOOL job_bin_tmu;               /* a binning variant of the open job reads through the TMU (draw.c): it
+                                     * could read what a running render writes, so no chain (job.c) */
+    /* Added last, so that the fields above keep their offsets (on Emu68 a
+     * field's alignment moved costs: drawbench, 2026-12-17) */
+    ULONG t_draw;                   /* the clock at the draw's start, when timed (OGLES3_PROBE_TIMED) */
+    struct OGLES3Framebuffer *fb_made; /* the object the fb_* fields were made for (ogles2_fb_update) */
+    ULONG fb_made_gen;              /* and fbo.c's change count then */
+    struct Task *share_task;        /* OGLES3_CCT_PISTORM_SHARE_ONE_TASK: the creating task, else 0 (share.c) */
+    ULONG n_tex_drawn, n_tex_prepared; /* textures' GPU copies made at a draw, and by
+                                     * OGLES3_CCT_PISTORM_PREPARE_TEXTURE (texture.c) */
+    ULONG n_buf_made, n_buf_prepared; /* static buffers' GPU copies (an array's, the indices') made, and those
+                                     * of them by OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY (buffer.c) */
+    void *ms_save;                  /* job.c: memory for the 4x MSAA default framebuffer's samples (colour)
+                                     * across a mid-frame flush, as zs_save */
+    BOOL ms_saved;                  /* the next job of this frame loads them, not the resolved bitmap */
+    ULONG ms_job;                   /* the last job that rendered into the default framebuffer (its serial) */
 };
 
 #define OGLES3_DISCARD_COLOR   1
@@ -927,6 +1143,11 @@ struct OGLES3Context
 #define OGLES3_PROBE_CPU_UPLOAD 512UL /* U: texture uploads tiled by the CPU, not the TFU (texture.c) */
 #define OGLES3_PROBE_CPU_COPY 1024UL /* K: glCopyTex* through the CPU, not drawn by the GPU (copy.c) */
 #define OGLES3_PROBE_NO_ZS_SAVE 2048UL /* Z: depth and stencil not kept across a mid-frame flush (job.c) */
+#define OGLES3_PROBE_NO_INPLACE 4096UL /* I: element buffers' indices copied, never read where they lie (draw.c) */
+#define OGLES3_PROBE_DRAW_TIME 8192UL /* W: draws' and uploads' time summed (two clock reads each; P does it too) */
+/* The draws and uploads timed (draw.c, buffer.c, texture.c: the clock read costs a draw about 5%, drawbench
+ * 2026-12-17) */
+#define OGLES3_PROBE_TIMED (OGLES3_PROBE_DRAW_TIME | OGLES3_PROBE_PERIODIC)
 
 void ogles2_state_init(struct OGLES3Context *ctx);
 BOOL ogles2_state_dither(struct OGLES3Context *ctx); /* GL_DITHER enabled */
@@ -952,6 +1173,40 @@ void ogles2_display_set_vsync(struct OGLES3Display *d, BOOL on);
  * (raising the task's priority), and the end of it after the submission. */
 void ogles2_display_wait_refresh(struct OGLES3Display *d);
 void ogles2_display_wait_done(struct OGLES3Display *d);
+/* Screen buffers (OGLES3_CCT_PISTORM_BUFFERS): aglSwapBuffers shows the
+ * buffer drawn (the bitmap unlocked) and moves on to the next: with the
+ * flip task (display.c), once the render of frame number `frame` has
+ * finished if `wait` (else it has); without, it has. Before a job writes the
+ * next one, or the CPU reads it, it is waited for until off the display, and
+ * for a preserved colour the shown picture is copied into it when
+ * need_picture (the job loads its colour). Nothing without screen buffers. */
+void ogles2_display_flip(struct OGLES3Display *d, BOOL preserve, BOOL wait, UBYTE frame);
+/* EXTRA_CFLAGS=-DOGLES3_FLIP_TRACE: the order of a frame's flush, render and
+ * flip from the 600th and the 3600th flip on, in the log at the buffers'
+ * close (display.c). */
+#ifdef OGLES3_FLIP_TRACE
+void ogles2_flip_trace(char what, int v);
+#else
+#define ogles2_flip_trace(what, v) ((void)0)
+#endif
+BOOL ogles2_display_flips_on_task(const struct OGLES3Display *d);
+void ogles2_display_ready(struct OGLES3Display *d, BOOL need_picture);
+/* What the CPU wrote into the screen's bitmap or buffer (glBlitFramebuffer,
+ * the copy for a preserved colour) in memory, where the display and the GPU
+ * read it, if no job has cleaned the cache since: before a swap shows it. */
+void ogles2_display_clean(struct OGLES3Display *d);
+/* aglSetParams2's window: the buffers taken down before the context moves
+ * (the screen's own bitmap on display again) and made again after, where
+ * the display takes them (a screen of our own, or a window that is all of
+ * its private screen). The job finished, nothing locked. */
+void ogles2_display_buffers_off(struct OGLES3Display *d);
+void ogles2_display_buffers_on(struct OGLES3Display *d);
+/* ENV:OGLES3/Buffers auto, in aglSwapBuffers while au_on: a look at the
+ * frame now and then (running: its render of the screen, by frame number;
+ * frame_us: since the last swap, 0 at the first);
+ * TRUE: the switch to three buffers is due, made with the render done. */
+BOOL ogles2_display_auto_look(struct OGLES3Display *d, BOOL running, UBYTE frame, ULONG frame_us);
+void ogles2_display_auto_switch(struct OGLES3Display *d, BOOL preserve);
 /* glReadPixels: w x h pixels from (x, y) (GL's origin, the bottom-left),
  * clipped by the caller, as RGBA bytes, bottom row first, `stride` apart. */
 BOOL ogles2_display_read(struct OGLES3Display *d, UWORD x, UWORD y, UWORD w, UWORD h, UBYTE *dst,
@@ -980,6 +1235,24 @@ BOOL ogles2_texture_image(const struct OGLES3Texture *t, int k, int l, UWORD *w,
 /* Colour-renderable (plan 7.7; ES 3.0's formats, stage B item 10), and the
  * image's format as a render target. */
 BOOL ogles2_texture_renderable(struct OGLES3Texture *t, int k, int l);
+/* glCopyImageSubData's GPU images (depth, stencil and multisample ones:
+ * texture.c's copy_gpu): an image's layer 0 and the bytes to the next, its
+ * tiling, row stride and padded rows, its texels' bytes, its size in pixels
+ * (each pixel scale x scale texels: 2 with 4x MSAA), its layers, its
+ * internal format and whether it is a depth or stencil one. */
+struct OGLES3CopyImg
+{
+    ULONG base, layer_bytes, stride, padded_h;
+    UWORD w, h, layers;
+    UBYTE tiling, cpp, scale, zs;
+    GLenum ifmt;
+    struct OGLES3Texture *tex; /* a texture's (its levels marked rendered after a copy into it), else 0 */
+    UBYTE level;
+};
+BOOL ogles2_texture_copy_img(struct OGLES3Context *ctx, struct OGLES3Texture *t, int l, struct OGLES3CopyImg *img,
+                             int *n);
+int ogles2_fbo_rb_copy(struct OGLES3Context *ctx, GLuint name, struct OGLES3CopyImg *img, int *n);
+int ogles2_texture_layers(const struct OGLES3Texture *t, int l, ULONG *stride);
 BOOL ogles2_texture_rt(struct OGLES3Texture *t, int k, int l, struct OGLES3RtFormat *rf);
 UWORD ogles2_float_to_half(GLfloat f); /* IEEE half precision, by the bits (texture.c) */
 /* glCopyTex* on the GPU (copy.c): the default framebuffer's region tiled by
@@ -998,6 +1271,9 @@ struct OGLES3SamplerParams
     GLfloat max_aniso;              /* EXT_texture_filter_anisotropic: 1 = off */
     GLfloat min_lod, max_lod;       /* SGIS_texture_lod */
     GLenum compare_mode, compare_func; /* ES 3.0: GL_TEXTURE_COMPARE_MODE and _FUNC */
+    GLenum srgb_decode;             /* EXT_texture_sRGB_decode: GL_DECODE_EXT or GL_SKIP_DECODE_EXT */
+    ULONG border[4];                /* EXT_texture_border_clamp: the colour's words as given (floats,
+                                     * or the integers of glTexParameterI*), Mesa's union */
 };
 struct OGLES3TexParams
 {
@@ -1007,6 +1283,7 @@ struct OGLES3TexParams
     GLenum gl_swizzle[4];
 };
 void ogles2_texture_params_copy(struct OGLES3Texture *t, struct OGLES3TexParams *saved);
+void ogles2_texture_params_blit(struct OGLES3Texture *t, int level, BOOL linear, int comps);
 void ogles2_texture_params_restore(struct OGLES3Texture *t, const struct OGLES3TexParams *saved);
 BOOL ogles2_copy_gpu(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int level, GLint xoffset,
                      GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height);
@@ -1016,6 +1293,8 @@ struct OGLES3Framebuffer;
 struct OGLES3Framebuffer *ogles2_fbo_copy_target(struct OGLES3Context *ctx, struct OGLES3Texture *t, int face,
                                                  int level);
 BOOL ogles2_fbo_color_image(struct OGLES3Context *ctx, struct OGLES3Texture **t, int *face, int *level);
+int ogles2_fbo_color_comps(struct OGLES3Context *ctx);
+BOOL ogles2_fbo_draw_image(struct OGLES3Context *ctx, int rt, struct OGLES3Texture **t, int *face, int *level);
 BOOL ogles2_fbo_default_read_none(struct OGLES3Context *ctx);
 /* The image as a render target, its GPU storage made first; FALSE: none. */
 BOOL ogles2_texture_surface(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l,
@@ -1028,11 +1307,13 @@ UBYTE ogles2_texture_samples(const struct OGLES3Texture *t, GLboolean *fixed);
 BOOL ogles2_fbo_renderable_format(struct OGLES3Context *ctx, GLenum f, BOOL *none);
 /* OES_depth_texture: level l is a depth image (bits 16 or 24; stencil: DEPTH_STENCIL_OES). */
 BOOL ogles2_texture_depth(const struct OGLES3Texture *t, int l, UBYTE *bits, BOOL *stencil);
+BOOL ogles2_texture_stencil8(const struct OGLES3Texture *t, int l);
+struct OGLES3Texture *ogles2_fbo_rb_color(struct OGLES3Context *ctx, GLuint name);
 /* That image as a job's depth/stencil surface, its GPU storage made first; FALSE: none. */
-BOOL ogles2_texture_s8_surface(struct OGLES3Context *ctx, struct OGLES3Texture *t, int l,
+BOOL ogles2_texture_s8_surface(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l,
                                struct OGLES3Surface *s);
 BOOL ogles2_fbo_zs_alloc(UWORD w, UWORD h, ULONG cpp, ULONG layers, struct v3d_mem *mem, ULONG *base, ULONG *ub, ULONG *bytes);
-BOOL ogles2_texture_zs_surface(struct OGLES3Context *ctx, struct OGLES3Texture *t, int l,
+BOOL ogles2_texture_zs_surface(struct OGLES3Context *ctx, struct OGLES3Texture *t, int k, int l,
                                struct OGLES3Surface *s);
 /* The texture kinds a sampler reads (its uniform's type). */
 #define OGLES3_TEX_2D   0
@@ -1042,8 +1323,13 @@ BOOL ogles2_texture_zs_surface(struct OGLES3Context *ctx, struct OGLES3Texture *
 #define OGLES3_TEX_3D    4 /* ES 3.0 */
 #define OGLES3_TEX_ARRAY 5 /* a 2D array */
 #define OGLES3_TEX_2DMS  6 /* ES 3.1: GL_TEXTURE_2D_MULTISAMPLE (texelFetch only) */
+#define OGLES3_TEX_CUBEARRAY 7 /* EXT_/OES_texture_cube_map_array (ES 3.1 contexts) */
+#define OGLES3_TEX_BUFFER 8 /* EXT_/OES_texture_buffer (ES 3.1 contexts) */
+#define OGLES3_TEX_2DMSARRAY 9 /* OES_texture_storage_multisample_2d_array (texelFetch only) */
 #define OGLES3_TEX_INT   0x10 /* ORed in: an integer sampler (isampler*, usampler*): its incomplete
                                * texture's (0, 0, 0, 1) integers */
+#define OGLES3_TEX_TXF   0x40 /* ORed in for ogles2_texture_state only: a sampler texelFetch reads
+                               * (sRGB decoded whatever SKIP_DECODE says) */
 static inline int ogles2_sampler_kind(GLenum type)
 {
     return type == GL_SAMPLER_2D || type == GL_SAMPLER_2D_SHADOW ? OGLES3_TEX_2D
@@ -1056,6 +1342,15 @@ static inline int ogles2_sampler_kind(GLenum type)
          : type == GL_INT_SAMPLER_3D || type == GL_UNSIGNED_INT_SAMPLER_3D ? OGLES3_TEX_3D | OGLES3_TEX_INT
          : type == GL_INT_SAMPLER_2D_ARRAY || type == GL_UNSIGNED_INT_SAMPLER_2D_ARRAY ? OGLES3_TEX_ARRAY | OGLES3_TEX_INT
          : type == GL_SAMPLER_2D_MULTISAMPLE ? OGLES3_TEX_2DMS
+         : type == GL_SAMPLER_CUBE_MAP_ARRAY_OES || type == GL_SAMPLER_CUBE_MAP_ARRAY_SHADOW_OES ? OGLES3_TEX_CUBEARRAY
+         : type == GL_INT_SAMPLER_CUBE_MAP_ARRAY_OES || type == GL_UNSIGNED_INT_SAMPLER_CUBE_MAP_ARRAY_OES
+               ? OGLES3_TEX_CUBEARRAY | OGLES3_TEX_INT
+         : type == GL_SAMPLER_BUFFER_OES ? OGLES3_TEX_BUFFER
+         : type == GL_SAMPLER_2D_MULTISAMPLE_ARRAY_OES ? OGLES3_TEX_2DMSARRAY
+         : type == GL_INT_SAMPLER_2D_MULTISAMPLE_ARRAY_OES || type == GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE_ARRAY_OES
+               ? OGLES3_TEX_2DMSARRAY | OGLES3_TEX_INT
+         : type == GL_INT_SAMPLER_BUFFER_OES || type == GL_UNSIGNED_INT_SAMPLER_BUFFER_OES
+               ? OGLES3_TEX_BUFFER | OGLES3_TEX_INT
          : type == GL_INT_SAMPLER_2D_MULTISAMPLE || type == GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE
                ? OGLES3_TEX_2DMS | OGLES3_TEX_INT
                                                                                     : OGLES3_TEX_NONE;
@@ -1095,7 +1390,8 @@ void ogles2_read_format(struct OGLES3Context *ctx, GLenum *format, GLenum *type)
 UBYTE ogles2_fbo_samples(const struct OGLES3Framebuffer *fb);
 BOOL ogles2_fbo_blit_same_format(struct OGLES3Context *ctx, UBYTE draw);
 GLenum ogles2_fbo_zs_format(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb, BOOL stencil);
-void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, BOOL stencil, GLint sx0, GLint sy0, GLint sx1, GLint sy1,
+BOOL ogles2_fbo_zs_packed(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb);
+void ogles2_fbo_blit_zs(struct OGLES3Context *ctx, int what, GLint sx0, GLint sy0, GLint sx1, GLint sy1,
                         GLint dx0, GLint dy0, GLint dx1, GLint dy1, LONG ox0, LONG oy0, LONG ox1, LONG oy1);
 /* glBlitFramebuffer's writes (blit.c): a box of a draw buffer, of a texture
  * level, of the default framebuffer's bitmap. */
@@ -1127,16 +1423,35 @@ BOOL ogles2_fbo_read_ready(struct OGLES3Context *ctx);  /* and, read from, not m
 /* glGetIntegeri_v's state beyond the buffer bindings (state.c), and the
  * image units' (texture.c): -1 no such query, 0 an error set, 1 *v. */
 int ogles2_indexed_query(struct OGLES3Context *ctx, GLenum pname, GLuint index, GLint64 *v);
+int ogles2_indexed_mask(struct OGLES3Context *ctx, GLenum pname, GLuint index, GLint64 *v);
+/* KHR_blend_equation_advanced: the advanced mode the draws blend with
+ * (Mesa's enum pipe_advanced_blend_mode, 1 to 15), 0 for none. Inline, a
+ * few tests: a draw asks several times (drawbench, 2026-11-18); the other
+ * equations' enums all lie below GL_MULTIPLY_KHR (0x9294), the first
+ * advanced one. ogles2_advanced_mode: an equation's mode (state.c). */
+ULONG ogles2_advanced_mode(GLenum e);
+static inline ULONG ogles2_advanced_blend(const struct OGLES3Context *ctx)
+{
+    const struct OGLES3State *s = &ctx->state;
+    if (!(s->caps & OGLES3_CAP_BLEND) || !(s->blend_rts & 1) || s->blend_eq_rgb[0] < 0x9294 /* GL_MULTIPLY_KHR */)
+        return 0;
+    return ogles2_advanced_mode(s->blend_eq_rgb[0]);
+}
+BOOL ogles2_fbo_draws_beyond_0(const struct OGLES3Framebuffer *fb);
 int ogles2_image_query(struct OGLES3Context *ctx, GLenum pname, GLuint index, GLint64 *v);
 int ogles2_vab_query(struct OGLES3Context *ctx, GLenum pname, GLuint index, GLint64 *v); /* draw.c's bindings */
 struct OGLES3Buffer *ogles2_buffer_get(struct OGLES3Context *ctx, GLuint name); /* NULL: no such buffer */
 BOOL ogles2_fbo_target(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb, BOOL surfaces,
                        struct OGLES3Target *t);
 void ogles2_fbo_rendered(struct OGLES3Context *ctx, struct OGLES3Framebuffer *fb);
+/* job.c's chain: tile pools of fb's own from its next job on (fbo.c) */
+void ogles2_fbo_want_own_pools(struct OGLES3Framebuffer *fb);
 UBYTE ogles2_fbo_take_discarded(struct OGLES3Framebuffer *fb); /* OGLES3_DISCARD_* since its last job */
 /* glReadPixels from the bound framebuffer object: RGBA8 rows, GL's order. */
 BOOL ogles2_fbo_read(struct OGLES3Context *ctx, int x, int y, int w, int h, UBYTE *rgba, ULONG stride);
 void ogles2_fbo_texture_changing(struct OGLES3Context *ctx, struct OGLES3Texture *t);
+/* Something a framebuffer object's completeness depends on changed (an attached texture's image) */
+void ogles2_fbo_changed(void);
 void ogles2_fbo_texture_deleted(struct OGLES3Context *ctx, struct OGLES3Texture *t);
 BOOL ogles2_fbo_query(struct OGLES3Context *ctx, GLenum pname, GLint *v);
 GLenum ogles2_fbo_draw_buffer(struct OGLES3Context *ctx, int i); /* GL_DRAW_BUFFERi_EXT */
@@ -1146,11 +1461,14 @@ BOOL ogles2_texture_query(struct OGLES3Context *ctx, GLenum pname, GLint *v);
  * OGLES3_TEX_* kind), written into the open job's state buffer; FALSE: no memory. */
 BOOL ogles2_texture_state(struct OGLES3Context *ctx, int unit, int kind, ULONG *tex_state,
                           ULONG *sampler_state);
+void ogles2_texture_prepare(struct OGLES3Context *ctx, GLuint name); /* OGLES3_CCT_PISTORM_PREPARE_TEXTURE */
+void ogles2_arrays_prepare(struct OGLES3Context *ctx, GLenum type); /* OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY (draw.c) */
 ULONG ogles2_format(char *buf, ULONG size, const char *fmt, ...); /* log.c: RawDoFmt, bounded */
 /* compiler.c: the on-target shader compiler (plan 8.4) */
 BOOL ogles2_cache_assigned(void);   /* OGLES3Cache: exists */
 const char *ogles2_cache_dir(void); /* where compiled programs go: OGLES3Cache: or T: */
-const char *ogles2_cache_subdir(char *buf, char d); /* its subdrawer for names from hex digit d */
+const char *ogles2_cache_subdir(char *buf, char d);
+const char *ogles2_cache_old(void); /* its subdrawer for names from hex digit d */
 BOOL ogles2_compiler_installed(void);
 ULONG ogles2_compiler_id(void); /* the installed compiler's size and date, hashed; 0: none */
 BOOL ogles2_compile_program(const char *vs, const char *fs, const char *path, char *log,
@@ -1158,10 +1476,11 @@ BOOL ogles2_compile_program(const char *vs, const char *fs, const char *path, ch
 /* The same program's variants for samplers returning 32 bits (its .v3dw). */
 BOOL ogles2_compile_program_bound(const char *vs, const char *fs, const char *bindings, const char *path,
                                   char *log, ULONG log_size);
-BOOL ogles2_compile_program_wide(const char *vs, const char *fs, const char *path, char *log,
+BOOL ogles2_compile_program_wide(const char *vs, const char *fs, const char *bindings, const char *path, char *log,
                                  ULONG log_size);
-BOOL ogles2_compile_program_a2c(const char *vs, const char *fs, const char *path, char *log,
+BOOL ogles2_compile_program_a2c(const char *vs, const char *fs, const char *bindings, const char *path, char *log,
                                 ULONG log_size);
+int ogles2_compile_geometry_shader(const char *src, char *log, ULONG log_size);
 /* A program's draw-time variants into its .v3dx beside path: 1 written, 0
  * not, -1 no compiler that knows the request (stage A item 5). */
 int ogles2_compile_variants(const char *vs, const char *fs, const char *bindings, const UBYTE *keys,
@@ -1203,7 +1522,21 @@ UBYTE *ogles2_buffer_pixels(struct OGLES3Context *ctx, BOOL pack, ULONG offset, 
 /* The GPU's copy of a buffer (32-bit words in its byte order), and uniform
  * buffer binding `index`'s address and bytes (0: none bound). */
 ULONG ogles2_buffer_words(struct OGLES3Context *ctx, struct OGLES3Buffer *b);
+ULONG ogles2_buffer_texels(struct OGLES3Context *ctx, struct OGLES3Buffer *b, int cs);
+void ogles2_buffer_image_written(struct OGLES3Context *ctx, struct OGLES3Buffer *b, int cs, ULONG serial);
+BOOL ogles2_texture_uses_buffer(struct OGLES3Context *ctx, const struct OGLES3Buffer *b);
 ULONG ogles2_buffer_uniform(struct OGLES3Context *ctx, ULONG index, ULONG *size);
+/* A draw's: made ready before its uniforms are written, then read */
+void ogles2_buffer_uniform_ready(struct OGLES3Context *ctx, ULONG index);
+ULONG ogles2_buffer_uniform_draw(struct OGLES3Context *ctx, ULONG index, ULONG *size);
+/* A job has begun: static buffers that acted as dynamic ones, and changed
+ * no more, are static again. */
+void ogles2_buffers_quiet(struct OGLES3Context *ctx);
+void ogles2_textures_quiet(struct OGLES3Context *ctx);
+/* runtime.c: AllocVec, cleared (exec's MEMF_CLEAR takes five times as long) */
+APTR ogles2_alloc_clear(ULONG bytes);
+/* `bytes` of the open job's state buffer (draw.c) */
+void *ogles2_state_claim(struct OGLES3Context *ctx, ULONG bytes, ULONG align);
 /* Uniform buffer binding `index`'s buffer was written by transform feedback
  * in the open job (its GPU words, which a draw's block reads) */
 BOOL ogles2_buffer_uniform_fed_back(struct OGLES3Context *ctx, ULONG index);
@@ -1242,9 +1575,11 @@ BOOL ogles2_xfb_drawing(const struct OGLES3Context *ctx);
 BOOL ogles2_xfb_program_busy(const struct OGLES3Context *ctx, const struct OGLES3Program *p);
 BOOL ogles2_xfb_uses_buffer(const struct OGLES3Context *ctx, const struct OGLES3Buffer *b);
 BOOL ogles2_xfb_draw_ok(struct OGLES3Context *ctx, GLenum mode, GLsizei count, GLsizei instances);
+BOOL ogles2_xfb_fits(struct OGLES3Context *ctx, GLenum mode, GLsizei count, GLsizei instances);
 BOOL ogles2_xfb_before_draw(struct OGLES3Context *ctx, GLenum mode, BOOL psiz);
 void ogles2_xfb_after_draw(struct OGLES3Context *ctx, GLenum mode, GLsizei count, GLsizei instances);
 void ogles2_xfb_job_end(struct OGLES3Context *ctx);
+
 void ogles2_xfbs_free(struct OGLES3Context *ctx);
 GLuint ogles2_xfb_bound_name(const struct OGLES3Context *ctx); /* GL_TRANSFORM_FEEDBACK_BINDING */
 BOOL ogles2_xfb_paused(const struct OGLES3Context *ctx);
@@ -1252,6 +1587,18 @@ BOOL ogles2_xfb_paused(const struct OGLES3Context *ctx);
 void ogles2_program_unref(struct OGLES3Context *ctx, struct OGLES3Program *p);
 /* query.c: primitives transform feedback wrote, for GL_TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN */
 void ogles2_query_xfb_add(struct OGLES3Context *ctx, ULONG primitives);
+void ogles2_query_gen_add(struct OGLES3Context *ctx, ULONG primitives);
+void ogles2_xfb_gpu_counts(struct OGLES3Context *ctx, BOOL fed);
+extern BOOL ogles2_mixed_writes_seen;
+/* draw.c: set (and never cleared) once a draw may need its rare cases:
+ * GL_PRIMITIVES_GENERATED begun, transform feedback begun, a buffer's two
+ * GPU copies apart, an advanced blend equation, GL_SAMPLE_SHADING named.
+ * While 0 a draw without a geometry stage reads nothing else for them
+ * (drawbench, 2026-11-19: their seven fields cost 0.7 us a draw). */
+extern ULONG ogles2_draw_rare;
+void ogles2_buffer_mixed_seen(void);
+void ogles2_buffers_settle(struct OGLES3Context *ctx);
+struct OGLES3Buffer *ogles2_texture_unit_buffer(struct OGLES3Context *ctx, int unit, int *cs);
 /* vao.c: the bound vertex array object's name (0: object 0); whether an
  * object not bound uses b; freed with the context. */
 GLuint ogles2_vao_bound(const struct OGLES3Context *ctx);
@@ -1280,6 +1627,14 @@ const UBYTE *ogles2_buffer_stream(const struct OGLES3Buffer *b);
 /* Its data's serial (changes with every change) and *uid, the buffer's own
  * (no other buffer, deleted or not, has it): together they name its data. */
 ULONG ogles2_buffer_serial(const struct OGLES3Buffer *b, ULONG *uid);
+/* An element buffer's data in blocks of 256 bytes, each with the data
+ * serial of its last change (whole_serial: of the last change of all of it):
+ * an index range scanned at serial s still holds while its blocks and the
+ * whole changed at s or before (draw.c, range_find), so a glBufferSubData
+ * elsewhere in the buffer costs no scan. Made at the first scan
+ * (ogles2_buffer_blocks); until then, and without memory for them
+ * (block_serial NULL), every change is one of the whole. */
+#define OGLES3_BLOCK_SHIFT 8
 /* The first members of buffer.c's struct OGLES3Buffer (it checks the
  * layout), read inline where a draw asks for every array: */
 struct OGLES3BufferHead
@@ -1290,7 +1645,16 @@ struct OGLES3BufferHead
     UBYTE *data;
     ULONG serial, uid;
     BOOL deleted;
+    ULONG whole_serial, *block_serial;
+    /* An element buffer's indices as the GPU reads them where they lie
+     * (buffer.c's ogles2_buffer_index_gpu; draw.c checks them without a
+     * call): their address while they hold data serial idx_serial as
+     * idx_is-byte indices (0: none); the job that last read them; a job
+     * that found them in use and stale (its draws copy their indices). */
+    ULONG idx_addr, idx_serial, idx_job, idx_busy;
+    UBYTE idx_is;
 };
+void ogles2_buffer_blocks(struct OGLES3Buffer *b);
 #define OGLES3_BH(b) ((const struct OGLES3BufferHead *)(const void *)(b))
 /* The start of buffer.c's struct OGLES3BufState (asserted there): the
  * GL_ARRAY_BUFFER binding without a call (glVertexAttribPointer) */
@@ -1314,7 +1678,16 @@ ULONG ogles2_buffer_copy(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULON
                          GLenum type, GLboolean normalized, GLsizei stride, ULONG elem_bytes, ULONG out_stride,
                          ULONG *dst_stride, ULONG *vertices,
                          void (*convert)(UBYTE *dst, ULONG dst_stride, const UBYTE *src,
-                                         ULONG src_stride, ULONG count, GLint size, GLenum type));
+                                         ULONG src_stride, ULONG count, GLint size, GLenum type),
+                         struct OGLES3CopyTag **tag);
+BOOL ogles2_buffer_prepare(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG offset, GLint size, GLenum type,
+                           GLboolean normalized, GLsizei stride, ULONG elem_bytes, ULONG out_stride,
+                           void (*convert)(UBYTE *dst, ULONG dst_stride, const UBYTE *src, ULONG src_stride,
+                                           ULONG count, GLint size, GLenum type));
+BOOL ogles2_buffer_prepare_index(struct OGLES3Context *ctx, ULONG is);
+/* An element buffer's indices of `is` bytes as the GPU reads them, where
+ * they lie (draw.c): its address of byte 0; 0 when none can be had now. */
+ULONG ogles2_buffer_index_gpu(struct OGLES3Context *ctx, struct OGLES3Buffer *b, ULONG is);
 /* glClear's quad path (draw.c): for clears the tile buffer cannot do. */
 /* A clear drawn as a rectangle: the colour of draw buffers rts (the
  * others left as they are), depth and stencil, with these values (draw.c). */
@@ -1341,6 +1714,9 @@ void ogles2_job_free(struct OGLES3Context *ctx); /* aglDestroyContext: job.c's m
 struct V3DTexture;
 BOOL ogles2_job_zs_view(struct OGLES3Context *ctx, struct V3DTexture *t);
 void ogles2_job_discard(struct OGLES3Context *ctx);
+/* Whether the render of that frame number has finished, without waiting:
+ * display.c's flip task asks it, from its own task (it only reads). */
+BOOL ogles2_job_render_done(UBYTE frame);
 /* The submitted render waited for (M6 overlap): before the CPU reads what it
  * writes or changes what it reads. */
 void ogles2_job_finish(struct OGLES3Context *ctx);
@@ -1356,6 +1732,9 @@ struct OGLES3Context *ogles2_job_user(struct OGLES3Context *ctx, ULONG serial);
 BOOL ogles2_share_join(struct OGLES3Context *ctx, struct OGLES3Context *with);
 /* ctx leaves its group; TRUE if it was the last member (the shared objects go). */
 BOOL ogles2_share_leave(struct OGLES3Context *ctx);
+/* A group whose members take no semaphore (OGLES3_CCT_PISTORM_SHARE_ONE_TASK)
+ * called from another task: logged once, the semaphore taken from then on. */
+void ogles2_share_wrong_task(struct OGLES3Context *ctx);
 /* The semaphore a call into ctx takes (the dispatch table's wrappers): its
  * group's while it has other members, else none. An invalid ctx: none (the
  * entry itself refuses it). */
@@ -1381,6 +1760,17 @@ extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
 extern struct Library *UtilityBase;
 extern struct OGLES3Library *OGLES3LibBase;
+
+/* At aglSwapBuffers, glFlush and glFinish (frame.c; about once a frame a
+ * context): one test for a context without the tag. Not at each draw: in
+ * draw_elements it tipped GCC out of inlining it into glDrawElements (an
+ * extra call a draw, 1-4% on drawbench's draws, 2026-12-21). */
+static inline void ogles2_share_task_check(struct OGLES3Context *ctx)
+{
+    if (__builtin_expect(ctx->share_task != 0, 0) && !ctx->share_lock && ctx->share_task != SysBase->ThisTask &&
+        ctx->share->members > 1)
+        ogles2_share_wrong_task(ctx);
+}
 
 /* The parts of the state emit_state sends (draw.c): the clip window
  * (viewport, scissor), the configuration bits (culling, depth, stencil and
@@ -1417,6 +1807,14 @@ static inline BOOL ogles2_entry_valid(const struct OGLES3Context *ctx)
 {
     (void)ctx;
     return TRUE;
+}
+/* An upload's time summed for the log (glBuffer(Sub)Data, glTex(Sub)Image2D):
+ * only with probe W or P, as a draw's (draw.c's draw_clock_start): two reads
+ * of the Pi's timer cost about 0.3 us a call (2026-12-18). The context of
+ * an entry: valid (above). */
+static inline BOOL ogles2_upload_timed(const struct OGLES3Context *ctx)
+{
+    return __builtin_expect((ctx->probe & OGLES3_PROBE_TIMED) != 0, 0);
 }
 /* The highest OpenGL ES version contexts may have: 3.0 and 3.1 only in test
  * builds until each is complete (Makefile, ES3=1 and ES31=1;

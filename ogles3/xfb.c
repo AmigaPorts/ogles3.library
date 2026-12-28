@@ -19,7 +19,11 @@
  * writes: the next draw's offsets and the primitives-written query count
  * it, without reading the GPU's counts back. The buffers' GPU copies are
  * their 32-bit words (buffer.c), which the CPU waits for and takes back at
- * its next access (ogles2_buffer_cpu).
+ * its next access (ogles2_buffer_cpu). A geometry shader's draw
+ * (EXT_geometry_shader) writes what the CPU cannot know: its job is its
+ * own and is flushed after it, and the binner's counts read back
+ * (ogles2_xfb_gpu_counts, as Mesa's
+ * v3d_read_and_accumulate_primitive_counters).
  */
 #include <exec/memory.h>
 #include <proto/exec.h>
@@ -47,7 +51,8 @@ struct OGLES3XfbState
     GLuint ntab;
     struct OGLES3Xfb zero;            /* object 0, the default */
     struct OGLES3Xfb *bound;          /* never NULL once made: &zero or a named one */
-    v3d_mem counts;                   /* PRIMITIVE_COUNTS_FEEDBACK's words (never read) */
+    v3d_mem counts;                   /* PRIMITIVE_COUNTS_FEEDBACK's words (read after a geometry
+                                       * shader's draw only) */
     BOOL specs_on;                    /* the open job's last specs packet enabled feedback */
 };
 
@@ -323,6 +328,7 @@ void ogles2_glBeginTransformFeedback(struct OGLES3Context *ctx, GLenum primitive
         }
     o->active = TRUE;
     ctx->xfb_begun = TRUE;
+    ogles2_draw_rare = 1;
     o->paused = FALSE;
     o->mode = primitiveMode;
     o->program = ctx->program;
@@ -385,11 +391,29 @@ BOOL ogles2_xfb_paused(const struct OGLES3Context *ctx)
 
 /* ---- draws ---- */
 
-/* The vertices a draw of `count` writes in `mode` (whole primitives only). */
-static ULONG verts(GLenum mode, GLsizei count)
+/* The vertices feedback writes for `count` of `mode`: each primitive's own
+ * (Mesa's u_stream_outputs_for_vertices; the strips, loops and fans only
+ * with EXT_geometry_shader). Keep this separate from the instance multiply:
+ * GCC 16 otherwise emits muls.l followed by a register shift for line
+ * strips, the sequence tools/check_mulshift.py rejects on Emu68. */
+static __attribute__((noinline)) ULONG verts(GLenum mode, GLsizei count)
 {
     ULONG n = (ULONG)count;
-    return mode == GL_TRIANGLES ? n - n % 3 : mode == GL_LINES ? n & ~1UL : n;
+    switch (mode) {
+    case GL_TRIANGLES:      return n - n % 3;
+    case GL_LINES:          return n & ~1UL;
+    case GL_LINE_STRIP:     return n >= 2 ? 2 * (n - 1) : 0;
+    case GL_LINE_LOOP:      return n >= 2 ? 2 * n : 0;
+    case GL_TRIANGLE_STRIP:
+    case GL_TRIANGLE_FAN:   return n >= 3 ? 3 * (n - 2) : 0;
+    default:                return n;
+    }
+}
+
+/* The mode feedback begins with that a draw mode's primitives are. */
+static GLenum xfb_class(GLenum mode)
+{
+    return mode == GL_POINTS ? GL_POINTS : mode <= GL_LINE_STRIP ? GL_LINES : GL_TRIANGLES;
 }
 
 /* Binding k's room in bytes. */
@@ -401,27 +425,54 @@ static ULONG room(const struct OGLES3XfbBinding *r)
     return r->size && r->size < size - r->offset ? r->size : size - r->offset;
 }
 
+/* Room in every buffer for what `count` of `mode` (non-indexed, with no
+ * geometry shader) writes `instances` times. */
+BOOL ogles2_xfb_fits(struct OGLES3Context *ctx, GLenum mode, GLsizei count, GLsizei instances)
+{
+    struct OGLES3Xfb *o = ctx->xfb->bound;
+    const struct OGLES3ImageXfb *x = o->program && o->program->image ? o->program->image->xfb : 0;
+    ULONG n = verts(mode, count) * (ULONG)(instances > 0 ? instances : 0);
+    int k;
+    if (!x)
+        return FALSE;
+    for (k = 0; k < OGLES3_MAX_XFB_BUFFERS; k++)
+        if (x->stride[k] && (o->written[k] + n) * x->stride[k] * 4 > room(&o->bind[k]))
+            return FALSE;
+    return TRUE;
+}
+
 BOOL ogles2_xfb_draw_ok(struct OGLES3Context *ctx, GLenum mode, GLsizei count, GLsizei instances)
 {
     struct OGLES3Xfb *o;
     const struct OGLES3ImageXfb *x;
-    ULONG n;
-    int k;
     if (!ogles2_xfb_drawing(ctx))
         return TRUE;
     o = ctx->xfb->bound;
     x = o->program && o->program->image ? o->program->image->xfb : 0;
-    /* ES 3.0 2.15.2: the mode begun with, and room for every vertex */
-    if (mode != o->mode || !x) {
-        ogles2_error(ctx, GL_INVALID_OPERATION);
-        return FALSE;
-    }
-    n = verts(mode, count) * (ULONG)(instances > 0 ? instances : 0);
-    for (k = 0; k < OGLES3_MAX_XFB_BUFFERS; k++)
-        if (x->stride[k] && (o->written[k] + n) * x->stride[k] * 4 > room(&o->bind[k])) {
+    /* EXT_geometry_shader: the geometry shader's output the mode begun
+     * with; no room checked (what it writes is not known: the binner
+     * stops at each buffer's end, ES 3.2 12.1.2) */
+    if (x && o->program->image->geometry) {
+        GLenum go = o->program->image->gs_out;
+        if ((go == GL_POINTS ? GL_POINTS : go == GL_LINE_STRIP ? GL_LINES : GL_TRIANGLES) != o->mode) {
             ogles2_error(ctx, GL_INVALID_OPERATION);
             return FALSE;
         }
+        return TRUE;
+    }
+    /* ES 3.0 2.15.2: the mode begun with, and room for every vertex;
+     * EXT_geometry_shader's relaxation (ES 3.1 contexts offer it): a strip,
+     * loop or fan of the primitives begun with too */
+    if (!x || (mode != o->mode && (!ogles2_es31(ctx) || xfb_class(mode) != o->mode))) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return FALSE;
+    }
+    /* EXT_geometry_shader: no room is no error, the writes stop at a
+     * buffer's end (ES 3.2 12.1.2; draw.c then reads the binner's counts) */
+    if (!ogles2_es31(ctx) && !ogles2_xfb_fits(ctx, mode, count, instances)) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return FALSE;
+    }
     return TRUE;
 }
 
@@ -493,28 +544,88 @@ void ogles2_xfb_after_draw(struct OGLES3Context *ctx, GLenum mode, GLsizei count
     for (k = 0; k < OGLES3_MAX_XFB_BUFFERS; k++)
         if (x->stride[k])
             o->written[k] += n;
-    ogles2_query_xfb_add(ctx, n / (mode == GL_TRIANGLES ? 3 : mode == GL_LINES ? 2 : 1));
+    ogles2_query_xfb_add(ctx, n / (o->mode == GL_TRIANGLES ? 3 : o->mode == GL_LINES ? 2 : 1));
+}
+
+/* PRIMITIVE_COUNTS_FEEDBACK's seven words, at a 32-byte boundary (0-3 the
+ * words written into each buffer, 4 the primitives generated, 5 those
+ * written, 6 those that did not fit); NULL: no memory. */
+static volatile ULONG *counts_words(struct OGLES3XfbState *xs)
+{
+    if (!xs->counts.hostptr && v3d_mem_alloc(ogles2_device(), &xs->counts, 96) < 0) {
+        memset(&xs->counts, 0, sizeof(xs->counts));
+        return 0;
+    }
+    return (volatile ULONG *)(((ULONG)xs->counts.hostptr + 31) & ~31UL);
 }
 
 /* The end of the open job's binning list, before its FLUSH (job.c): after
- * feedback, the primitive counts stored (where nothing reads them) and the
- * specs off, so the feedback block finishes before the next job begins
- * (Mesa's v3dx_job.c, SWVC5-718). */
+ * feedback, the primitive counts stored (and zeroed: each job's its own;
+ * read after a geometry shader's draw) and the specs off, so the feedback
+ * block finishes before the next job begins (Mesa's v3dx_job.c,
+ * SWVC5-718). */
 void ogles2_xfb_job_end(struct OGLES3Context *ctx)
 {
     struct OGLES3XfbState *xs = ctx->xfb;
+    volatile ULONG *w;
     UBYTE *p;
-    if (!ctx->job_xfb)
+    BOOL fed = ctx->job_xfb;
+    if (!fed && !ctx->job_counts) /* a draw counted by the GPU (ogles2_xfb_gpu_counts) stores them too */
         return;
     ctx->job_xfb = FALSE;
+    ctx->job_counts = FALSE;
     if (!xs)
         return;
-    xs->specs_on = FALSE;
-    if (!xs->counts.hostptr && v3d_mem_alloc(ogles2_device(), &xs->counts, 96) < 0)
-        memset(&xs->counts, 0, sizeof(xs->counts));
-    if (xs->counts.hostptr && (p = v3d_buffer_claim_memory(ctx->v3d->current_buf, 5))) {
-        p[0] = v3d_OP_PRIMITIVE_COUNTS_FEEDBACK; /* seven words, at a 32-byte boundary */
-        put32(p + 1, (((ULONG)xs->counts.hostptr + 31) & ~31UL) | v3d_STORE_PRIMITIVE_COUNTS);
+    if ((w = counts_words(xs)) != 0 && (p = v3d_buffer_claim_memory(ctx->v3d->current_buf, 5))) {
+        p[0] = v3d_OP_PRIMITIVE_COUNTS_FEEDBACK;
+        put32(p + 1, (ULONG)w | v3d_STORE_PRIMITIVE_COUNTS_AND_ZERO);
     }
-    TransformFeedbackSpecs(ctx->v3d, FALSE, 0);
+    if (fed) {
+        xs->specs_on = FALSE;
+        TransformFeedbackSpecs(ctx->v3d, FALSE, 0);
+    }
+}
+
+/* After the primitives of a draw whose counts only the binner knows (its
+ * job its own: draw.c flushed the open one before it): a geometry shader's
+ * that fed back (`fed`), or one GL_PRIMITIVES_GENERATED counts (a
+ * geometry shader's, a restarted or GPU-read command's). The job is
+ * flushed (its binning waited for) and the counts it stored at its end
+ * (ogles2_xfb_job_end) read: the primitives generated (word 4) for that
+ * query; with `fed`, those written (word 5) advance each buffer by their
+ * vertices, a primitive the begun mode's, and count in its query (Mesa's
+ * v3d_read_and_accumulate_primitive_counters). A job that did not bin
+ * leaves the words as set here: none. */
+void ogles2_xfb_gpu_counts(struct OGLES3Context *ctx, BOOL fed)
+{
+    struct OGLES3XfbState *xs = xs_get(ctx);
+    volatile ULONG *w = xs ? counts_words(xs) : 0;
+    ULONG gen = 0, written = 0, n, len = 32;
+    int k;
+    if (fed) {
+        DoCommand(ctx->v3d, v3d_OP_TRANSFORM_FEEDBACK_FLUSH_AND_COUNT);
+        ctx->xfb_draws++;
+    }
+    if (w) {
+        w[4] = w[5] = 0xFFFFFFFFUL; /* cleaned with the whole cache at the submission (job.c) */
+        ctx->job_counts = TRUE;
+    }
+    ogles2_job_flush(ctx, FALSE);
+    if (w) {
+        CachePostDMA((APTR)w, &len, 0);
+        if ((n = LE32(w[4])) != 0xFFFFFFFFUL)
+            gen = n;
+        if ((n = LE32(w[5])) != 0xFFFFFFFFUL)
+            written = n;
+    }
+    ogles2_query_gen_add(ctx, gen);
+    if (fed) {
+        struct OGLES3Xfb *o = xs->bound;
+        const struct OGLES3ImageXfb *x = o->program->image->xfb;
+        n = written * (o->mode == GL_TRIANGLES ? 3 : o->mode == GL_LINES ? 2 : 1);
+        for (k = 0; k < OGLES3_MAX_XFB_BUFFERS; k++)
+            if (x->stride[k])
+                o->written[k] += n;
+        ogles2_query_xfb_add(ctx, written);
+    }
 }

@@ -21,14 +21,24 @@ static BOOL has_surface(struct OGLES3Context *ctx)
 void ogles2_aglSwapBuffers(struct OGLES3Context *ctx)
 {
     ULONG t0, t1;
+    BOOL flip;
     if (!has_surface(ctx))
         return;
-    /* Vsync on a screen of our own, or the one a window is all of: the
-     * frame goes out at the refresh (display.c). */
-    if (ctx->display.vsync && (ctx->display.own_screen || ctx->display.direct))
+    ogles2_share_task_check(ctx);
+    /* Screen buffers (OGLES3_CCT_PISTORM_BUFFERS, display.c): the frame
+     * goes to the flip task, which waits for its render and shows it with
+     * ChangeScreenBuffer at the refresh (its own wait: no other), while
+     * this task builds the next frame. The render waited for here for a
+     * preserved colour (the next frame copies the picture) and without the
+     * task (the flip made here). A last job not left running (may_defer)
+     * has no render to wait for. Else vsync on a screen of our own, or the
+     * one a window is all of: the frame goes out at the refresh. */
+    flip = ctx->display.nbuf > 1;
+    if (!flip && ctx->display.vsync && (ctx->display.own_screen || ctx->display.direct))
         ogles2_display_wait_refresh(&ctx->display);
     if (ctx->rtg_draw) {
         ogles2_rtg_present(ctx);
+        ogles2_display_wait_done(&ctx->display);
         return;
     }
     if (ctx->nvidia.board) {
@@ -41,7 +51,25 @@ void ogles2_aglSwapBuffers(struct OGLES3Context *ctx)
         return;
     }
     ogles2_job_flush(ctx, TRUE);
+    ogles2_display_clean(&ctx->display); /* a blit into the screen with no job after it */
+    if (flip) {
+        if (ctx->swap_preserve || !ogles2_display_flips_on_task(&ctx->display))
+            ogles2_job_finish(ctx);
+        ogles2_display_flip(&ctx->display, ctx->swap_preserve, ctx->pend, ctx->pend_frame);
+    }
+    /* EGL_BUFFER_DESTROYED (context.c, swap_preserve): the next frame's
+     * first job of the default framebuffer does not load the colour, as
+     * after glDiscardFramebufferEXT(GL_COLOR_EXT) with no job open (fbo.c,
+     * discard). A flush within that frame keeps what it drew; framebuffer
+     * objects are not touched. */
+    if (!ctx->swap_preserve)
+        ctx->default_discarded |= OGLES3_DISCARD_COLOR;
     ogles2_display_wait_done(&ctx->display);
+    if (ctx->display.au_on && ogles2_display_auto_look(&ctx->display, ctx->pend && !ctx->pend_fb, ctx->pend_frame,
+                                                           ctx->n_swaps ? ogles2_clock_us() - ctx->t_last_swap : 0)) {
+        ogles2_job_finish(ctx); /* the picture whole, then three buffers from the next frame on */
+        ogles2_display_auto_switch(&ctx->display, ctx->swap_preserve);
+    }
     t0 = ogles2_clock_us();
     ogles2_display_present(&ctx->display);
     t1 = ogles2_clock_us();
@@ -92,19 +120,21 @@ void ogles2_aglSwapBuffers(struct OGLES3Context *ctx)
 
 void ogles2_glFlush(struct OGLES3Context *ctx)
 {
-    if (!has_surface(ctx))
-        return;
-    if (ctx->rtg_draw)
-        ogles2_rtg_enqueue(ctx->rtg_draw);
-    else if (nvidiaHasAsyncInterface(ctx->nvidia.card))
-        ogles2_nvidia_enqueue(ctx);
-    else
-        ogles2_job_flush(ctx, FALSE);
+    if (has_surface(ctx)) {
+        ogles2_share_task_check(ctx);
+        if (ctx->rtg_draw)
+            ogles2_rtg_enqueue(ctx->rtg_draw);
+        else if (nvidiaHasAsyncInterface(ctx->nvidia.card))
+            ogles2_nvidia_enqueue(ctx);
+        else
+            ogles2_job_flush(ctx, FALSE);
+    }
 }
 
 void ogles2_glFinish(struct OGLES3Context *ctx)
 {
     if (has_surface(ctx)) {
+        ogles2_share_task_check(ctx);
         if (ctx->rtg_draw) {
             ogles2_rtg_finish(ctx);
             return;
@@ -171,7 +201,7 @@ void ogles2_read_format(struct OGLES3Context *ctx, GLenum *format, GLenum *type)
 }
 
 static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei width, GLsizei height,
-                        GLenum format, GLenum type, void *pixels);
+                        GLenum format, GLenum type, void *pixels, ULONG room);
 
 /* ES 3.0: from the read framebuffer (fbo.c, ogles2_fbo_read_begin). */
 void ogles2_glReadPixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei width, GLsizei height,
@@ -181,12 +211,36 @@ void ogles2_glReadPixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei wi
     if (!ogles2_context_valid(ctx))
         return;
     saved = ogles2_fbo_read_begin(ctx);
-    read_pixels(ctx, x, y, width, height, format, type, pixels);
+    read_pixels(ctx, x, y, width, height, format, type, pixels, ~0UL);
     ogles2_fbo_read_end(ctx, saved);
 }
 
+/* KHR_ and EXT_robustness: at most bufSize bytes into the application's
+ * memory (GL_INVALID_OPERATION if the read needs more; a pixel pack
+ * buffer's bounds are its own, as Mesa's _mesa_validate_pbo_access). */
+void ogles2_glReadnPixelsEXT(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei width, GLsizei height,
+                             GLenum format, GLenum type, GLsizei bufSize, void *data)
+{
+    struct OGLES3Framebuffer *saved;
+    if (!ogles2_context_valid(ctx))
+        return;
+    if (bufSize < 0) {
+        ogles2_error(ctx, GL_INVALID_VALUE);
+        return;
+    }
+    saved = ogles2_fbo_read_begin(ctx);
+    read_pixels(ctx, x, y, width, height, format, type, data, (ULONG)bufSize);
+    ogles2_fbo_read_end(ctx, saved);
+}
+
+void ogles2_glReadnPixelsKHR(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei width, GLsizei height,
+                             GLenum format, GLenum type, GLsizei bufSize, void *data)
+{
+    ogles2_glReadnPixelsEXT(ctx, x, y, width, height, format, type, bufSize, data);
+}
+
 static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei width, GLsizei height,
-                        GLenum format, GLenum type, void *pixels)
+                        GLenum format, GLenum type, void *pixels, ULONG room)
 {
     LONG x0, y0, x1, y1;
     ULONG stride, bpp, rgba_stride;
@@ -227,10 +281,9 @@ static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei wid
     /* ES 3.0's pixel pack buffer: `pixels` is an offset into it. */
     if (width && height) {
         BOOL bad;
-        UBYTE *dst = ogles2_buffer_pixels(ctx, TRUE, (ULONG)pixels,
-                                          (ULONG)(ctx->pack.skip_rows + height - 1) * stride +
-                                              (ULONG)(ctx->pack.skip_pixels + width) * bpp, &bad);
-        if (bad) {
+        ULONG need = (ULONG)(ctx->pack.skip_rows + height - 1) * stride + (ULONG)(ctx->pack.skip_pixels + width) * bpp;
+        UBYTE *dst = ogles2_buffer_pixels(ctx, TRUE, (ULONG)pixels, need, &bad);
+        if (bad || (!dst && need > room)) { /* room: glReadnPixels' bufSize */
             ogles2_error(ctx, GL_INVALID_OPERATION);
             return;
         }
@@ -332,25 +385,28 @@ static void read_pixels(struct OGLES3Context *ctx, GLint x, GLint y, GLsizei wid
     if (!ok)
         ogles2_error(ctx, GL_INVALID_OPERATION); /* no readable color attachment or a failed transfer */
     else if (format == GL_BGRA_EXT) {
-        LONG i, j;
+        LONG i, j, n = x1 - x0;
         for (j = 0; j < y1 - y0; j++) {
-            UBYTE *s = rgba + (ULONG)j * rgba_stride, *d = first + (ULONG)j * stride;
-            for (i = 0; i < x1 - x0; i++, s += 4) {
-                UBYTE r = s[0], g = s[1], b = s[2], a = s[3];
-                UWORD v;
-                if (bpp == 4) { /* in place: B, G, R, A */
-                    s[0] = b;
-                    s[2] = r;
-                    continue;
+            ULONG *s = (ULONG *)(rgba + (ULONG)j * rgba_stride), c;
+            UWORD *d = (UWORD *)(first + (ULONG)j * stride);
+            if (bpp == 4) /* in place: B, G, R, A */
+                for (i = 0; i < n; i++, s++) {
+                    c = *s;
+                    *s = (c & 0x00ff00ffUL) | (c >> 16 & 0xff00) | (c & 0xff00) << 16;
                 }
-                /* The reversed packings hold blue in the lowest bits (EXT_read_format_bgra). */
-                if (type == GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT)
-                    v = (UWORD)((b >> 4) | ((g >> 4) << 4) | ((r >> 4) << 8) | ((a >> 4) << 12));
-                else
-                    v = (UWORD)((b >> 3) | ((g >> 3) << 5) | ((r >> 3) << 10) | ((a >> 7) << 15));
-                *(UWORD *)d = v; /* the 68k's own byte order, as GL's packed types are */
-                d += 2;
-            }
+            /* The reversed packings hold blue in the lowest bits
+             * (EXT_read_format_bgra), in the 68k's own byte order, as GL's
+             * packed types are. */
+            else if (type == GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT)
+                for (i = 0; i < n; i++) {
+                    c = *s++;
+                    *d++ = (UWORD)((c >> 12 & 15) | (c >> 16 & 0xf0) | (c >> 20 & 0xf00) | (c << 8 & 0xf000));
+                }
+            else
+                for (i = 0; i < n; i++) {
+                    c = *s++;
+                    *d++ = (UWORD)((c >> 11 & 31) | (c >> 14 & 0x3e0) | (c >> 17 & 0x7c00) | (c << 8 & 0x8000));
+                }
         }
     }
     if (bpp != 4)
@@ -381,6 +437,17 @@ void ogles2_glHint(struct OGLES3Context *ctx, GLenum target, GLenum mode)
  * were loaded (kept from a mid-frame flush, or a framebuffer object's) they
  * hold nothing before a job's first draw, so clearing only one there is
  * still exact. */
+/* A draw buffer's colour mask other than all four (EXT_draw_buffers_indexed:
+ * each its own). */
+static BOOL color_masked(const struct OGLES3State *s)
+{
+    int k;
+    for (k = 0; k < OGLES3_MAX_DRAW_BUFFERS; k++)
+        if (!(s->color_mask[k][0] && s->color_mask[k][1] && s->color_mask[k][2] && s->color_mask[k][3]))
+            return TRUE;
+    return FALSE;
+}
+
 static BOOL clear_partial(struct OGLES3Context *ctx, GLbitfield mask)
 {
     const struct OGLES3State *s = &ctx->state;
@@ -389,7 +456,7 @@ static BOOL clear_partial(struct OGLES3Context *ctx, GLbitfield mask)
              ctx->scissor[0] + ctx->scissor[2] < (GLint)ctx->fb_w ||
              ctx->scissor[1] + ctx->scissor[3] < (GLint)ctx->fb_h)) ||
            ((mask & GL_COLOR_BUFFER_BIT) &&
-            !(s->color_mask[0] && s->color_mask[1] && s->color_mask[2] && s->color_mask[3])) ||
+            color_masked(s)) ||
            ((mask & GL_DEPTH_BUFFER_BIT) && !s->depth_mask) ||
            ((mask & GL_STENCIL_BUFFER_BIT) && (s->stencil_write_mask[0] & 0xff) != 0xff) ||
            ((ctx->draw_fb || ctx->zs_saved) && ctx->fb_stencil_bits && ctx->fb_depth_bits &&
@@ -475,7 +542,7 @@ static void clear(struct OGLES3Context *ctx, GLbitfield mask, UBYTE rts, const U
         for (k = 0; k < 4 && x0 < x1 && y0 < y1; k++)
             if (cpu & (1 << k))
                 ogles2_fbo_fill(ctx, k, (int)x0, (int)y0, (int)(x1 - x0), (int)(y1 - y0), cv, is_int,
-                                ctx->state.color_mask);
+                                ctx->state.color_mask[k]);
         rts &= (UBYTE)~cpu;
         if (!rts)
             mask &= ~(GLbitfield)GL_COLOR_BUFFER_BIT;
@@ -659,13 +726,20 @@ static void set_window(struct OGLES3Context *ctx, struct Window *w)
     }
     if (ctx->nvidia.board && !ogles2_job_flush(ctx, TRUE))
         return;
+    /* Screen buffers: taken down first (the screen's own bitmap on display
+     * again), made again on whatever display the context ends with. */
+    ogles2_display_buffers_off(&ctx->display);
     old = ctx->display;
-    if (!ogles2_display_set_window(&ctx->display, w))
+    if (!ogles2_display_set_window(&ctx->display, w)) {
+        ogles2_display_buffers_on(&ctx->display);
         return;
+    }
     if (ctx->display.window == old.window && ctx->display.bitmap == old.bitmap &&
-        ctx->display.width == old.width && ctx->display.height == old.height)
+        ctx->display.width == old.width && ctx->display.height == old.height) {
+        ogles2_display_buffers_on(&ctx->display);
         return; /* the same window at the same size (a screen's bitmap, unlike
                  * an offscreen one, can be the same for another window) */
+    }
     if (ctx->nvidia.board) {
         struct BitMap *front = ctx->display.screen->RastPort.BitMap;
         BOOL sized = ctx->display.private_window ?
@@ -683,6 +757,7 @@ static void set_window(struct OGLES3Context *ctx, struct Window *w)
     } else if (ctx->display.rgb565 || !ogles2_display_v3d_target(&ctx->display)) {
         ogles2_display_drop(&ctx->display);
         ctx->display = old;
+        ogles2_display_buffers_on(&ctx->display);
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     } else if (ctx->display.width != old.width || ctx->display.height != old.height) {
@@ -690,12 +765,14 @@ static void set_window(struct OGLES3Context *ctx, struct Window *w)
         if (!ogles2_device_context_resize(ctx->v3d, ctx->display.width, ctx->display.height)) {
             ogles2_display_drop(&ctx->display); /* the new bitmap; the old display stays */
             ctx->display = old;
+            ogles2_display_buffers_on(&ctx->display);
             return;
         }
         ctx->width = ctx->display.width;
         ctx->height = ctx->display.height;
     }
     ogles2_display_drop(&old);
+    ogles2_display_buffers_on(&ctx->display);
     ogles2_fb_update(ctx);
     ogles2_log("aglSetParams2: window 0x%08lx, %ldx%ld%s", (ULONG)w, ctx->width, ctx->height,
                (ULONG)(ctx->display.direct ? ", all of its screen (no copy)" : ""));
@@ -726,6 +803,28 @@ void ogles2_aglSetParams2(struct OGLES3Context *ctx, struct TagItem *tags)
             if (t->ti_Data)
                 *(struct Window **)t->ti_Data =
                     ctx->display.input_window ? ctx->display.input_window : ctx->display.window;
+            break;
+        case OGLES3_CCT_PISTORM_SWAP_BEHAVIOR:
+            /* From the next aglSwapBuffers on (eglSurfaceAttrib's rule); a
+             * discard already made by the last one stays. */
+            if (t->ti_Data == OGLES3_SWAP_PRESERVED || t->ti_Data == OGLES3_SWAP_DESTROYED) {
+                ctx->swap_preserve = t->ti_Data == OGLES3_SWAP_PRESERVED;
+                ogles2_log("aglSetParams2: the colour %s by aglSwapBuffers",
+                           (ULONG)(ctx->swap_preserve ? "preserved" : "destroyed"));
+            } else {
+                ogles2_log("aglSetParams2: OGLES3_CCT_PISTORM_SWAP_BEHAVIOR 0x%08lx ignored", t->ti_Data);
+            }
+            break;
+        case OGLES3_CCT_PISTORM_BUFFERS:
+            ogles2_log("aglSetParams2: OGLES3_CCT_PISTORM_BUFFERS only at aglCreateContext2: ignored (%ld "
+                       "buffers stay)",
+                       (ULONG)(ctx->display.nbuf > 1 ? ctx->display.nbuf : 1));
+            break;
+        case OGLES3_CCT_PISTORM_PREPARE_TEXTURE:
+            ogles2_texture_prepare(ctx, (GLuint)t->ti_Data);
+            break;
+        case OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY:
+            ogles2_arrays_prepare(ctx, (GLenum)t->ti_Data);
             break;
         default:
             /* Retargeting and resizing come later in M1. */

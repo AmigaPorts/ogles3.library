@@ -7,6 +7,8 @@
 ;   With 4x multisampling:         Execute Run-M1 MSAA=1
 ;   Result images in the log:      Execute Run-M1 CASES=... IMAGES=1
 ;   Shader sources in the log:     Execute Run-M1 CASES=... SOURCES=1
+;   On a 640x480 screen of its own, not in a window (there
+;   ENV:OGLES3/Buffers applies): Execute Run-M1 LIST=fbo FULLSCREEN=1
 ;   Watched from the PC:           Execute Run-M1 CASES=... PROGRESS=1
 ;     (tools/amictl/deqp_watch.py: each case's start and end in
 ;     RAM:deqp-progress.txt, the library's log in RAM:ogles2.log, both read
@@ -14,7 +16,7 @@
 ; Nothing is installed. Output goes to results/: <NAME>.txt (what dEQP
 ; prints, with the totals at the end) and <NAME>.qpa (its full log); NAME
 ; is LIST's, else "deqp".
-.key CASES/K,LIST/K,NAME/K,MSAA/K,IMAGES/K,PROGRESS/K,SOURCES/K
+.key CASES/K,LIST/K,NAME/K,MSAA/K,IMAGES/K,PROGRESS/K,SOURCES/K,FULLSCREEN/K
 .def CASES dEQP-GLES3.info.*
 .def LIST ""
 .def NAME ""
@@ -22,6 +24,7 @@
 .def IMAGES 0
 .def PROGRESS 0
 .def SOURCES 0
+.def FULLSCREEN 0
 .bra {
 .ket }
 
@@ -67,6 +70,10 @@ Set DEQPCFG rgba8888d24s8ms0
 If {MSAA} EQ 1 VAL
   Set DEQPCFG rgba8888d24s8ms4
 EndIf
+Set DEQPVIS windowed
+If {FULLSCREEN} EQ 1 VAL
+  Set DEQPVIS fullscreen
+EndIf
 
 Echo ogles2 M8 run 2: $DEQPSEL >>M8R2:results/00-progress.txt
 Date >>M8R2:results/00-progress.txt
@@ -90,7 +97,7 @@ Echo dEQP-GLES3: $DEQPSEL
 Echo "  A 256x256 window on the Workbench screen, a test after another; each"
 Echo "  test's shaders are compiled on the Amiga the first time (a pause; kept"
 Echo "  in cache/). Ctrl-C stops it after the current test."
-M8R2:bin/deqp-gles3 $DEQPSEL --deqp-archive-dir=M8R2:bin --deqp-log-filename=M8R2:results/$DEQPNAME.qpa --deqp-log-images=$DEQPIMG --deqp-log-shader-sources=$DEQPSRC --deqp-surface-width=256 --deqp-surface-height=256 --deqp-gl-config-name=$DEQPCFG >M8R2:results/$DEQPNAME.txt
+M8R2:bin/deqp-gles3 $DEQPSEL --deqp-archive-dir=M8R2:bin --deqp-log-filename=M8R2:results/$DEQPNAME.qpa --deqp-log-images=$DEQPIMG --deqp-log-shader-sources=$DEQPSRC --deqp-surface-width=256 --deqp-surface-height=256 --deqp-gl-config-name=$DEQPCFG --deqp-visibility=$DEQPVIS >M8R2:results/$DEQPNAME.txt
 Echo "$DEQPNAME done" >>M8R2:results/00-progress.txt
 If {PROGRESS} EQ 1 VAL
   Copy RAM:deqp-progress.txt M8R2:results/ QUIET
@@ -102,10 +109,14 @@ UnSet DEQPNAME
 UnSet DEQPCFG
 UnSet DEQPIMG
 UnSet DEQPSRC
+UnSet DEQPVIS
 
 CD M8R2:
 UnSetEnv OGLES3/LogFile
 Assign OGLES3Cache:
+If EXISTS SYS:OGLES3Cache ; the installed one back (Install-ogles3)
+  Assign OGLES3Cache: SYS:OGLES3Cache
+EndIf
 Assign LIBS: M8R2:libs REMOVE
 If NOT EXISTS M8R2:results/notes.txt
   Copy M8R2:notes-template.txt M8R2:results/notes.txt

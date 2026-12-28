@@ -49,16 +49,17 @@ V3D_SRC   := v3d_assembler v3d_clbuf v3d_commands v3d_context v3d_device v3d_fra
              v3d_mem_allocvec v3d_submit_timeout v3d_texture v3d_debug v3d_gpu_lock v3d_tfu v3d_csd
 V3D_OBJ   := $(V3D_SRC:%=$(B)/obj/v3dcore/%.o)
 V3D_HDR   := $(wildcard v3dcore/include/*.h v3dcore/hw/*.h)
+OGLES3_HDR := $(wildcard ogles3/*.h) v3dp/v3dglsl_port.h
 
 GEN_STAMP := $(B)/gen/.stamp
 LIB_SRC   := ogles3/library.c ogles3/log.c ogles3/context.c ogles3/nvidia_target.c ogles3/nvidia_draw.c ogles3/nvidia_batch.c ogles3/nvidia_compiler.c ogles3/nvidia_cache.c ogles3/device.c ogles3/runtime.c \
              ogles3/state.c ogles3/display.c ogles3/job.c ogles3/frame.c ogles3/program.c \
              ogles3/draw.c ogles3/v3dp.c ogles3/blake3.c ogles3/texture.c \
-             ogles3/buffer.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
+             ogles3/buffer.c ogles3/convert.c ogles3/texels.c ogles3/compiler.c ogles3/fbo.c ogles3/copy.c ogles3/share.c \
              ogles3/debug.c ogles3/debug_khr.c ogles3/gles2_ext.c ogles3/variant_key.c ogles3/vao.c ogles3/sync.c ogles3/query.c ogles3/blit.c ogles3/xfb.c \
              ogles3/compute.c ogles3/rtg_owner.c ogles3/rtg_draw.c ogles3/rtg_program.c
 # Library files that use v3dcore directly
-V3D_USERS := device job draw v3dp texture buffer fbo share sync query xfb compute
+V3D_USERS := device job draw v3dp texture texels buffer fbo share sync query xfb compute
 GEN_LIB   := $(B)/gen/ogles3/dispatch_table.c $(B)/gen/ogles3/stubs.c
 CLIENT_SRC := client/ogles3_open.c client/agl.c
 GEN_CLIENT := $(B)/gen/client/agl_gen.c $(B)/gen/client/procaddr.c
@@ -71,7 +72,7 @@ CLIENT_OBJ := $(patsubst %.c,$(B)/obj/%.o,$(CLIENT_SRC)) $(B)/obj/client/lvo.o \
 .PHONY: all gen clean vbcc
 all: $(B)/fpcheck.ok $(B)/libv3dcore.a $(B)/ogles3.library $(B)/libogles3.a $(B)/tests/abi_layout $(B)/tests/smoke \
      $(B)/tests/abi_probe $(B)/tests/m1_clear $(B)/tests/m1_probe $(B)/tests/m1_draw $(B)/tests/m1_hwprobe $(B)/tests/m1_soak $(B)/tests/m2_link $(B)/tests/m2_texture $(B)/tests/m2_elements $(B)/tests/m2_buffers $(B)/tests/m4_stress $(B)/tests/m4_depth $(B)/tests/m4_setbitmap $(B)/tests/gears_gles2 $(B)/tests/cachetime $(B)/tests/emuspeed $(B)/tests/m5_fbo \
-     $(B)/tests/rtt_churn $(B)/tests/m6_share $(B)/tests/m6_tasks $(B)/tests/m6_ext $(B)/tests/m6_tfu $(B)/tests/m6_flip $(B)/tests/m6_vsync $(B)/tests/m6_msaa $(B)/tests/m7_points $(B)/tests/m7_s3tc $(B)/tests/m7_clip $(B)/tests/m7_mrt $(B)/tests/m7_half $(B)/tests/m7_copy $(B)/tests/m8_es3 $(B)/tests/m8_draw $(B)/tests/m8_es31 $(B)/tests/m8_indirect $(B)/cmd/OGLES3Log $(B)/amictl/amictld \
+     $(B)/tests/rtt_churn $(B)/tests/m6_share $(B)/tests/m6_tasks $(B)/tests/m6_ext $(B)/tests/m6_tfu $(B)/tests/m9_tilestate $(B)/tests/m6_flip $(B)/tests/m6_vsync $(B)/tests/m6_msaa $(B)/tests/m7_points $(B)/tests/m7_s3tc $(B)/tests/m7_clip $(B)/tests/m7_mrt $(B)/tests/m7_half $(B)/tests/m7_copy $(B)/tests/m8_es3 $(B)/tests/m8_draw $(B)/tests/m8_es31 $(B)/tests/m8_indirect $(B)/tests/m8_queue $(B)/tests/m8_updates $(B)/tests/m8_blit $(B)/cmd/OGLES3Log $(B)/amictl/amictld \
      $(B)/amictl/v3dglslc-remote
 
 # ---- generated code (plan section 6.6). Re-run when the inputs or the set of
@@ -112,7 +113,7 @@ $(B)/libv3dcore.a: $(V3D_OBJ)
 	$(AR) rcs $@ $^
 
 # ---- library
-$(V3D_USERS:%=$(B)/obj/ogles3/%.o): $(B)/obj/ogles3/%.o: ogles3/%.c ogles3/ogles3_internal.h $(V3D_HDR) $(GEN_STAMP) Makefile
+$(V3D_USERS:%=$(B)/obj/ogles3/%.o): $(B)/obj/ogles3/%.o: ogles3/%.c $(OGLES3_HDR) $(V3D_HDR) $(GEN_STAMP) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -Iv3dcore/include -Iv3dcore/hw -c $< -o $@
 $(B)/obj/ogles3/start.o: ogles3/start.s
@@ -121,7 +122,7 @@ $(B)/obj/ogles3/start.o: ogles3/start.s
 # The implementations of libc functions must not be optimized into calls to themselves.
 $(B)/obj/ogles3/runtime.o: CFLAGS += -ffreestanding
 $(B)/obj/ogles3/nvidia_compiler.o: ogles3/gm206_compiler_port.h
-$(B)/obj/ogles3/%.o: ogles3/%.c ogles3/ogles3_internal.h $(GEN_STAMP) Makefile
+$(B)/obj/ogles3/%.o: ogles3/%.c $(OGLES3_HDR) $(GEN_STAMP) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -c $< -o $@
 $(B)/obj/gen/%.o: $(B)/gen/ogles3/%.c $(GEN_STAMP) Makefile
@@ -237,6 +238,14 @@ $(B)/tests/m8_es31: tests/m8_es31/m8_es31.c $(B)/libogles3.a
 $(B)/tests/m8_indirect: tests/m8_indirect/m8_indirect.c $(B)/libogles3.a
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) $< -L$(B) -logles3 -o $@
+# Random changes of buffers and textures between draws, and blits, against a
+# model and the CPU's (docs/GLES3_PLAN.md, "What else was slow"; package m8-5)
+$(B)/tests/m8_updates: tests/m8_updates/m8_updates.c $(B)/libogles3.a
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -fno-builtin $(INC) $< -L$(B) -logles3 -o $@
+$(B)/tests/m8_blit: tests/m8_blit/m8_blit.c $(B)/libogles3.a
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -fno-builtin $(INC) $< -L$(B) -logles3 -o $@
 # The GLES3 headers with <proto/ogles3.h> in every order (docs/GLES3_PLAN.md
 # §3): GCC 6.5 and GCC 16 with -Werror, vbcc without a message but its
 # warnings inside Khronos' headers (gl2ext.h's GL_MESA_sampler_objects repeats
@@ -273,6 +282,14 @@ $(B)/tests/gears_gles2: tests/perf/gears_gles2.c tests/perf/perf_gears.h tests/p
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -fno-builtin $(INC) $< -L$(B) -logles3 -lm881 -o $@
 $(B)/tests/rtt_churn: tests/perf/rtt_churn.c tests/perf/perf_gears.h tests/perf/perf_target.h $(B)/libogles3.a
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -fno-builtin $(INC) $< -L$(B) -logles3 -lm881 -o $@
+# the binner's tile state address (ogles2 issue 7; package m9-1)
+$(B)/tests/m9_tilestate: tests/m9_tilestate/m9_tilestate.c tests/common/smooth_shaders.h $(B)/libogles3.a
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(INC) $< -L$(B) -logles3 -o $@
+# job.c's render chain (from ogles2pi3's m8_queue; package m8-7)
+$(B)/tests/m8_queue: tests/m8_queue/m8_queue.c tests/perf/perf_target.h tests/common/tex_shaders.h $(B)/libogles3.a
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -fno-builtin $(INC) $< -L$(B) -logles3 -lm881 -o $@
 
@@ -372,7 +389,7 @@ builtin-shaders: $(B)/tools/mkshaders
 V3DGLSLC ?= $(HOME)/ogles2-build/v3dglslc/host/v3dglslc
 .PHONY: test-v3dp
 test-v3dp: $(B)/v3dp/.stamp
-$(B)/v3dp/.stamp: $(wildcard tests/common/*.h) tools/v3dp_tests/emit.c v3dp/v3dp_hashname.py \
+$(B)/v3dp/.stamp: $(wildcard tests/common/*.h) tools/v3dp_tests/emit.c tools/v3dp_tests/separable_gs.py v3dp/v3dp_hashname.py \
                $(wildcard tools/v3dglslc/test/shaders/*)
 	@mkdir -p $(B)/v3dp/src
 	rm -f $(B)/v3dp/*.v3dp $(B)/v3dp/*.v3dw
@@ -387,10 +404,12 @@ $(B)/v3dp/.stamp: $(wildcard tests/common/*.h) tools/v3dp_tests/emit.c v3dp/v3dp
 	    tools/v3dglslc/test/shaders/es3inst.* tools/v3dglslc/test/shaders/es3int.* \
 	    tools/v3dglslc/test/shaders/es3utex.* tools/v3dglslc/test/shaders/es3itex.* \
 	    tools/v3dglslc/test/shaders/es3rt.* tools/v3dglslc/test/shaders/es3xfb.* tools/v3dglslc/test/shaders/es3tfub.* \
-	    tools/v3dglslc/test/shaders/es31cs.comp tools/v3dglslc/test/shaders/es31oob.comp tools/v3dglslc/test/shaders/es31ac.comp tools/v3dglslc/test/shaders/es31img.comp tools/v3dglslc/test/shaders/es31tex32.comp tools/v3dglslc/test/shaders/es31xchg.comp tools/v3dglslc/test/shaders/es31aoa.comp tools/v3dglslc/test/shaders/es31gpu.comp tools/v3dglslc/test/shaders/es31di.* tools/v3dglslc/test/shaders/es31frag.* tools/v3dglslc/test/shaders/es31loc.* tools/v3dglslc/test/shaders/es31ms.* $(B)/v3dp/src/
+	    tools/v3dglslc/test/shaders/es31cs.comp tools/v3dglslc/test/shaders/es31oob.comp tools/v3dglslc/test/shaders/es31ac.comp tools/v3dglslc/test/shaders/es31img.comp tools/v3dglslc/test/shaders/es31tex32.comp tools/v3dglslc/test/shaders/es31xchg.comp tools/v3dglslc/test/shaders/es31aoa.comp tools/v3dglslc/test/shaders/es31gpu.comp tools/v3dglslc/test/shaders/es31di.* tools/v3dglslc/test/shaders/es31frag.* tools/v3dglslc/test/shaders/es31loc.* tools/v3dglslc/test/shaders/es31ms.* tools/v3dglslc/test/shaders/es32* $(B)/v3dp/src/
 	cd $(B)/v3dp/src && ../emit && for v in *.vert; do \
-	    $(V3DGLSLC) -o .. $$([ -f $${v%.vert}.link ] && echo -b $${v%.vert}.link) $$v $${v%.vert}.frag || exit 1; done && \
-	    for c in *.comp; do $(V3DGLSLC) -o .. $$c || exit 1; done
+	    $(V3DGLSLC) -o .. $$([ -f $${v%.vert}.link ] && echo -b $${v%.vert}.link) $$v \
+	        $$([ -f $${v%.vert}.geom ] && echo $${v%.vert}.geom) $${v%.vert}.frag || exit 1; done && \
+	    for c in *.comp; do $(V3DGLSLC) -o .. $$c || exit 1; done && \
+	    $(PYTHON) "$(CURDIR)/tools/v3dp_tests/separable_gs.py" $(V3DGLSLC) . ..
 	$(PYTHON) v3dp/v3dp_hashname.py $(B)/v3dp/*.v3dp $$(ls $(B)/v3dp/*.v3dw 2>/dev/null)
 	touch $@
 

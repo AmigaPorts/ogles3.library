@@ -1,17 +1,19 @@
-ogles3 SDL archive: SDL2 and SDL3 for AmigaOS 3 with OpenGL ES 3.1
-==================================================================
+ogles3 SDL archive: SDL2 and SDL3 for AmigaOS 3 with OpenGL ES 3.1+
+===================================================================
 
 SDL2 (2.33.0) and SDL3 (3.4.14) for 68k AmigaOS 3, built from Steffen
 Haeuser's SDL2_68k and SDL3_68k with the ogles3 project's OpenGL ES
-backend: SDL programs draw through the PiStorm's GPU (ogles3.library 1.0,
-release 1.0).
+backend: SDL programs draw through the PiStorm's GPU (ogles3.library 1.3,
+release 1.1).
 
   - SDL's 2D API (SDL_Renderer, textures, rotation, blending) is drawn by
     the GPU through SDL's GLES2 renderer ("opengles2"), with no GL code in
     the program.
   - A program that asks SDL for an OpenGL ES context (profile ES, version
     2.0, 3.0 or 3.1) gets one from ogles3.library: 2.0 gives OpenGL ES
-    2.0, 3.0 and 3.1 give OpenGL ES 3.1; 3.2 is refused with SDL's error.
+    2.0, 3.0 and 3.1 give OpenGL ES 3.1; 3.2 is refused with SDL's error
+    (its features are extensions of a 3.1 context: geometry shaders and
+    others).
     Its own shaders, framebuffer objects, vsync (SDL_GL_SetSwapInterval),
     windows resized without losing the context.
   - Any other GL request goes to minigl.library, as in the SDL_68k
@@ -62,15 +64,15 @@ SDL's GLES2 renderer, and most GLES programs, write shaders at run time:
 the first run compiles each one with the shader compiler (LIBS:v3dglslc3,
 about a second each) and keeps the result in OGLES3Cache: (or T:); later
 runs load it. To ship a program without the compiler, run it once and ship
-the .v3dp and .v3ds files from the cache in a shaders/ drawer beside it
+the files from the cache's drawers in a shaders/ drawer beside it
 (SDK/doc/GettingStarted.txt, section on shaders).
 
 Requirements
 --------
 
 A PiStorm with a Raspberry Pi 4B or CM4, Emu68, AmigaOS 3.x, an RTG system
-(Picasso96 or CyberGraphX) and a 32-bit RTG screen; ogles3.library 1.0 and
-its shader compiler.
+(Picasso96 or CyberGraphX) and a 32-bit RTG screen; ogles3.library 1.1 or
+newer and its shader compiler.
 
 Licences
 --------

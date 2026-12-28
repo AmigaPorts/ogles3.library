@@ -13,7 +13,11 @@
  * GL_DEPTH_STENCIL_TEXTURE_MODE, the GL_TEXTURE_2D_MULTISAMPLE target (no
  * sampler state, base level 0), glBindProgramPipeline(0), the image units
  * (glBindImageTexture's errors, the GL_IMAGE_BINDING_* queries); the same
- * refused in an ES 3.0 context.
+ * refused in an ES 3.0 context. EXT_geometry_shader (docs/GLES3_PLAN.md
+ * item 9): the extension, its limits, a vertex + geometry + fragment
+ * program linked from its file (shaders/es32gs.*, `make test-v3dp`; the
+ * library's program hash against the compiler's), its queries, layered
+ * framebuffer attachments and their completeness.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +26,7 @@
 #include <proto/exec.h>
 #include <proto/ogles3.h>
 #include <GLES3/gl31.h>
+#include <GLES2/gl2ext.h> /* EXT_geometry_shader's enums */
 
 static int failures, checks;
 
@@ -49,6 +54,13 @@ static GLint get_int(GLenum pname)
 {
     GLint v = -12345;
     glGetIntegerv(pname, &v);
+    return v;
+}
+
+static GLint get_tex_level(GLenum target, GLint level, GLenum pname)
+{
+    GLint v = -1;
+    glGetTexLevelParameteriv(target, level, pname, &v);
     return v;
 }
 
@@ -83,6 +95,20 @@ static void print_limits(void)
         L(GL_MAX_PROGRAM_TEXTURE_GATHER_OFFSET), L(GL_MAX_SAMPLE_MASK_WORDS), L(GL_MAX_COLOR_TEXTURE_SAMPLES),
         L(GL_MAX_DEPTH_TEXTURE_SAMPLES), L(GL_MAX_INTEGER_SAMPLES), L(GL_MAX_VERTEX_ATTRIB_RELATIVE_OFFSET),
         L(GL_MAX_VERTEX_ATTRIB_BINDINGS), L(GL_MAX_VERTEX_ATTRIB_STRIDE),
+        /* EXT_geometry_shader's, by `-L`'s ES 3.2 names */
+        { GL_MAX_GEOMETRY_INPUT_COMPONENTS_EXT, "GL_MAX_GEOMETRY_INPUT_COMPONENTS" },
+        { GL_MAX_GEOMETRY_OUTPUT_COMPONENTS_EXT, "GL_MAX_GEOMETRY_OUTPUT_COMPONENTS" },
+        { GL_MAX_GEOMETRY_TEXTURE_IMAGE_UNITS_EXT, "GL_MAX_GEOMETRY_TEXTURE_IMAGE_UNITS" },
+        { GL_MAX_GEOMETRY_OUTPUT_VERTICES_EXT, "GL_MAX_GEOMETRY_OUTPUT_VERTICES" },
+        { GL_MAX_GEOMETRY_TOTAL_OUTPUT_COMPONENTS_EXT, "GL_MAX_GEOMETRY_TOTAL_OUTPUT_COMPONENTS" },
+        { GL_MAX_GEOMETRY_UNIFORM_COMPONENTS_EXT, "GL_MAX_GEOMETRY_UNIFORM_COMPONENTS" },
+        { GL_MAX_GEOMETRY_UNIFORM_BLOCKS_EXT, "GL_MAX_GEOMETRY_UNIFORM_BLOCKS" },
+        { GL_MAX_COMBINED_GEOMETRY_UNIFORM_COMPONENTS_EXT, "GL_MAX_COMBINED_GEOMETRY_UNIFORM_COMPONENTS" },
+        { GL_MAX_GEOMETRY_SHADER_INVOCATIONS_EXT, "GL_MAX_GEOMETRY_SHADER_INVOCATIONS" },
+        { GL_MAX_GEOMETRY_IMAGE_UNIFORMS_EXT, "GL_MAX_GEOMETRY_IMAGE_UNIFORMS" },
+        { GL_MAX_GEOMETRY_ATOMIC_COUNTER_BUFFERS_EXT, "GL_MAX_GEOMETRY_ATOMIC_COUNTER_BUFFERS" },
+        { GL_MAX_GEOMETRY_ATOMIC_COUNTERS_EXT, "GL_MAX_GEOMETRY_ATOMIC_COUNTERS" },
+        { GL_MAX_GEOMETRY_SHADER_STORAGE_BLOCKS_EXT, "GL_MAX_GEOMETRY_SHADER_STORAGE_BLOCKS" },
     };
     static const struct { GLenum e; const char *name; } indexed[] = {
         L(GL_MAX_COMPUTE_WORK_GROUP_COUNT), L(GL_MAX_COMPUTE_WORK_GROUP_SIZE),
@@ -330,6 +356,406 @@ static void in_es30(void)
 /* KHR_debug (GLES3 plan §7, item 7): a callback's message for an error,
  * the log without one, an inserted message, a debug group's push and pop
  * messages and its stack errors, a filter, labels and the limits. */
+/* A shader from shaders/ in the current directory (tools/v3dglslc/test/shaders,
+ * whose programs `make test-v3dp` compiles into files named by their hash). */
+static char *read_text(const char *name)
+{
+    char path[64];
+    FILE *f;
+    long n;
+    char *s;
+    snprintf(path, sizeof(path), "shaders/%s", name);
+    if (!(f = fopen(path, "rb")))
+        return 0;
+    fseek(f, 0, SEEK_END);
+    n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    s = malloc(n + 1);
+    if (s && fread(s, 1, n, f) != (size_t)n) {
+        free(s);
+        s = 0;
+    }
+    if (s)
+        s[n] = 0;
+    fclose(f);
+    return s;
+}
+
+static GLenum fb_status(void)
+{
+    return glCheckFramebufferStatus(GL_FRAMEBUFFER);
+}
+
+static GLint layered(GLenum attachment)
+{
+    GLint v = -1;
+    glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_LAYERED_EXT, &v);
+    return v;
+}
+
+static void geometry(void)
+{
+    static const char *const names[3] = { "es32gs.vert", "es32gs.geom", "es32gs.frag" };
+    static const GLenum types[3] = { GL_VERTEX_SHADER, GL_GEOMETRY_SHADER_EXT, GL_FRAGMENT_SHADER };
+    GLint n = 0, i, ext = 0, ok = 0, v[4] = { -1, -1, -1, -1 };
+    GLuint p, t[3], fb;
+
+    glGetIntegerv(GL_NUM_EXTENSIONS, &n);
+    for (i = 0; i < n; i++)
+        if (!strcmp((const char *)glGetStringi(GL_EXTENSIONS, (GLuint)i), "GL_EXT_geometry_shader"))
+            ext = 1;
+    check(ext, "geometry: GL_EXT_geometry_shader offered");
+    check(get_int(GL_MAX_FRAMEBUFFER_LAYERS_EXT) == 256 &&
+              get_int(GL_LAYER_PROVOKING_VERTEX_EXT) == GL_UNDEFINED_VERTEX_EXT && glGetError() == GL_NO_ERROR,
+          "geometry: 256 framebuffer layers, the layer's provoking vertex undefined");
+
+    p = glCreateProgram();
+    for (i = 0; i < 3; i++) {
+        char *src = read_text(names[i]);
+        GLuint s;
+        if (!src) {
+            printf("     (no shaders/%s)\n", names[i]);
+            continue;
+        }
+        s = glCreateShader(types[i]);
+        glShaderSource(s, 1, (const GLchar *const *)&src, 0);
+        glCompileShader(s);
+        glAttachShader(p, s);
+        glDeleteShader(s);
+        free(src);
+    }
+    glGetProgramiv(p, GL_ATTACHED_SHADERS, v);
+    check(v[0] == 3 && glGetError() == GL_NO_ERROR, "geometry: a geometry shader made and attached");
+    glLinkProgram(p);
+    glGetProgramiv(p, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        char log[256];
+        log[0] = 0;
+        glGetProgramInfoLog(p, sizeof(log), 0, log);
+        printf("     link es32gs: %s\n", log);
+    }
+    check(ok, "geometry: a vertex, geometry and fragment program links from its file");
+    if (ok) {
+        GLenum props[3] = { GL_REFERENCED_BY_VERTEX_SHADER, GL_REFERENCED_BY_GEOMETRY_SHADER_EXT,
+                            GL_REFERENCED_BY_FRAGMENT_SHADER };
+        GLint a[3] = { -1, -1, -1 }, b[3] = { -1, -1, -1 };
+        glGetProgramiv(p, GL_GEOMETRY_LINKED_VERTICES_OUT_EXT, &v[0]);
+        glGetProgramiv(p, GL_GEOMETRY_LINKED_INPUT_TYPE_EXT, &v[1]);
+        glGetProgramiv(p, GL_GEOMETRY_LINKED_OUTPUT_TYPE_EXT, &v[2]);
+        glGetProgramiv(p, GL_GEOMETRY_SHADER_INVOCATIONS_EXT, &v[3]);
+        check(v[0] == 3 && v[1] == GL_TRIANGLES && v[2] == GL_TRIANGLE_STRIP && v[3] == 2 &&
+                  glGetError() == GL_NO_ERROR,
+              "geometry: its layout (3 vertices, triangles in, a strip out, 2 invocations)");
+        glGetProgramResourceiv(p, GL_UNIFORM, glGetProgramResourceIndex(p, GL_UNIFORM, "gscale"), 3, props, 3, 0, a);
+        glGetProgramResourceiv(p, GL_UNIFORM, glGetProgramResourceIndex(p, GL_UNIFORM, "tint"), 3, props, 3, 0, b);
+        check(a[0] == 0 && a[1] == 1 && a[2] == 0 && b[0] == 0 && b[1] == 0 && b[2] == 1 &&
+                  glGetError() == GL_NO_ERROR,
+              "geometry: each uniform referenced by its own stage");
+        glUseProgram(p);
+        glUniform1f(glGetUniformLocation(p, "gscale"), 2.0f);
+        {
+            GLfloat f = 0.0f;
+            glGetUniformfv(p, glGetUniformLocation(p, "gscale"), &f);
+            check(f == 2.0f && glGetError() == GL_NO_ERROR, "geometry: the geometry stage's uniform set and read");
+        }
+        glUseProgram(0);
+    }
+    glDeleteProgram(p);
+
+    glGenTextures(3, t);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, t[0]);
+    glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, 16, 16, 4);
+    glBindTexture(GL_TEXTURE_2D, t[1]);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, 16, 16);
+    glBindTexture(GL_TEXTURE_3D, t[2]);
+    glTexStorage3D(GL_TEXTURE_3D, 1, GL_RGBA8, 16, 16, 8);
+    glGenFramebuffers(1, &fb);
+    glBindFramebuffer(GL_FRAMEBUFFER, fb);
+    glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, t[0], 0);
+    check(layered(GL_COLOR_ATTACHMENT0) == GL_TRUE && fb_status() == GL_FRAMEBUFFER_COMPLETE &&
+              glGetError() == GL_NO_ERROR,
+          "layered: a 2D array attached layered, complete");
+    glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, t[1], 0);
+    check(layered(GL_COLOR_ATTACHMENT1) == GL_FALSE && fb_status() == GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS_EXT,
+          "layered: a 2D texture beside it (not layered): GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS");
+    glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, t[2], 0);
+    check(layered(GL_COLOR_ATTACHMENT1) == GL_TRUE && fb_status() == GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS_EXT,
+          "layered: a 3D texture beside a 2D array: GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS");
+    glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, t[2], 0, 3);
+    check(layered(GL_COLOR_ATTACHMENT1) == GL_FALSE && fb_status() == GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS_EXT,
+          "layered: a layer beside a layered attachment: GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS");
+    glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, 0, 0);
+    check(fb_status() == GL_FRAMEBUFFER_COMPLETE && glGetError() == GL_NO_ERROR, "layered: detached, complete again");
+    glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, 4321, 0);
+    check(glGetError() == GL_INVALID_OPERATION, "layered: no such texture: GL_INVALID_OPERATION");
+    glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, t[0], -1);
+    check(glGetError() == GL_INVALID_VALUE, "layered: level -1: GL_INVALID_VALUE");
+    glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, 0, 0);
+    glFramebufferParameteri(GL_FRAMEBUFFER, GL_FRAMEBUFFER_DEFAULT_LAYERS_EXT, 6);
+    glGetFramebufferParameteriv(GL_FRAMEBUFFER, GL_FRAMEBUFFER_DEFAULT_LAYERS_EXT, v);
+    check(v[0] == 6 && glGetError() == GL_NO_ERROR, "layered: GL_FRAMEBUFFER_DEFAULT_LAYERS set and read");
+    glFramebufferParameteri(GL_FRAMEBUFFER, GL_FRAMEBUFFER_DEFAULT_LAYERS_EXT, 257);
+    check(glGetError() == GL_INVALID_VALUE, "layered: 257 default layers: GL_INVALID_VALUE");
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glDeleteFramebuffers(1, &fb);
+    glDeleteTextures(3, t);
+
+    /* layered depth and stencil, and depth by a cube map's face or an
+     * array's layer */
+    {
+        GLuint zt[4], f2;
+        glGenTextures(4, zt);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, zt[0]);
+        glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, 16, 16, 4);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, zt[1]);
+        glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_DEPTH_COMPONENT32F, 16, 16, 4);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, zt[2]);
+        glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_DEPTH24_STENCIL8, 16, 16, 4);
+        glBindTexture(GL_TEXTURE_CUBE_MAP, zt[3]);
+        glTexStorage2D(GL_TEXTURE_CUBE_MAP, 1, GL_DEPTH_COMPONENT24, 16, 16);
+        check(glGetError() == GL_NO_ERROR, "layered depth: the textures made");
+        glGenFramebuffers(1, &f2);
+        glBindFramebuffer(GL_FRAMEBUFFER, f2);
+        glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, zt[0], 0);
+        glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, zt[1], 0);
+        check(layered(GL_DEPTH_ATTACHMENT) == GL_TRUE && fb_status() == GL_FRAMEBUFFER_COMPLETE &&
+                  glGetError() == GL_NO_ERROR,
+              "layered depth: a DEPTH_COMPONENT32F array's layers with a layered colour array, complete");
+        glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, 0, 0);
+        glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, zt[2], 0);
+        check(layered(GL_STENCIL_ATTACHMENT) == GL_TRUE && fb_status() == GL_FRAMEBUFFER_COMPLETE &&
+                  glGetError() == GL_NO_ERROR,
+              "layered depth: a DEPTH24_STENCIL8 array as depth and stencil, complete");
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, zt[2], 0, 2);
+        check(layered(GL_DEPTH_ATTACHMENT) == GL_FALSE &&
+                  fb_status() == GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS_EXT,
+              "layered depth: one layer of it beside layered colour: GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS");
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, zt[0], 0, 1);
+        check(fb_status() == GL_FRAMEBUFFER_COMPLETE && glGetError() == GL_NO_ERROR,
+              "depth: a colour layer and a depth-stencil array's layer, complete");
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, zt[2], 0, 3);
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, zt[2], 0, 2);
+        check(fb_status() == GL_FRAMEBUFFER_UNSUPPORTED,
+              "depth: depth and stencil from two layers of one texture: not one image (unsupported)");
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, zt[3], 0);
+        check(fb_status() == GL_FRAMEBUFFER_COMPLETE && glGetError() == GL_NO_ERROR,
+              "depth: a depth cube map's face, complete");
+        glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, zt[0], 0);
+        glFramebufferTextureEXT(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, zt[3], 0);
+        check(layered(GL_DEPTH_ATTACHMENT) == GL_TRUE && fb_status() == GL_FRAMEBUFFER_COMPLETE &&
+                  glGetError() == GL_NO_ERROR,
+              "layered depth: a depth cube map's faces with a colour array's layers, complete");
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDeleteFramebuffers(1, &f2);
+        glDeleteTextures(4, zt);
+    }
+
+    /* separable programs with a geometry stage (their files: make test-v3dp's
+     * separable_gs.py), in a program pipeline */
+    {
+        static const char *const names[2] = { "es32gs.vert", "es32gs.geom" };
+        static const GLenum types[2] = { GL_VERTEX_SHADER, GL_GEOMETRY_SHADER_EXT };
+        GLuint sp[2], pipe;
+        GLint ok[2] = { 0, 0 }, j, v = -1;
+        for (i = 0; i < 2; i++) {
+            sp[i] = glCreateProgram();
+            glProgramParameteri(sp[i], GL_PROGRAM_SEPARABLE, GL_TRUE);
+            for (j = i ? 0 : 1; j < 2; j++) { /* sp[0]: the geometry shader; sp[1]: both */
+                char *src = read_text(names[j]);
+                GLuint s;
+                if (!src) {
+                    printf("     (no shaders/%s)\n", names[j]);
+                    continue;
+                }
+                s = glCreateShader(types[j]);
+                glShaderSource(s, 1, (const GLchar *const *)&src, 0);
+                glCompileShader(s);
+                glAttachShader(sp[i], s);
+                glDeleteShader(s);
+                free(src);
+            }
+            glLinkProgram(sp[i]);
+            glGetProgramiv(sp[i], GL_LINK_STATUS, &ok[i]);
+            if (!ok[i]) {
+                char log[256];
+                log[0] = 0;
+                glGetProgramInfoLog(sp[i], sizeof(log), 0, log);
+                printf("     link %d: %s\n", (int)i, log);
+            }
+        }
+        check(ok[0] && ok[1], "geometry: separable programs, a geometry shader alone and with a vertex shader, link");
+        if (ok[0] && ok[1]) {
+            GLenum prop = GL_REFERENCED_BY_GEOMETRY_SHADER_EXT;
+            glGetProgramResourceiv(sp[0], GL_UNIFORM, glGetProgramResourceIndex(sp[0], GL_UNIFORM, "gscale"), 1, &prop,
+                                   1, 0, &v);
+            check(v == 1 && glGetError() == GL_NO_ERROR, "geometry: the geometry program's uniform is its stage's");
+            glGenProgramPipelines(1, &pipe);
+            glUseProgramStages(pipe, GL_GEOMETRY_SHADER_BIT_EXT, sp[0]);
+            glGetProgramPipelineiv(pipe, GL_GEOMETRY_SHADER_EXT, &v);
+            check(v == (GLint)sp[0] && glGetError() == GL_NO_ERROR, "geometry: a pipeline's geometry stage");
+            glUseProgramStages(pipe, GL_VERTEX_SHADER_BIT | GL_GEOMETRY_SHADER_BIT_EXT, sp[1]);
+            glGetProgramPipelineiv(pipe, GL_VERTEX_SHADER, &v);
+            glGetProgramPipelineiv(pipe, GL_GEOMETRY_SHADER_EXT, &j);
+            check(v == (GLint)sp[1] && j == (GLint)sp[1] && glGetError() == GL_NO_ERROR,
+                  "geometry: a vertex and geometry program for both stages");
+            glUseProgramStages(pipe, GL_GEOMETRY_SHADER_BIT_EXT, sp[0]);
+            glValidateProgramPipeline(pipe);
+            glGetProgramPipelineiv(pipe, GL_VALIDATE_STATUS, &v);
+            check(v == GL_FALSE, "geometry: the program not active for its geometry stage: not valid");
+            glDeleteProgramPipelines(1, &pipe);
+        }
+        glDeleteProgram(sp[0]);
+        glDeleteProgram(sp[1]);
+    }
+
+    /* a program pipeline of three separable programs, its geometry stage a
+     * program of its own (es32gsp; the pipeline's .v3dx made by make
+     * test-v3dp): a draw asks for the pipeline's program, composed and
+     * found by its hash (a state-only context then draws nothing) */
+    {
+        static const char *const names[3] = { "es32gsp.vert", "es32gsp.geom", "es32gsp.frag" };
+        static const GLenum types[3] = { GL_VERTEX_SHADER, GL_GEOMETRY_SHADER_EXT, GL_FRAGMENT_SHADER };
+        static const GLbitfield bits[3] = { GL_VERTEX_SHADER_BIT, GL_GEOMETRY_SHADER_BIT_EXT, GL_FRAGMENT_SHADER_BIT };
+        GLuint sp[3], pipe;
+        GLint ok = 1, lk, v = -1;
+        glGenProgramPipelines(1, &pipe);
+        for (i = 0; i < 3; i++) {
+            char *src = read_text(names[i]);
+            GLuint s;
+            sp[i] = glCreateProgram();
+            glProgramParameteri(sp[i], GL_PROGRAM_SEPARABLE, GL_TRUE);
+            if (src) {
+                s = glCreateShader(types[i]);
+                glShaderSource(s, 1, (const GLchar *const *)&src, 0);
+                glCompileShader(s);
+                glAttachShader(sp[i], s);
+                glDeleteShader(s);
+                free(src);
+            }
+            glLinkProgram(sp[i]);
+            glGetProgramiv(sp[i], GL_LINK_STATUS, &lk);
+            ok &= lk;
+            glUseProgramStages(pipe, bits[i], sp[i]);
+        }
+        check(ok, "pipeline: three separable programs, a vertex, a geometry and a fragment one, link");
+        glValidateProgramPipeline(pipe);
+        glGetProgramPipelineiv(pipe, GL_VALIDATE_STATUS, &v);
+        check(v == GL_TRUE && glGetError() == GL_NO_ERROR, "pipeline: valid with its geometry program");
+        if (ok) {
+            glUseProgram(0);
+            glBindProgramPipeline(pipe);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+            check(glGetError() == GL_NO_ERROR,
+                  "pipeline: a draw finds its program (the three composed, the .v3dx by its hash)");
+            glBindProgramPipeline(0);
+        }
+        glDeleteProgramPipelines(1, &pipe);
+        for (i = 0; i < 3; i++)
+            glDeleteProgram(sp[i]);
+    }
+
+    /* GL_PRIMITIVES_GENERATED (no draws here: a state-only context) */
+    {
+        GLuint q = 0, r = 99;
+        GLint cur = -1;
+        glGenQueries(1, &q);
+        glBeginQuery(GL_PRIMITIVES_GENERATED_EXT, q);
+        glGetQueryiv(GL_PRIMITIVES_GENERATED_EXT, GL_CURRENT_QUERY, &cur);
+        check(cur == (GLint)q && glGetError() == GL_NO_ERROR, "primitives generated: a query begun, current");
+        glBeginQuery(GL_PRIMITIVES_GENERATED_EXT, q);
+        check(glGetError() == GL_INVALID_OPERATION, "primitives generated: begun twice: GL_INVALID_OPERATION");
+        glEndQuery(GL_PRIMITIVES_GENERATED_EXT);
+        glGetQueryObjectuiv(q, GL_QUERY_RESULT, &r);
+        check(r == 0 && glGetError() == GL_NO_ERROR, "primitives generated: ended, nothing drawn: 0");
+        glBeginQuery(GL_ANY_SAMPLES_PASSED, q);
+        check(glGetError() == GL_INVALID_OPERATION, "primitives generated: the query of another target");
+        glDeleteQueries(1, &q);
+    }
+}
+
+/* Compressed textures' state (docs/GLES3_PLAN.md, the evening of
+ * 2026-11-16): glTexStorage2D of compressed formats (ETC2/EAC, ASTC; not
+ * ETC1, not 3D), and glCopyImageSubData between two formats of one view
+ * class (ES 3.2 table 8.27), not between classes. */
+static void compressed(void)
+{
+    static const GLubyte zeros[16 * 4];
+    static const struct { GLenum a, b; int bytes; const char *what; } pairs[] = {
+        { GL_COMPRESSED_R11_EAC, GL_COMPRESSED_SIGNED_R11_EAC, 8, "R11 to signed R11" },
+        { GL_COMPRESSED_SIGNED_RG11_EAC, GL_COMPRESSED_RG11_EAC, 16, "signed RG11 to RG11" },
+        { GL_COMPRESSED_RGB8_ETC2, GL_COMPRESSED_SRGB8_ETC2, 8, "ETC2 RGB8 to sRGB8" },
+        { GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC, GL_COMPRESSED_RGBA8_ETC2_EAC, 16, "ETC2 sRGB8 alpha to RGBA8" },
+        { GL_COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2, GL_COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2, 8,
+          "ETC2 punch-through to its sRGB" },
+        { GL_COMPRESSED_RGBA_ASTC_4x4_KHR, GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR, 16, "ASTC 4x4 to its sRGB" },
+    };
+    GLuint t[2];
+    unsigned i;
+    char what[96];
+    glGenTextures(2, t);
+    for (i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) {
+        GLenum e0, e1;
+        glBindTexture(GL_TEXTURE_2D, t[0]);
+        glCompressedTexImage2D(GL_TEXTURE_2D, 0, pairs[i].a, 8, 8, 0, pairs[i].bytes * 4, zeros);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); /* complete: one level */
+        glBindTexture(GL_TEXTURE_2D, t[1]);
+        glCompressedTexImage2D(GL_TEXTURE_2D, 0, pairs[i].b, 8, 8, 0, pairs[i].bytes * 4, zeros);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        e0 = glGetError();
+        glCopyImageSubDataEXT(t[0], GL_TEXTURE_2D, 0, 0, 0, 0, t[1], GL_TEXTURE_2D, 0, 0, 0, 0, 8, 8, 1);
+        e1 = glGetError();
+        sprintf(what, "compressed: a copy within a view class, %s", pairs[i].what);
+        check(e0 == GL_NO_ERROR && e1 == GL_NO_ERROR, what);
+        if (e0 || e1)
+            printf("     images 0x%04x, copy 0x%04x\n", (unsigned)e0, (unsigned)e1);
+    }
+    /* another class: refused */
+    glBindTexture(GL_TEXTURE_2D, t[1]);
+    glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_COMPRESSED_R11_EAC, 8, 8, 0, 32, zeros);
+    glCopyImageSubDataEXT(t[0], GL_TEXTURE_2D, 0, 0, 0, 0, t[1], GL_TEXTURE_2D, 0, 0, 0, 0, 8, 8, 1);
+    check(glGetError() == GL_INVALID_OPERATION, "compressed: ASTC to R11 (another class) GL_INVALID_OPERATION");
+    glDeleteTextures(2, t);
+    glGenTextures(2, t);
+    glBindTexture(GL_TEXTURE_2D, t[0]);
+    glTexStorage2D(GL_TEXTURE_2D, 4, GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR, 130, 124);
+    check(glGetError() == GL_NO_ERROR && get_tex_level(GL_TEXTURE_2D, 3, GL_TEXTURE_WIDTH) == 16,
+          "compressed: glTexStorage2D of sRGB ASTC 5x4, 4 levels");
+    glCompressedTexSubImage2D(GL_TEXTURE_2D, 3, 0, 0, 16, 15, GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR, 4 * 4 * 16,
+                              zeros);
+    check(glGetError() == GL_NO_ERROR, "compressed: its level 3 replaced (16x15, edge blocks)");
+    /* m8_draw's ASTC levels: all 8 levels of 130x124, each replaced whole */
+    {
+        static GLubyte blocks[26 * 31 * 16];
+        GLuint t8;
+        int l, bad = -1;
+        GLenum e = GL_NO_ERROR;
+        glGenTextures(1, &t8);
+        glBindTexture(GL_TEXTURE_2D, t8);
+        glTexStorage2D(GL_TEXTURE_2D, 8, GL_COMPRESSED_RGBA_ASTC_5x4_KHR, 130, 124);
+        if ((e = glGetError()) != GL_NO_ERROR)
+            bad = 99;
+        for (l = 0; l < 8 && bad < 0; l++) {
+            int w = 130 >> l, h = 124 >> l;
+            w = w ? w : 1;
+            h = h ? h : 1;
+            glCompressedTexSubImage2D(GL_TEXTURE_2D, l, 0, 0, w, h, GL_COMPRESSED_RGBA_ASTC_5x4_KHR,
+                                      ((w + 4) / 5) * ((h + 3) / 4) * 16, blocks);
+            if ((e = glGetError()) != GL_NO_ERROR)
+                bad = l;
+        }
+        check(bad < 0, "compressed: an ASTC 5x4 storage of 8 levels, each level replaced");
+        if (bad >= 0)
+            printf("     level %d: 0x%04x\n", bad, (unsigned)e);
+        glDeleteTextures(1, &t8);
+    }
+    glBindTexture(GL_TEXTURE_2D, t[1]);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_ETC1_RGB8_OES, 8, 8);
+    check(glGetError() != GL_NO_ERROR, "compressed: glTexStorage2D of ETC1 refused");
+    glDeleteTextures(2, t);
+}
+
 static GLenum cb_source, cb_type, cb_severity;
 static GLuint cb_id;
 static int cb_calls;
@@ -459,7 +885,9 @@ int main(int argc, char **argv)
         buffers();
         attrib_binding();
         others(gpu);
+        compressed();
         khr_debug();
+        geometry();
         check(glGetError() == GL_NO_ERROR, "ES 3.1: no GL error left over");
         aglDestroyContext(c31);
         c30 = context(30, &err);

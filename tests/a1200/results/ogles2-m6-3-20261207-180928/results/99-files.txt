@@ -1,0 +1,14 @@
+Directory "M6R3:results" on Monday 07-Dec-26
+00-progress.txt                 146 ----rwed Today     18:10:24
+1-testgles2.txt                1696 ----rwed Today     18:09:37
+ogles2.log                     7707 ----rwed Today     18:10:23
+2-sprites-gles2.txt            1463 ----rwed Today     18:09:46
+3-sprites-software.txt         1760 ----rwed Today     18:09:54
+4-copyex.txt                    842 ----rwed Today     18:10:03
+5-draw2.txt                     841 ----rwed Today     18:10:11
+6-testgles2-fullscreen.txt       1697 ----rwed Today     18:10:20
+7-rtt-churn.txt                 966 ----rwed Today     18:10:24
+notes.txt                       607 ----rwed Today     18:10:24
+98-cache.txt                   2641 ----rwed Today     18:10:24
+99-files.txt                    588 ----rwed Today     18:10:24
+12 files - 20K bytes - 60 blocks used

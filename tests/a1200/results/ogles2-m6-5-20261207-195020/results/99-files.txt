@@ -1,0 +1,9 @@
+Directory "M6R5:results" on Monday 07-Dec-26
+00-progress.txt                  56 ----rwed Today     19:51:17
+1-timedemo.txt                empty ----rwed Today     19:51:17
+ogles2.log                    25028 ----rwed Today     19:51:17
+notes.txt                       353 ----rwed Today     19:51:17
+qconsole.log                   9864 ----rw-d Today     19:51:17
+98-cache.txt                  56538 ----rwed Today     19:51:17
+99-files.txt                    392 ----rwed Today     19:51:17
+7 files - 90K bytes - 190 blocks used

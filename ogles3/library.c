@@ -77,7 +77,9 @@ static struct OGLES3Library *LibInit(REG("d0", struct OGLES3Library *, base),
         free_base(base); /* MakeLibrary allocated it; nobody else will free it */
         return 0;
     }
-    ogles2_log("ogles3.library %ld.%ld init", (LONG)OGLES3_LIB_VERSION, (LONG)OGLES3_LIB_REVISION);
+    /* with the date and the release's name: a log says which build ran, a test build's too (docs/GLES3_PLAN.md) */
+    ogles2_log("ogles3.library %ld.%ld init (" OGLES3_LIB_DATE ", release " OGLES3_RELEASE ")",
+               (LONG)OGLES3_LIB_VERSION, (LONG)OGLES3_LIB_REVISION);
     return base;
 }
 

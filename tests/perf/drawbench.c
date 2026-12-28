@@ -32,6 +32,7 @@
 #define BClose OGLES2Close
 #else
 #include <proto/ogles3.h>
+#include <GLES3/gl3.h>
 #define LIB "ogles3"
 #define BOpen OGLES3Open
 #define BClose OGLES3Close
@@ -70,7 +71,11 @@ static const char *fs_src[3] = {
 
 static GLuint prog[3];
 static GLint u_mvp[3], u_color[3];
-static GLuint tex[4], vbo, ibo;
+static GLuint tex[4], vbo, ibo, svbo, sibo; /* svbo, sibo: GL_STATIC_DRAW, made once */
+#define MESHES 64   /* draw_static_meshes: more than a job's index copies kept (draw.c's 16) */
+#define SCENE 400   /* scene_*: a game port's frame (2026-12-16): as many meshes, each a VAO, drawn once a frame */
+#define SCENE_NI(k) (60 + ((k) & 7) * 60) /* their indices: 60 to 480, 270 on average */
+static GLuint mvbo, mibo; /* MESHES meshes, each NV vertices and NI indices, GL_STATIC_DRAW */
 static UBYTE vdata[NV * VSTRIDE];
 static UWORD idata[NI];
 static float mvp[16];
@@ -145,6 +150,29 @@ static void setup(void)
         glBufferSubData(GL_ARRAY_BUFFER, k * NV * VSTRIDE, NV * VSTRIDE, vdata);
         glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, k * NI * 2, NI * 2, idata);
     }
+    /* A model's way: vertices and indices given once (GL_STATIC_DRAW) */
+    glGenBuffers(1, &svbo);
+    glGenBuffers(1, &sibo);
+    glBindBuffer(GL_ARRAY_BUFFER, svbo);
+    glBufferData(GL_ARRAY_BUFFER, NV * VSTRIDE, vdata, GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, sibo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, NI * 2, idata, GL_STATIC_DRAW);
+    /* A scene's way: many models in one buffer, each drawn once a frame */
+    glGenBuffers(1, &mvbo);
+    glGenBuffers(1, &mibo);
+    glBindBuffer(GL_ARRAY_BUFFER, mvbo);
+    glBufferData(GL_ARRAY_BUFFER, MESHES * NV * VSTRIDE, 0, GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mibo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, MESHES * NI * 2, 0, GL_STATIC_DRAW);
+    for (k = 0; k < MESHES; k++) {
+        static UWORD mi[NI];
+        glBufferSubData(GL_ARRAY_BUFFER, k * NV * VSTRIDE, NV * VSTRIDE, vdata);
+        for (i = 0; i < NI; i++)
+            mi[i] = (UWORD)(idata[i] + k * NV);
+        glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, k * NI * 2, NI * 2, mi);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
     for (k = 0; k < 3; k++)
         glEnableVertexAttribArray(k);
     memset(mvp, 0, sizeof(mvp));
@@ -241,6 +269,33 @@ static void t_draw(int n)
     pointers(0);
     for (i = 0; i < n; i++)
         glDrawElements(GL_TRIANGLES, NI, GL_UNSIGNED_SHORT, 0);
+}
+/* Draws from static vertex and element buffers (a model's way) */
+static void t_draw_static(int n)
+{
+    int i;
+    glBindBuffer(GL_ARRAY_BUFFER, svbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, sibo);
+    pointers(0);
+    for (i = 0; i < n; i++)
+        glDrawElements(GL_TRIANGLES, NI, GL_UNSIGNED_SHORT, 0);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
+    pointers(0);
+}
+/* Draws of MESHES different static meshes in turn (a scene of models: few
+ * of a job's draws repeat an earlier one's indices) */
+static void t_draw_meshes(int n)
+{
+    int i;
+    glBindBuffer(GL_ARRAY_BUFFER, mvbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mibo);
+    pointers(0);
+    for (i = 0; i < n; i++)
+        glDrawElements(GL_TRIANGLES, NI, GL_UNSIGNED_SHORT, (void *)((ULONG)(i % MESHES) * NI * 2));
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
+    pointers(0);
 }
 /* Draws from client arrays (gl4es's way, Quake III through it) */
 static void t_draw_client(int n)
@@ -370,6 +425,217 @@ static void t_mix(int n)
     }
 }
 
+#ifndef BENCH_OGLES2
+/* A game port's frame by its counts (a report of 2026-12-16: 385 draws, 390
+ * VAO binds and 429 program or uniform changes a frame): SCENE static
+ * meshes of different sizes in one vertex and one index buffer, each with a
+ * vertex array object of its own, each drawn once a frame (a round). */
+static GLuint scvbo, scibo, scvao[SCENE];
+static ULONG scoff[SCENE];
+static BOOL scene_setup(void)
+{
+    static UWORD mi[SCENE_NI(7)];
+    ULONG o = 0;
+    int k, i;
+    if (!strstr((const char *)glGetString(GL_VERSION), "ES 3"))
+        return FALSE;
+    if (scvbo)
+        return TRUE;
+    for (k = 0; k < SCENE; k++) {
+        scoff[k] = o;
+        o += SCENE_NI(k) * 2;
+    }
+    glGenBuffers(1, &scvbo);
+    glGenBuffers(1, &scibo);
+    glGenVertexArrays(SCENE, scvao);
+    glBindVertexArray(scvao[0]);
+    glBindBuffer(GL_ARRAY_BUFFER, scvbo);
+    glBufferData(GL_ARRAY_BUFFER, SCENE * NV * VSTRIDE, 0, GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, scibo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, o, 0, GL_STATIC_DRAW);
+    for (k = 0; k < SCENE; k++) {
+        glBufferSubData(GL_ARRAY_BUFFER, k * NV * VSTRIDE, NV * VSTRIDE, vdata);
+        for (i = 0; i < SCENE_NI(k); i++)
+            mi[i] = (UWORD)((i / 3 + i % 3) % NV + k * NV);
+        glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, scoff[k], SCENE_NI(k) * 2, mi);
+    }
+    for (k = 0; k < SCENE; k++) {
+        glBindVertexArray(scvao[k]);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, scibo);
+        for (i = 0; i < 3; i++)
+            glEnableVertexAttribArray(i);
+        pointers(0); /* the indices hold the mesh's place */
+    }
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    return TRUE;
+}
+static void t_bindvao(int n)
+{
+    int i;
+    for (i = 0; i < n; i++)
+        glBindVertexArray(scvao[i % SCENE]);
+    glBindVertexArray(0);
+}
+static void scene(int n, int update)
+{
+    static const UWORD three[4] = {0, 1, 2, 0};
+    int i;
+    glBindBuffer(GL_COPY_WRITE_BUFFER, scibo);
+    for (i = 0; i < n; i++) {
+        int k = i % SCENE;
+        /* 8 bytes of a mesh drawn later in the frame: their values' own */
+        if (update && !(i % update)) {
+            int m = (k + 37) % SCENE, j;
+            UWORD w[4];
+            for (j = 0; j < 4; j++)
+                w[j] = (UWORD)((j / 3 + three[j]) % NV + m * NV);
+            glBufferSubData(GL_COPY_WRITE_BUFFER, scoff[m], 8, w);
+        }
+        glBindVertexArray(scvao[k]);
+        glUniform4f(u_color[0], 1.0f, 1.0f, 1.0f, (k & 1) ? 1.0f : 0.5f);
+        glDrawElements(GL_TRIANGLES, SCENE_NI(k), GL_UNSIGNED_SHORT, (void *)scoff[k]);
+    }
+    glBindVertexArray(0);
+}
+static void t_scene(int n)
+{
+    scene(n, 0);
+}
+/* with a small index update before every 8th draw */
+static void t_scene_upd(int n)
+{
+    scene(n, 8);
+}
+#endif
+
+/* A game's lit draw: a vertex shader with a matrix, a normal matrix and
+ * four lights (about 50 uniform words, constants between them), its matrix
+ * changed before each draw, so both vertex streams (coordinate and vertex
+ * shader) are written again each draw (docs/GLES3_PLAN.md: the uniform
+ * stream's cost a word). */
+static const char *lit_vs =
+    "attribute vec3 a_pos; attribute vec2 a_tc; attribute vec4 a_col;\n"
+    "uniform mat4 u_mvp; uniform mat3 u_nm; uniform vec3 u_ldir[4]; uniform vec3 u_lcol[4]; uniform vec4 u_amb;\n"
+    "varying vec4 v_col;\n"
+    "void main() {\n"
+    "  vec3 n = normalize(u_nm * vec3(a_tc, 1.0)); vec3 c = u_amb.rgb;\n"
+    "  for (int i = 0; i < 4; i++) c += u_lcol[i] * max(dot(n, u_ldir[i]), 0.0);\n"
+    "  v_col = vec4(c, 1.0) * a_col; gl_Position = u_mvp * vec4(a_pos, 1.0); }\n";
+static const char *lit_fs = "precision mediump float; varying vec4 v_col; void main() { gl_FragColor = v_col; }\n";
+static GLuint lit_prog;
+static GLint lit_mvp;
+static BOOL lit_setup(void)
+{
+    static const GLfloat nm[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    static const GLfloat dir[12] = {0, 0, 1, 0, 1, 0, 1, 0, 0, 0.6f, 0.8f, 0};
+    static const GLfloat col[12] = {0.5f, 0.5f, 0.5f, 0.2f, 0.3f, 0.4f, 0.1f, 0.1f, 0.1f, 0.3f, 0.2f, 0.1f};
+    GLuint v, f;
+    GLint ok = 0;
+    if (lit_prog)
+        return TRUE;
+    v = glCreateShader(GL_VERTEX_SHADER);
+    f = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(v, 1, &lit_vs, 0);
+    glShaderSource(f, 1, &lit_fs, 0);
+    glCompileShader(v);
+    glCompileShader(f);
+    lit_prog = glCreateProgram();
+    glAttachShader(lit_prog, v);
+    glAttachShader(lit_prog, f);
+    glBindAttribLocation(lit_prog, 0, "a_pos");
+    glBindAttribLocation(lit_prog, 1, "a_tc");
+    glBindAttribLocation(lit_prog, 2, "a_col");
+    glLinkProgram(lit_prog);
+    glDeleteShader(v);
+    glDeleteShader(f);
+    glGetProgramiv(lit_prog, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        glDeleteProgram(lit_prog);
+        lit_prog = 0;
+        return FALSE;
+    }
+    glUseProgram(lit_prog);
+    lit_mvp = glGetUniformLocation(lit_prog, "u_mvp");
+    glUniformMatrix3fv(glGetUniformLocation(lit_prog, "u_nm"), 1, GL_FALSE, nm);
+    glUniform3fv(glGetUniformLocation(lit_prog, "u_ldir"), 4, dir);
+    glUniform3fv(glGetUniformLocation(lit_prog, "u_lcol"), 4, col);
+    glUniform4f(glGetUniformLocation(lit_prog, "u_amb"), 0.2f, 0.2f, 0.2f, 1.0f);
+    glUseProgram(prog[0]);
+    return TRUE;
+}
+static void t_lit(int n)
+{
+    int i;
+    glUseProgram(lit_prog);
+    t_draw(0);
+    for (i = 0; i < n; i++) {
+        mvp[12] = (float)(i & 7) * 0.001f;
+        glUniformMatrix4fv(lit_mvp, 1, GL_FALSE, mvp);
+        glDrawElements(GL_TRIANGLES, NI, GL_UNSIGNED_SHORT, 0);
+    }
+    mvp[12] = 0.0f;
+    glUseProgram(prog[0]);
+}
+
+/* The same draws into a framebuffer object (a 128x128 colour texture and a
+ * 16-bit depth renderbuffer, a game's render target): what a draw into an
+ * object costs beyond one into the default framebuffer (a game port's
+ * report, 2026-12-21). The binding back to 0 is in the time: once a round. */
+static GLuint fbo, fbo_tex, fbo_depth;
+static BOOL fbo_setup(void)
+{
+    if (fbo)
+        return TRUE;
+    glGenTextures(1, &fbo_tex);
+    glBindTexture(GL_TEXTURE_2D, fbo_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, tex[0]);
+    glGenRenderbuffers(1, &fbo_depth);
+    glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, W, H);
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fbo_tex, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return FALSE;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return TRUE;
+}
+static void t_fbo_draw(int n)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    t_draw(n);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+#ifndef BENCH_OGLES2
+static void t_fbo_scene(int n)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    scene(n, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+#endif
+
+#ifndef BENCH_OGLES2
+/* draw_same in a context whose share group has a second member, never used
+ * (a game port's two contexts of one task, 2026-12-21): without and with
+ * OGLES3_CCT_PISTORM_SHARE_ONE_TASK, which leaves out the group's semaphore
+ * at every call. Contexts of their own (main), so last in the list. */
+static void t_share_draw(int n)
+{
+    t_draw(n);
+}
+static void t_share1_draw(int n)
+{
+    t_draw(n);
+}
+#endif
+
 /* Runs a test in rounds of `per` calls, a swap after each round (outside the
  * time), for about ms milliseconds; the time a call. */
 static double run(test_fn f, int per, int ms, ULONG *calls)
@@ -407,6 +673,8 @@ int main(int argc, char **argv)
         {"glBufferSubData_960B", t_subdata, 200},
         {"glBufferData_960B", t_bufdata, 200},
         {"draw_same", t_draw, 100},
+        {"draw_static_indexed", t_draw_static, 100},
+        {"draw_static_meshes", t_draw_meshes, 100},
         {"draw_client_arrays", t_draw_client, 100},
         {"draw_blend_toggled", t_draw_blend, 100},
         {"draw_then_depth_clear", t_clear_mid, 20},
@@ -415,10 +683,24 @@ int main(int argc, char **argv)
         {"draw_program_switched", t_draw_prog, 100},
         {"draw_texture_switched", t_draw_tex, 100},
         {"draw_matrix_pointers", t_draw_state, 100},
+        {"draw_lit_matrix", t_lit, 100},
+#ifndef BENCH_OGLES2
+        {"glBindVertexArray", t_bindvao, 400},
+        {"scene_vao_per_draw", t_scene, SCENE},
+        {"scene_index_updates", t_scene_upd, SCENE},
+#endif
+        {"fbo_draw_same", t_fbo_draw, 100},
+#ifndef BENCH_OGLES2
+        {"fbo_scene_vao_per_draw", t_fbo_scene, SCENE},
+#endif
         {"frame_mix_per_draw", t_mix, 71},
+#ifndef BENCH_OGLES2
+        {"share_draw_same", t_share_draw, 100},
+        {"share1_draw_same", t_share1_draw, 100},
+#endif
     };
-    struct BitMap *bm = 0;
-    void *ctx = 0;
+    struct BitMap *bm = 0, *bm2 = 0;
+    void *ctx = 0, *sa = 0, *sb = 0;
     ULONG err = 0, calls;
     int ms = 800, es = 0, k, i, ok = 0;
     const char *only = 0;
@@ -476,10 +758,58 @@ int main(int argc, char **argv)
         double us;
         if (only && strcmp(only, tests[k].name))
             continue;
+#ifndef BENCH_OGLES2
+        if ((tests[k].f == t_bindvao || tests[k].f == t_scene || tests[k].f == t_scene_upd ||
+             tests[k].f == t_fbo_scene) && !scene_setup())
+            continue; /* an ES 2.0 context */
+        if (tests[k].f == t_fbo_scene && !fbo_setup())
+            continue;
+#endif
+        if (tests[k].f == t_lit && !lit_setup()) {
+            printf("TEST %s %-24s does not link\n", LIB, tests[k].name);
+            continue;
+        }
+        if (tests[k].f == t_fbo_draw && !fbo_setup()) {
+            printf("TEST %s %-24s incomplete framebuffer\n", LIB, tests[k].name);
+            continue;
+        }
+#ifndef BENCH_OGLES2
+        if (tests[k].f == t_share_draw || tests[k].f == t_share1_draw) {
+            ULONG one = tests[k].f == t_share1_draw;
+            int j;
+            if (!bm2)
+                bm2 = AllocBitMap(W, H, 32, BMF_MINPLANES | BMF_SPECIALFMT | SHIFT_PIXFMT(PIXFMT_BGRA32), 0);
+            sa = bm2 ? aglCreateContextTags2(&err, OGLES2_CCT_BITMAP, (ULONG)bm, OGLES2_CCT_DEPTH, 24,
+                                             OGLES2_CCT_VSYNC, FALSE, OGLES3_CCT_PISTORM_SHARE_ONE_TASK, one, TAG_DONE)
+                     : 0;
+            sb = sa ? aglCreateContextTags2(&err, OGLES2_CCT_BITMAP, (ULONG)bm2, OGLES2_CCT_SHARE_WITH, (ULONG)sa,
+                                            OGLES3_CCT_PISTORM_SHARE_ONE_TASK, one, TAG_DONE)
+                    : 0;
+            if (!sb) {
+                printf("TEST %s %-24s no shared contexts (%lu)\n", LIB, tests[k].name, (unsigned long)err);
+                if (sa)
+                    aglDestroyContext(sa);
+                sa = 0;
+                aglMakeCurrent(ctx);
+                continue;
+            }
+            aglMakeCurrent(sa);
+            for (j = 0; j < 3; j++)
+                prog[j] = link(fs_src[j]);
+            setup(); /* the globals now sa's objects: these tests come last */
+        }
+#endif
         us = run(tests[k].f, tests[k].per, ms, &calls);
         printf("TEST %s %-24s %8lu ns (%lu)\n", LIB, tests[k].name, (unsigned long)(us * 1000.0 + 0.5),
                (unsigned long)calls);
-        if (k == (int)(sizeof(tests) / sizeof(tests[0])) - 1 && us > 0.0)
+        if (sa) {
+            aglMakeCurrent(0);
+            aglDestroyContext(sb);
+            aglDestroyContext(sa);
+            sa = sb = 0;
+            aglMakeCurrent(ctx);
+        }
+        if (tests[k].f == t_mix && us > 0.0)
             printf("TEST %s %-24s %8lu fps of 71-draw frames (the calls alone)\n", LIB, "frame_mix",
                    (unsigned long)(1e6 / (us * 71) + 0.5));
         sum += us;
@@ -492,6 +822,8 @@ out:
     BClose();
     if (bm)
         FreeBitMap(bm);
+    if (bm2)
+        FreeBitMap(bm2);
     if (GfxBase)
         CloseLibrary((struct Library *)GfxBase);
     if (TimerBase)

@@ -106,6 +106,9 @@ UnSet DEQPSRC
 CD M8R3:
 UnSetEnv OGLES3/LogFile
 Assign OGLES3Cache:
+If EXISTS SYS:OGLES3Cache ; the installed one back (Install-ogles3)
+  Assign OGLES3Cache: SYS:OGLES3Cache
+EndIf
 Assign LIBS: M8R3:libs REMOVE
 If NOT EXISTS M8R3:results/notes.txt
   Copy M8R3:notes-template.txt M8R3:results/notes.txt

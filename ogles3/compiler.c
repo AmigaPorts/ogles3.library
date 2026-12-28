@@ -63,24 +63,56 @@ const char *ogles2_cache_dir(void)
     return ogles2_cache_assigned() ? "OGLES3Cache:" : "T:";
 }
 
-/* The drawer a cache file whose name begins with hex digit `d` goes in:
- * OGLES3Cache:<d>/, made when missing (16 subdrawers: a dEQP run leaves tens
- * of thousands of files, and a lookup in one drawer of them all was slow;
- * the developer's call, docs/GLES3_PLAN.md, the remaining gaps); T: as it
- * is without the assign. Into `buf` (at least 16 bytes). */
-const char *ogles2_cache_subdir(char *buf, char d)
+static void make_dir(const char *path)
 {
     BPTR l;
+    if ((l = Lock((STRPTR)path, SHARED_LOCK)) != 0 || (l = CreateDir((STRPTR)path)) != 0)
+        UnLock(l);
+}
+
+/* The drawer a cache file whose name begins with hex digit `d` goes in:
+ * OGLES3Cache:<compiler>/<d>/, made when missing; <compiler> is the
+ * compiler's id (ogles2_compiler_id, 8 hex digits): another compiler's files
+ * are in a drawer of their own, never read for this one (2026-11-17: a
+ * rebuilt compiler's fixes were not seen until the cache was emptied by
+ * hand). 16 subdrawers: a dEQP run leaves tens of thousands of files, and a
+ * lookup in one drawer of them all was slow (the developer's call,
+ * docs/GLES3_PLAN.md, the remaining gaps). Without a compiler,
+ * OGLES3Cache:<d>/ as before; T: as it is without the assign. Into `buf`
+ * (at least 32 bytes). */
+const char *ogles2_cache_subdir(char *buf, char d)
+{
+    ULONG id, n;
     if (!ogles2_cache_assigned() || !((d >= '0' && d <= '9') || (d >= 'a' && d <= 'f')))
         return ogles2_cache_dir();
     strcpy(buf, "OGLES3Cache:");
-    buf[12] = d;
-    buf[13] = 0;
-    if ((l = Lock((STRPTR)buf, SHARED_LOCK)) != 0 || (l = CreateDir((STRPTR)buf)) != 0)
-        UnLock(l);
-    buf[13] = '/';
-    buf[14] = 0;
+    if ((id = ogles2_compiler_id()) != 0) {
+        ogles2_format(buf + 12, 9, "%08lx", id);
+        make_dir(buf);
+        buf[20] = '/';
+        buf[21] = 0;
+    }
+    n = strlen(buf);
+    buf[n] = d;
+    buf[n + 1] = 0;
+    make_dir(buf);
+    buf[n + 1] = '/';
+    buf[n + 2] = 0;
+    {
+        static BOOL told;
+        if (!told) {
+            told = TRUE;
+            ogles2_log("cache: %s", (ULONG)buf);
+        }
+    }
     return buf;
+}
+
+/* A cache from before its subdrawers, read only: OGLES3Cache: itself; NULL
+ * with a compiler (its files may be another compiler's). */
+const char *ogles2_cache_old(void)
+{
+    return ogles2_cache_assigned() && ogles2_compiler_id() ? 0 : ogles2_cache_dir();
 }
 
 /* The compiler (compiler_where's first): its size and build stamp, hashed
@@ -181,6 +213,7 @@ static BOOL start_server(void)
     if (!ogles2_compiler_id()) /* finds the compiler (compiler_path) */
         return FALSE;
     ogles2_format(cmd, sizeof(cmd), "\"%s\" SERVER", (ULONG)compiler_path);
+    ogles2_log("compiler: starting %s", (ULONG)cmd);
     in = Open((STRPTR) "NIL:", MODE_OLDFILE);
     out = Open((STRPTR) "NIL:", MODE_NEWFILE);
     if (!in || !out) {
@@ -311,20 +344,20 @@ BOOL ogles2_compile_program_bound(const char *vs, const char *fs, const char *bi
 
 /* The variants for samplers that return 32 bits (the program's .v3dw). A
  * compiler older than V3DGLSL_LINK32 refuses the request (result 3). */
-BOOL ogles2_compile_program_wide(const char *vs, const char *fs, const char *path, char *log,
+BOOL ogles2_compile_program_wide(const char *vs, const char *fs, const char *bindings, const char *path, char *log,
                                  ULONG log_size)
 {
-    LONG result;
-    return request(V3DGLSL_LINK32, vs, fs, 0, path, log, log_size, &result, 0, 0, 0) && result == 0;
+    LONG result; /* bindings: only a geometry shader in front is read (V3DGLSL_GEOM_MARK) */
+    return request(V3DGLSL_LINK32, vs, fs, bindings, path, log, log_size, &result, 0, 0, 0) && result == 0;
 }
 
 /* The alpha-to-coverage variants (the program's .v3da). A compiler older
  * than V3DGLSL_LINK_A2C refuses the request (result 3). */
-BOOL ogles2_compile_program_a2c(const char *vs, const char *fs, const char *path, char *log,
+BOOL ogles2_compile_program_a2c(const char *vs, const char *fs, const char *bindings, const char *path, char *log,
                                 ULONG log_size)
 {
     LONG result;
-    return request(V3DGLSL_LINK_A2C, vs, fs, 0, path, log, log_size, &result, 0, 0, 0) && result == 0;
+    return request(V3DGLSL_LINK_A2C, vs, fs, bindings, path, log, log_size, &result, 0, 0, 0) && result == 0;
 }
 
 /* A program's draw-time variants (docs/GLES3_PLAN.md stage A item 5): the
@@ -376,6 +409,16 @@ int ogles2_compile_compute_shader(const char *src, char *log, ULONG log_size)
 {
     LONG result;
     if (!request(V3DGLSL_COMPILE_COMPUTE, src, 0, 0, 0, log, log_size, &result, 0, 0, 0))
+        return -1;
+    return result == 0 ? 1 : result == 1 ? 0 : -1;
+}
+
+/* EXT_geometry_shader: as ogles2_compile_shader, a geometry shader (a
+ * compiler older than V3DGLSL_COMPILE_GEOMETRY answers 3: -1). */
+int ogles2_compile_geometry_shader(const char *src, char *log, ULONG log_size)
+{
+    LONG result;
+    if (!request(V3DGLSL_COMPILE_GEOMETRY, src, 0, 0, 0, log, log_size, &result, 0, 0, 0))
         return -1;
     return result == 0 ? 1 : result == 1 ? 0 : -1;
 }

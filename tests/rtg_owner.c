@@ -228,28 +228,35 @@ static LONG submitCommands(APTR context, const struct RTG3DCommand *commands, UL
         *fence = ++issued;
         return RTG3D_OK;
     }
-    CHECK(context == owner && count == 1);
-    if (commands->kind == RTG3D_CLEAR) {
-        const struct RTG3DClear *clear = &commands->data.clear;
-        CHECK(!draws && clear->mask == (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT));
-        CHECK(clear->rect.width == width && clear->rect.height == height && clear->color[2] == 1);
-        CHECK(clear->depth == 1 && clear->colorWriteMask == 15);
-        ++clears;
-    } else {
-        const struct RTG3DDraw *draw = &commands->data.draw;
-        CHECK(commands->kind == RTG3D_DRAW && clears == 1);
-        CHECK(draw->primitive == GL_TRIANGLES && draw->count == 3 && draw->indexOffset == 0);
-        CHECK(draw->program == 42 && draw->indexType == GL_UNSIGNED_SHORT && draw->indexBuffer == 2);
-        CHECK(draw->raster->flags & RTG3D_RASTER_DEPTH_TEST);
-        CHECK(draw->bindings->attribCount == 1 && draw->bindings->uniformCount == 1);
-        const struct RTG3DVertexAttrib *attr = draw->bindings->attribs;
-        CHECK(attr->buffer == 1 && attr->location == 2 && attr->components == 2 && attr->type == GL_FLOAT);
-        const struct RTG3DUniform *uniform = draw->bindings->uniforms;
-        const GLfloat *value = uniform->values;
-        CHECK(uniform->location == 7 && uniform->elements == 1 && uniform->byteCount == 16);
-        CHECK(value[0] == 1 && value[1] == 0.5f && value[2] == 0 && value[3] == 1);
-        ++draws;
+    /* The clear and draw share one batch and retain their own write masks. */
+    CHECK(context == owner && count == 2);
+    if (count != 2 || commands[0].kind != RTG3D_CLEAR || commands[1].kind != RTG3D_DRAW) {
+        return RTG3D_INVALID;
     }
+
+    const struct RTG3DClear *clear = &commands->data.clear;
+    CHECK(!draws && clear->mask == (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT));
+    CHECK(clear->rect.width == width && clear->rect.height == height && clear->color[2] == 1);
+    CHECK(clear->depth == 1 && clear->colorWriteMask == 5);
+    ++clears;
+
+    const struct RTG3DDraw *draw = &commands[1].data.draw;
+    CHECK(clears == 1);
+    CHECK(draw->primitive == GL_TRIANGLES && draw->count == 3 && draw->indexOffset == 0);
+    CHECK(draw->program == 42 && draw->indexType == GL_UNSIGNED_SHORT && draw->indexBuffer == 2);
+    CHECK(draw->raster->flags & RTG3D_RASTER_DEPTH_TEST);
+    CHECK(draw->raster->colorWriteMask == 10);
+    CHECK(draw->raster->flags & RTG3D_RASTER_BLEND);
+    CHECK(draw->raster->blendSrcRGB == GL_SRC_ALPHA);
+    CHECK(draw->raster->blendDestRGB == GL_ONE_MINUS_SRC_ALPHA);
+    CHECK(draw->bindings->attribCount == 1 && draw->bindings->uniformCount == 1);
+    const struct RTG3DVertexAttrib *attr = draw->bindings->attribs;
+    CHECK(attr->buffer == 1 && attr->location == 2 && attr->components == 2 && attr->type == GL_FLOAT);
+    const struct RTG3DUniform *uniform = draw->bindings->uniforms;
+    const GLfloat *value = uniform->values;
+    CHECK(uniform->location == 7 && uniform->elements == 1 && uniform->byteCount == 16);
+    CHECK(value[0] == 1 && value[1] == 0.5f && value[2] == 0 && value[3] == 1);
+    ++draws;
     *fence = ++issued;
     return RTG3D_OK;
 }
@@ -345,7 +352,11 @@ static void drawFrame(void)
     glEnable(GL_DEPTH_TEST);
     glClearColor(0, 0, 1, 1);
     glClearDepthf(1);
+    glColorMaskiEXT(0, GL_TRUE, GL_FALSE, GL_TRUE, GL_FALSE);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glColorMaskiEXT(0, GL_FALSE, GL_TRUE, GL_FALSE, GL_TRUE);
+    glEnableiEXT(GL_BLEND, 0);
+    glBlendFunciEXT(0, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, NULL);
     GLsync fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
     CHECK(fence && glIsSync(fence));
@@ -445,7 +456,7 @@ int main(int argc, char **argv)
     IntuitionBase = (APTR)OpenLibrary("intuition.library", 39);
     P96Base = OpenLibrary("Picasso96API.library", 2);
     RTG3DBase = OpenLibrary("rtg3d.library", 1);
-    if (!GfxBase || !IntuitionBase || !P96Base || !RTG3DBase || !OGLES3Open()) {
+    if (!GfxBase || !IntuitionBase || !P96Base || !RTG3DBase || !OGLES3OpenVersion(1, 3)) {
         puts("Missing fixture libraries");
         return 20;
     }

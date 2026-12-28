@@ -1,0 +1,1 @@
+150 frames in 2.6 s: 56.69 fps at 640x480 (window 640x480)

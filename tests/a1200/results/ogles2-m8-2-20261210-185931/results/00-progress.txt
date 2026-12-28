@@ -1,0 +1,5 @@
+ogles2 M8 run 2: --deqp-caselist-file M8R2:caselists/multisample.txt
+Thursday 10-Dec-26 18:59:31
+multisample done
+finished
+Thursday 10-Dec-26 18:59:47

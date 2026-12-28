@@ -1,0 +1,118 @@
+m8-2c attribute_location:  298 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232446
+m8-2c buffer:  695 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232530
+m8-2c clipping:  602 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232636
+m8-2c color_clear:  19 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232725
+m8-2c default_vertex_array_object:  1 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232740
+m8-2c default_vertex_attrib:  80 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232751
+m8-2c depth_stencil_clear:  11 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232810
+m8-2c dither:  20 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232829
+m8-2c draw:  323 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-232908
+m8-2c draw_buffers_indexed:  76 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-233021
+m8-2c fence_sync:  10 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-233040
+m8-2c flush_finish:  2 "CompatibilityWarning" 3 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-233053
+m8-2c fragment_ops:  3174 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-233159
+m8-2c fragment_out:  940 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234201
+m8-2c implementation_limits:  49 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234352
+m8-2c info:  6 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234405
+m8-2c instanced:  45 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234417
+m8-2c lifetime:  58 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234435
+m8-2c negative_api:  314 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234453
+m8-2c occlusion_query:  62 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234512
+m8-2c pbo:  54 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234533
+m8-2c polygon_offset:  20 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234628
+m8-2c prerequisite:  3 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234643
+m8-2c primitive_restart:  504 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234656
+m8-2c rasterization:  103 "Pass" 5 "QualityWarning"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234747
+m8-2c rasterizer_discard:  51 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234903
+m8-2c read_pixels:  48 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234917
+m8-2c samplers:  42 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234932
+m8-2c shader_api:  52 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-234947
+m8-2c shaders-arrays:  314 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-235003
+m8-2c shaders-builtin_functions:  1637 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261210-235050
+m8-2c shaders-builtin_variable:  29 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-174933
+m8-2c shaders-conditionals:  41 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-174957
+m8-2c shaders-constant_expressions:  340 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175017
+m8-2c shaders-constants:  145 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175149
+m8-2c shaders-conversions:  1156 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175218
+m8-2c shaders-declarations:  54 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175501
+m8-2c shaders-derivate:  556 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175514
+m8-2c shaders-discard:  25 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175640
+m8-2c shaders-fragdata:  8 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175700
+m8-2c shaders-fragdepth:  18 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175713
+m8-2c shaders-function:  4 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175726
+m8-2c shaders-functions:  311 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175738
+m8-2c shaders-indexing:  756 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-175827
+m8-2c shaders-invalid_implicit_conversions:  768 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-180110
+m8-2c shaders-invariance:  36 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-180213
+m8-2c shaders-keywords:  356 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-180236
+m8-2c shaders-large_constant_arrays:  16 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-180309
+m8-2c shaders-linkage:  118 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-180337
+m8-2c shaders-loops:  579 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-180410
+m8-2c shaders-matrix:  2646 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-180619
+m8-2c shaders-metamorphic:  6 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-181713
+m8-2c shaders-negative:  12 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-181726
+m8-2c shaders-operator:  6478 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-181738
+m8-2c shaders-precision:  64 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-185120
+m8-2c shaders-preprocessor:  548 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-185156
+m8-2c shaders-qualification_order:  79 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-185322
+m8-2c shaders-random:  1829 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-191525
+m8-2c shaders-return:  38 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-191952
+m8-2c shaders-scoping:  82 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-192016
+m8-2c shaders-struct:  100 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-192044
+m8-2c shaders-switch:  174 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-192134
+m8-2c shaders-swizzle_math_operations:  544 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-192250
+m8-2c shaders-swizzles:  648 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-192543
+m8-2c shaders-texture_functions:  586 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-192910
+m8-2c shaders-uniform_block:  138 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-193241
+m8-2c state_query:  952 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-193314
+m8-2c texture:  1 "Fail" 64 "NotSupported" 5830 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-193417
+m8-2c transform_feedback:  333 "NotSupported" 987 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-200618
+m8-2c ubo:  2357 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-201413
+m8-2c uniform_api:  2181 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-202407
+m8-2c vertex_array_objects:  10 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-202746
+m8-2c vertex_arrays:  1005 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-2c-20261211-202803
+m8-3c android_extension_pack:  56 "NotSupported"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-203412
+m8-3c atomic_counter:  298 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-203422
+m8-3c blend_equation_advanced:  102 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-203512
+m8-3c compute:  195 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-203606
+m8-3c debug:  121 "NotSupported" 1496 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-203622
+m8-3c default_vertex_array_object:  1 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205030
+m8-3c draw_base_vertex:  114 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205040
+m8-3c draw_indirect:  18 "NotSupported" 203 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205113
+m8-3c image_load_store:  747 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205245
+m8-3c info:  6 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205445
+m8-3c layout_binding:  64 "NotSupported" 104 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205455
+m8-3c primitive_bounding_box:  152 "NotSupported" 75 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205524
+m8-3c program_interface_query:  1337 "NotSupported" 3412 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-205551
+m8-3c program_uniform:  1014 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-210043
+m8-3c sample_shading:  10 "NotSupported" 18 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-210203
+m8-3c separate_shader:  40 "NotSupported" 223 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-210215
+m8-3c shaders-arrays:  8 "NotSupported" 8 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-210900
+m8-3c shaders-arrays_of_arrays:  292 "NotSupported" 292 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-210911
+m8-3c shaders-builtin_constants:  18 "NotSupported" 41 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-211010
+m8-3c shaders-builtin_functions:  920 "NotSupported" 1985 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-211048
+m8-3c shaders-builtin_var:  6 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220311
+m8-3c shaders-framebuffer_fetch:  44 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220324
+m8-3c shaders-functions:  2 "NotSupported" 2 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220414
+m8-3c shaders-helper_invocation:  20 "NotSupported" 60 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220428
+m8-3c shaders-implicit_conversions:  1034 "NotSupported" 1034 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220514
+m8-3c shaders-linkage:  357 "NotSupported" 205 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220825
+m8-3c shaders-multisample_interpolation:  40 "NotSupported" 129 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220917
+m8-3c shaders-opaque_type_indexing:  348 "NotSupported" 168 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-220945
+m8-3c shaders-sample_variables:  64 "NotSupported" 143 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-221038
+m8-3c shaders-uniform_block:  142 "NotSupported" 142 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-221058
+m8-3c srgb_texture_decode:  14 "NotSupported" 7 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-221129
+m8-3c ssbo:  2061 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-221143
+m8-3c state_query:  236 "NotSupported" 1095 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-221759
+m8-3c stencil_texturing:  14 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-221911
+m8-3c synchronization:  104 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-221925
+m8-3c tessellation:  406 "NotSupported"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-222016
+m8-3c tessellation_geometry_interaction:  28 "NotSupported" 3 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-222031
+m8-3c texture:  521 "NotSupported" 2048 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-222042
+m8-3c ubo:  836 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-223044
+m8-3c uniform_location:  19 "NotSupported" 341 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-223504
+m8-3c vertex_attribute_binding:  31 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-223629
+m8-3c copyimage-a1:  2605 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261211-223640 (stopped by the developer's pause after 2605 of 8811)
+m8-3c copyimage-a2:  392 "NotSupported" 5814 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261212-135811
+m8-3c copyimage-b:  414 "NotSupported" 1378 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261212-150402
+m8-3c copyimage-c:  370 "NotSupported" 1422 "Pass"  | ogles3.library 1.3 | resets/drops 0 | ogles2-m8-3c-20261212-160134

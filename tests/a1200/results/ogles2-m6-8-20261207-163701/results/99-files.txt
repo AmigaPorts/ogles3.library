@@ -1,0 +1,10 @@
+Directory "M6R8:results" on Monday 07-Dec-26
+00-progress.txt                  98 ----rwed Today     16:37:02
+1-tfu-cpu.txt                  1574 ----rwed Today     16:37:02
+ogles2.log                     7048 ----rwed Today     16:37:02
+2-tfu.txt                      1570 ----rwed Today     16:37:02
+3-texture.txt                  2418 ----rwed Today     16:37:02
+3-fbo.txt                      2949 ----rwed Today     16:37:02
+notes.txt                       366 ----rwed Today     16:37:02
+99-files.txt                    392 ----rwed Today     16:37:02
+8 files - 16K bytes - 44 blocks used

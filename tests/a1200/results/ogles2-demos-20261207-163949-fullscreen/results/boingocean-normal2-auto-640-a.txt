@@ -1,0 +1,1 @@
+300 frames in 5.7 s: 52.49 fps at 640x480 (screen 640x480)

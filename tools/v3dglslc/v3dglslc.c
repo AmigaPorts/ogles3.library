@@ -142,6 +142,8 @@ extern bool v3d_force_alpha_to_coverage; /* Mesa patch 0014 */
 /* Mesa patch 0015: one variant for exactly `key` (the draw-time variants). */
 extern bool v3d_compile_variant(struct pipe_context *pctx, mesa_shader_stage stage, struct v3d_key *key,
                                 size_t key_size);
+/* Mesa patch 0019: the same for the geometry shader */
+extern bool v3d_compile_variant_gs(struct pipe_context *pctx, struct v3d_key *key, size_t key_size);
 static struct pipe_context *the_pipe;
 /* -x: the keys of the variants to compile (a .v3dx instead of the .v3dp):
  * each a u32 VARIANT stage and the key's bytes (v3dp_key_parse). */
@@ -286,6 +288,21 @@ static struct { GLenum type, target; char kind; GLuint tex[2]; } more_samplers[]
     { GL_SAMPLER_2D_MULTISAMPLE, GL_TEXTURE_2D_MULTISAMPLE, 'f' },
     { GL_INT_SAMPLER_2D_MULTISAMPLE, GL_TEXTURE_2D_MULTISAMPLE, 'i' },
     { GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE, GL_TEXTURE_2D_MULTISAMPLE, 'u' },
+    /* OES_texture_storage_multisample_2d_array */
+    { GL_SAMPLER_2D_MULTISAMPLE_ARRAY, GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 'f' },
+    { GL_INT_SAMPLER_2D_MULTISAMPLE_ARRAY, GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 'i' },
+    { GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE_ARRAY, GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 'u' },
+    /* EXT_texture_cube_map_array */
+    { GL_SAMPLER_CUBE_MAP_ARRAY, GL_TEXTURE_CUBE_MAP_ARRAY, 'f' },
+    { GL_SAMPLER_CUBE_MAP_ARRAY_SHADOW, GL_TEXTURE_CUBE_MAP_ARRAY, 'd' },
+    { GL_INT_SAMPLER_CUBE_MAP_ARRAY, GL_TEXTURE_CUBE_MAP_ARRAY, 'i' },
+    { GL_UNSIGNED_INT_SAMPLER_CUBE_MAP_ARRAY, GL_TEXTURE_CUBE_MAP_ARRAY, 'u' },
+    /* EXT_texture_buffer: a buffer's texels (nothing bound, Mesa's sampler
+     * view is NULL and textureSize's uniform read it: the compiler crashed,
+     * 2026-11-16, dEQP-GLES31 texture.texture_buffer) */
+    { GL_SAMPLER_BUFFER, GL_TEXTURE_BUFFER, 'f' },
+    { GL_INT_SAMPLER_BUFFER, GL_TEXTURE_BUFFER, 'i' },
+    { GL_UNSIGNED_INT_SAMPLER_BUFFER, GL_TEXTURE_BUFFER, 'u' },
 };
 
 static int more_sampler(GLenum type)
@@ -323,8 +340,23 @@ static GLuint make_key_texture(GLenum target, char kind, int wide)
             _mesa_TexImage2D(face, 0, ifmt, 1, 1, 0, fmt, type, zeros);
     } else if (target == GL_TEXTURE_3D || target == GL_TEXTURE_2D_ARRAY) {
         _mesa_TexImage3D(target, 0, ifmt, 1, 1, 1, 0, fmt, type, zeros);
+    } else if (target == GL_TEXTURE_CUBE_MAP_ARRAY) { /* one cube: six layers */
+        _mesa_TexImage3D(target, 0, ifmt, 1, 1, 6, 0, fmt, type, zeros);
     } else if (target == GL_TEXTURE_2D_MULTISAMPLE) { /* no sampler state */
         _mesa_TexStorage2DMultisample(target, 4, ifmt, 1, 1, GL_TRUE);
+        _mesa_BindTexture(target, 0);
+        return t;
+    } else if (target == GL_TEXTURE_2D_MULTISAMPLE_ARRAY) {
+        _mesa_TexStorage3DMultisample(target, 4, ifmt, 1, 1, 1, GL_TRUE);
+        _mesa_BindTexture(target, 0);
+        return t;
+    } else if (target == GL_TEXTURE_BUFFER) { /* a buffer of one texel; no sampler state */
+        GLuint b;
+        _mesa_GenBuffers(1, &b);
+        _mesa_BindBuffer(GL_TEXTURE_BUFFER, b);
+        _mesa_BufferData(GL_TEXTURE_BUFFER, 16, zeros, GL_STATIC_DRAW);
+        _mesa_BindBuffer(GL_TEXTURE_BUFFER, 0);
+        _mesa_TexBuffer(target, ifmt, b);
         _mesa_BindTexture(target, 0);
         return t;
     } else {
@@ -643,6 +675,32 @@ static int dispatch_key_state(GLuint p, int wide)
 static int draw_key_states(GLuint p, int wide);
 
 /* The default key states: a compute program's dispatch, any other's draws. */
+/* V3DGLSL_KEY_PER_SAMPLE: the key-state draw a 4x target's, with
+ * GL_SAMPLE_SHADING at 1.0, so the state tracker binds its per-sample
+ * variant of the fragment shader (st_atom_shader.c's persample_shading);
+ * one primitive class (the variant's key comes from the request). */
+static int per_sample_draw;
+static GLuint ms_fbo;
+
+static int make_ms_target(void)
+{
+    GLuint rb[2];
+    _mesa_GenRenderbuffers(2, rb);
+    _mesa_BindRenderbuffer(GL_RENDERBUFFER, rb[0]);
+    _mesa_RenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_RGBA8, 64, 64);
+    _mesa_BindRenderbuffer(GL_RENDERBUFFER, rb[1]);
+    _mesa_RenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_DEPTH_COMPONENT16, 64, 64);
+    _mesa_GenFramebuffers(1, &ms_fbo);
+    _mesa_BindFramebuffer(GL_FRAMEBUFFER, ms_fbo);
+    _mesa_FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb[0]);
+    _mesa_FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb[1]);
+    if (_mesa_CheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        fprintf(stderr, "v3dglslc: the 4x draw target is incomplete\n");
+        return 0;
+    }
+    return 1;
+}
+
 static int key_states(GLuint p, int wide)
 {
     GET_CURRENT_CONTEXT(ctx);
@@ -657,11 +715,14 @@ static int key_states(GLuint p, int wide)
  * target with depth on. The fake device runs nothing; the draws only make
  * the driver compute its keys and compile. */
 /* After a draw: the transform feedback layout the driver made for the
- * bound vertex shader (v3d_set_transform_feedback_outputs, at the shader's
- * creation), for v3dp_write; none if it has no varyings to feed back. */
+ * bound vertex shader, or the geometry shader with one (the last stage
+ * before the rasterizer: Mesa's get_tf_shader, v3dx_emit.c;
+ * v3d_set_transform_feedback_outputs, at the shader's creation), for
+ * v3dp_write; none if it has no varyings to feed back. */
 static void capture_tf(void)
 {
-    const struct v3d_uncompiled_shader *so = v3d_context(the_pipe)->prog.bind_vs;
+    const struct v3d_context *v3d = v3d_context(the_pipe);
+    const struct v3d_uncompiled_shader *so = v3d->prog.bind_gs ? v3d->prog.bind_gs : v3d->prog.bind_vs;
     struct v3dp_tf tf;
     unsigned i;
     if (!so || !so->num_tf_specs || so->num_tf_specs > ARRAY_SIZE(tf.specs) ||
@@ -688,11 +749,15 @@ static void capture_tf(void)
 
 static int draw_key_states(GLuint p, int wide)
 {
-    static const GLenum modes[] = { GL_TRIANGLES, GL_LINES, GL_POINTS };
-    static const GLfloat zeros[4 * 4 * 3]; /* 3 vertices of a mat4 attribute */
+    static const GLenum all_modes[] = { GL_TRIANGLES, GL_LINES, GL_POINTS };
+    static const GLfloat zeros[4 * 4 * 6]; /* 6 vertices (an adjacency triangle) of a mat4 attribute */
     GLint n = 0, i, err;
     GLuint pipe = 0, fp = pipe_fs ? pipe_fs : p; /* the fragment shader's program */
-    unsigned m;
+    GLenum pipe_err = GL_NO_ERROR;
+    unsigned m, nmodes = ARRAY_SIZE(all_modes);
+    const GLenum *modes = all_modes;
+    GLenum gs_mode;
+    GLsizei count = 3;
 
     if (!draw_fbo && !make_target())
         return 0;
@@ -702,6 +767,8 @@ static int draw_key_states(GLuint p, int wide)
         _mesa_GenProgramPipelines(1, &pipe);
         _mesa_UseProgramStages(pipe, GL_VERTEX_SHADER_BIT, p);
         _mesa_UseProgramStages(pipe, GL_FRAGMENT_SHADER_BIT, pipe_fs);
+        if (pipe_gs) /* EXT_geometry_shader: its program's geometry stage */
+            _mesa_UseProgramStages(pipe, GL_GEOMETRY_SHADER_BIT, pipe_gs);
         _mesa_BindProgramPipeline(pipe);
     } else {
         _mesa_UseProgram(p);
@@ -715,6 +782,12 @@ static int draw_key_states(GLuint p, int wide)
         bind_uniform_blocks(pipe_fs);
         bind_storage_blocks(pipe_fs);
         bind_images(pipe_fs);
+    }
+    if (pipe_gs && pipe_gs != p && pipe_gs != pipe_fs) {
+        bind_samplers(pipe_gs, 0, wide);
+        bind_uniform_blocks(pipe_gs);
+        bind_storage_blocks(pipe_gs);
+        bind_images(pipe_gs);
     }
     _mesa_GetProgramiv(p, GL_ACTIVE_ATTRIBUTES, &n);
     for (i = 0; i < n; i++) {
@@ -742,26 +815,60 @@ static int draw_key_states(GLuint p, int wide)
                               BITFIELD64_BIT(FRAG_RESULT_DATA3);
         /* GLSL ES 3.x: one target with the outputs' locations and types. */
         GLuint typed = sp && sp->GLSL_Version >= 300 ? typed_target(fp) : 0;
-        if (typed)
+        /* EXT_geometry_shader: its input primitive only (Mesa's enum is
+         * GL's), with its vertices; its output decides the fragment
+         * shader's primitive class */
+        struct gl_shader_program *gsp = pipe_gs ? _mesa_lookup_shader_program(ctx, pipe_gs) : sp;
+        struct gl_linked_shader *gsh = gsp ? gsp->_LinkedShaders[MESA_SHADER_GEOMETRY] : NULL;
+        if (gsh && gsh->Program) {
+            gs_mode = (GLenum)gsh->Program->info.gs.input_primitive;
+            modes = &gs_mode;
+            nmodes = 1;
+            count = gs_mode == GL_POINTS ? 1 : gs_mode == GL_LINES ? 2 : gs_mode == GL_LINES_ADJACENCY ? 4
+                  : gs_mode == GL_TRIANGLES_ADJACENCY ? 6 : 3;
+        }
+        if (per_sample_draw) { /* V3DGLSL_KEY_PER_SAMPLE: the state tracker's per-sample variant bound */
+            if (!ms_fbo && !make_ms_target())
+                return 0;
+            _mesa_BindFramebuffer(GL_FRAMEBUFFER, ms_fbo);
+            _mesa_Enable(GL_SAMPLE_SHADING);
+            _mesa_MinSampleShading(1.0f);
+            _mesa_DrawArrays(modes[0], 0, count);
+            _mesa_Disable(GL_SAMPLE_SHADING);
+            _mesa_BindFramebuffer(GL_FRAMEBUFFER, draw_fbo);
+            nmodes = 0; /* no other draws */
+        }
+        if (typed && nmodes)
             _mesa_BindFramebuffer(GL_FRAMEBUFFER, typed);
-        for (m = 0; m < ARRAY_SIZE(modes); m++)
-            _mesa_DrawArrays(modes[m], 0, 3);
-        if (typed)
+        for (m = 0; m < nmodes; m++)
+            _mesa_DrawArrays(modes[m], 0, count);
+        if (typed && nmodes)
             _mesa_BindFramebuffer(GL_FRAMEBUFFER, draw_fbo);
         /* EXT_draw_buffers (GLSL ES 1.00): a fragment shader that writes
          * gl_FragData[1] or up is also drawn into 2, 3 and 4 targets.
          * gl_FragColor would be broadcast to them too, but every program
          * would then compile nine more fragment shaders: ogles2 draws such a
          * program into the first target only. */
-        if (sp && sp->GLSL_Version < 300 && fsh && fsh->Program && (fsh->Program->info.outputs_written & more)) {
+        if (nmodes && sp && sp->GLSL_Version < 300 && fsh && fsh->Program &&
+            (fsh->Program->info.outputs_written & more)) {
             int n;
             for (n = 0; n < 3; n++) {
                 _mesa_BindFramebuffer(GL_FRAMEBUFFER, mrt_fbo[n]);
-                for (m = 0; m < ARRAY_SIZE(modes); m++)
-                    _mesa_DrawArrays(modes[m], 0, 3);
+                for (m = 0; m < nmodes; m++)
+                    _mesa_DrawArrays(modes[m], 0, count);
             }
             _mesa_BindFramebuffer(GL_FRAMEBUFFER, draw_fbo);
         }
+    }
+    /* a pipeline Mesa would not draw with: why, from its validation */
+    if (pipe && (err = _mesa_GetError()) != GL_NO_ERROR) {
+        char info[512];
+        info[0] = 0;
+        _mesa_ValidateProgramPipeline(pipe);
+        _mesa_GetProgramPipelineInfoLog(pipe, sizeof(info), NULL, info);
+        fprintf(stderr, "v3dglslc: GL error 0x%04x drawing through the pipeline: %s\n", (unsigned)err,
+                info[0] ? info : "(no validation message)");
+        pipe_err = err;
     }
     capture_tf();
     /* Submit the job (a no-op on the fake device) so jobs do not pile up.
@@ -770,13 +877,15 @@ static int draw_key_states(GLuint p, int wide)
     for (i = 0; i < 16; i++)
         _mesa_DisableVertexAttribArray(i);
     bind_samplers(p, 1, 0);
+    if (pipe_gs && pipe_gs != p && pipe_gs != pipe_fs)
+        bind_samplers(pipe_gs, 1, 0);
     if (pipe_fs) {
         bind_samplers(pipe_fs, 1, 0);
         _mesa_BindProgramPipeline(0);
         _mesa_DeleteProgramPipelines(1, &pipe);
     }
     _mesa_UseProgram(0);
-    err = _mesa_GetError();
+    err = pipe_err ? pipe_err : _mesa_GetError();
     if (err != GL_NO_ERROR) {
         fprintf(stderr, "v3dglslc: GL error 0x%04x in the key-state draws\n", (unsigned)err);
         return 0;
@@ -806,8 +915,8 @@ static int write_program(GLuint p, const char *path, const char *vs_src, const c
     /* The link state of a V3DGLSL_LINK_BOUND request is hashed after the
      * shaders (v3dp/FORMAT.md, PROGRAM): its bindings as the stage "BIND",
      * its transform feedback varyings as "XFBV" (format 2). */
-    unsigned stages[5];
-    const char *sources[5];
+    unsigned stages[6];
+    const char *sources[6];
     unsigned nsrc = 0;
     const char *xfbv = xfbv_part(link_bindings);
     char *bind = NULL;
@@ -825,6 +934,10 @@ static int write_program(GLuint p, const char *path, const char *vs_src, const c
     if (vs_src) {
         stages[nsrc] = MESA_SHADER_VERTEX;
         sources[nsrc++] = vs_src;
+    }
+    if (link_gs_src) { /* EXT_geometry_shader: hashed after the vertex shader */
+        stages[nsrc] = MESA_SHADER_GEOMETRY;
+        sources[nsrc++] = link_gs_src;
     }
     if (fs_src) {
         stages[nsrc] = MESA_SHADER_FRAGMENT;
@@ -874,8 +987,11 @@ static int write_files(struct gl_shader_program *prog, GLuint p, const char *pat
 
     /* A separable program of one stage (ES 3.1) draws nothing alone: its
      * file holds no variants (a pipeline's draws get theirs, stage D item
-     * 5), and it has no .v3dw. */
-    if (!pipe_fs && !prog->_LinkedShaders[MESA_SHADER_VERTEX] != !prog->_LinkedShaders[MESA_SHADER_FRAGMENT]) {
+     * 5), and it has no .v3dw. So too one with a geometry stage but not
+     * both the others (EXT_geometry_shader). */
+    if (!pipe_fs && (!prog->_LinkedShaders[MESA_SHADER_VERTEX] != !prog->_LinkedShaders[MESA_SHADER_FRAGMENT] ||
+                     (prog->_LinkedShaders[MESA_SHADER_GEOMETRY] &&
+                      (!prog->_LinkedShaders[MESA_SHADER_VERTEX] || !prog->_LinkedShaders[MESA_SHADER_FRAGMENT])))) {
         if (write_mode == WRITE_WIDE || variant_keys || write_mode == WRITE_A2C)
             return 0;
         v3dp_capture_begin();
@@ -889,7 +1005,7 @@ static int write_files(struct gl_shader_program *prog, GLuint p, const char *pat
     if (variant_keys) {
         char xpath[512];
         size_t n = strlen(path), at = 0, used;
-        int ok = 1;
+        int ok = 1, bound_per_sample = 0;
         if (n <= 5 || n >= sizeof(xpath) || !key_states(p, 0))
             return 0;
         snprintf(xpath, sizeof(xpath), "%.*s.v3dx", (int)(n - 5), path);
@@ -897,39 +1013,66 @@ static int write_files(struct gl_shader_program *prog, GLuint p, const char *pat
         while (ok && at < variant_keys_len) {
             struct v3d_vs_key vk;
             struct v3d_fs_key fk;
+            struct v3d_gs_key gk;
             unsigned vstage;
-            /* A vertex key whose outputs follow the fragment variant before
-             * it (V3DGLSL_KEY_OUTPUTS_FROM_FS): read without the flag. */
+            int per_sample;
+            /* A vertex key (or a geometry one: EXT_geometry_shader, whose
+             * render variant's outputs are the fragment shader's inputs)
+             * whose outputs follow the fragment variant before it
+             * (V3DGLSL_KEY_OUTPUTS_FROM_FS): read without the flag. */
             uint8_t one[4 + 512];
             const uint8_t *key = variant_keys + at;
             int from_fs = variant_keys_len - at >= 4 && (key[1] & (V3DGLSL_KEY_OUTPUTS_FROM_FS >> 8));
-            if (from_fs) {
+            per_sample = variant_keys_len - at >= 4 && (key[1] & (V3DGLSL_KEY_PER_SAMPLE >> 8));
+            if (from_fs || per_sample) {
                 size_t n = variant_keys_len - at < sizeof(one) ? variant_keys_len - at : sizeof(one);
                 memcpy(one, key, n);
-                one[1] &= ~(V3DGLSL_KEY_OUTPUTS_FROM_FS >> 8);
-                used = v3dp_key_parse(one, n, &vstage, &vk, &fk);
+                one[1] &= ~((V3DGLSL_KEY_OUTPUTS_FROM_FS | V3DGLSL_KEY_PER_SAMPLE) >> 8);
+                used = v3dp_key_parse(one, n, &vstage, &vk, &fk, &gk);
             } else {
-                used = v3dp_key_parse(key, variant_keys_len - at, &vstage, &vk, &fk);
+                used = v3dp_key_parse(key, variant_keys_len - at, &vstage, &vk, &fk, &gk);
             }
-            if (!used || (from_fs && vstage == 4)) {
+            if (!used || (from_fs && vstage == 4) || (per_sample && vstage != 4)) {
                 fprintf(stderr, "v3dglslc: unreadable variant key at byte %u\n", (unsigned)at);
                 ok = 0;
                 break;
             }
             if (from_fs) {
-                uint8_t slots[64];
+                uint8_t slots[64], nin;
                 unsigned i;
-                if (!v3dp_last_fs_inputs(&vk.num_used_outputs, slots)) {
+                int gsk = vstage == 2 || vstage == 3;
+                if (!v3dp_last_fs_inputs(&nin, slots)) {
                     fprintf(stderr, "v3dglslc: the vertex key at byte %u follows no fragment variant\n",
                             (unsigned)at);
                     ok = 0;
                     break;
                 }
-                for (i = 0; i < 64; i++) /* as Mesa copies them: the rest zeroed */
-                    vk.used_outputs[i].slot_and_component = i < vk.num_used_outputs ? slots[i] : 0;
+                if (gsk)
+                    gk.num_used_outputs = nin;
+                else
+                    vk.num_used_outputs = nin;
+                for (i = 0; i < 64; i++) { /* as Mesa copies them: the rest zeroed */
+                    uint8_t s = i < nin ? slots[i] : 0;
+                    if (gsk)
+                        gk.used_outputs[i].slot_and_component = s;
+                    else
+                        vk.used_outputs[i].slot_and_component = s;
+                }
             }
-            ok = vstage == 4 ? v3d_compile_variant(the_pipe, MESA_SHADER_FRAGMENT, &fk.base, sizeof(fk))
-                             : v3d_compile_variant(the_pipe, MESA_SHADER_VERTEX, &vk.base, sizeof(vk));
+            /* the fragment shader the state tracker bound: its per-sample
+             * variant for such a key, else the plain one (a draw each time
+             * it changes) */
+            if (vstage == 4 && per_sample != bound_per_sample) {
+                per_sample_draw = per_sample;
+                ok = key_states(p, 0);
+                per_sample_draw = 0;
+                bound_per_sample = per_sample;
+                if (!ok)
+                    break;
+            }
+            ok = vstage == 4                  ? v3d_compile_variant(the_pipe, MESA_SHADER_FRAGMENT, &fk.base, sizeof(fk))
+               : vstage == 2 || vstage == 3   ? v3d_compile_variant_gs(the_pipe, &gk.base, sizeof(gk))
+                                              : v3d_compile_variant(the_pipe, MESA_SHADER_VERTEX, &vk.base, sizeof(vk));
             if (!ok)
                 fprintf(stderr, "v3dglslc: the variant at byte %u did not compile\n", (unsigned)at);
             at += used;
@@ -1034,6 +1177,14 @@ static int print_limits(void)
         L(GL_MAX_DEPTH_TEXTURE_SAMPLES, 1), L(GL_MAX_INTEGER_SAMPLES, 1),
         L(GL_MAX_VERTEX_ATTRIB_RELATIVE_OFFSET, 1), L(GL_MAX_VERTEX_ATTRIB_BINDINGS, 1),
         L(GL_MAX_VERTEX_ATTRIB_STRIDE, 1),
+        /* EXT_geometry_shader (docs/GLES3_PLAN.md item 9) */
+        L(GL_MAX_GEOMETRY_INPUT_COMPONENTS, 1), L(GL_MAX_GEOMETRY_OUTPUT_COMPONENTS, 1),
+        L(GL_MAX_GEOMETRY_TEXTURE_IMAGE_UNITS, 1), L(GL_MAX_GEOMETRY_OUTPUT_VERTICES, 1),
+        L(GL_MAX_GEOMETRY_TOTAL_OUTPUT_COMPONENTS, 1), L(GL_MAX_GEOMETRY_UNIFORM_COMPONENTS, 1),
+        L(GL_MAX_GEOMETRY_UNIFORM_BLOCKS, 1), L(GL_MAX_COMBINED_GEOMETRY_UNIFORM_COMPONENTS, 1),
+        L(GL_MAX_GEOMETRY_SHADER_INVOCATIONS, 1), L(GL_MAX_GEOMETRY_IMAGE_UNIFORMS, 1),
+        L(GL_MAX_GEOMETRY_ATOMIC_COUNTER_BUFFERS, 1), L(GL_MAX_GEOMETRY_ATOMIC_COUNTERS, 1),
+        L(GL_MAX_GEOMETRY_SHADER_STORAGE_BLOCKS, 1),
     };
 #undef L
     static const GLenum indexed[] = { GL_MAX_COMPUTE_WORK_GROUP_COUNT, GL_MAX_COMPUTE_WORK_GROUP_SIZE };
@@ -1066,12 +1217,51 @@ static int print_limits(void)
  * as struct V3DGLSLRequest's (0 done, 1 compile or link failed, 3 not
  * understood), the messages into log. `bindings` and `keys` only for the
  * ops that carry them (NULL else). */
+static int handle_one(uint32_t op, const char *vs, const char *fs, const char *out_path, const char *bindings,
+                      const uint8_t *keys, uint32_t keys_len, uint32_t layout_crc, char *log, size_t log_size);
+
+/* A request: its geometry shader taken off the link state first
+ * (V3DGLSL_GEOM_MARK, any link op's), then handle_one. */
 static int handle(uint32_t op, const char *vs, const char *fs, const char *out_path, const char *bindings,
                   const uint8_t *keys, uint32_t keys_len, uint32_t layout_crc, char *log, size_t log_size)
 {
-    int result;
+    char *gs;
+    int bad, result;
     if (log && log_size)
         log[0] = 0;
+    if (op == V3DGLSL_COMPILE_GEOMETRY) { /* EXT_geometry_shader: the front end only */
+        int ok;
+        GLuint s;
+        char info[2048];
+        if (!vs) {
+            log_add(log, log_size, "the compiler does not understand this request", NULL);
+            return 3;
+        }
+        s = compile_src(GL_GEOMETRY_SHADER, "geometry shader", vs, &ok, NULL, 0);
+        info[0] = 0;
+        glGetShaderInfoLog(s, sizeof(info), NULL, info);
+        log_add(log, log_size, info, NULL);
+        glDeleteShader(s);
+        return ok ? 0 : 1;
+    }
+    bindings = take_geometry(bindings, &gs, &bad);
+    if (bad) {
+        log_add(log, log_size, "the compiler does not understand this request", NULL);
+        return 3;
+    }
+    link_gs_src = gs;
+    if (gs && !bindings && op == V3DGLSL_LINK_BOUND) /* the geometry shader was all its link state */
+        op = V3DGLSL_LINK;
+    result = handle_one(op, vs, fs, out_path, bindings, keys, keys_len, layout_crc, log, log_size);
+    link_gs_src = NULL;
+    free(gs);
+    return result;
+}
+
+static int handle_one(uint32_t op, const char *vs, const char *fs, const char *out_path, const char *bindings,
+                      const uint8_t *keys, uint32_t keys_len, uint32_t layout_crc, char *log, size_t log_size)
+{
+    int result;
     /* ES 3.1: a compute shader, its source in `vs` */
     if (op == V3DGLSL_COMPILE_COMPUTE || op == V3DGLSL_LINK_COMPUTE) {
         int ok;
@@ -1097,17 +1287,33 @@ static int handle(uint32_t op, const char *vs, const char *fs, const char *out_p
     }
     /* ES 3.1: a program pipeline's variants, its default ones or the keys' */
     if (op == V3DGLSL_LINK_PIPELINE ||
-        (op == V3DGLSL_COMPILE_VARIANT && bindings && !strncmp(bindings, V3DGLSL_PIPE_MARK, sizeof(V3DGLSL_PIPE_MARK) - 1))) {
-        if (!vs || !fs || !out_path || !bindings || strlen(bindings) < 5 + 130 || bindings[69] != ' ' ||
-            bindings[134] != '\n' || (op == V3DGLSL_COMPILE_VARIANT && (!keys || !keys_len))) {
+        (op == V3DGLSL_COMPILE_VARIANT && bindings &&
+         (!strncmp(bindings, V3DGLSL_PIPE_MARK, sizeof(V3DGLSL_PIPE_MARK) - 1) ||
+          !strncmp(bindings, V3DGLSL_PIP3_MARK, sizeof(V3DGLSL_PIP3_MARK) - 1)))) {
+        /* PIP3 (EXT_geometry_shader): three hashes and the geometry
+         * shader's program, "<a> <g> <b> <V|F|G>\n" */
+        int three = bindings && !strncmp(bindings, V3DGLSL_PIP3_MARK, sizeof(V3DGLSL_PIP3_MARK) - 1);
+        size_t head = three ? 202 : 135;
+        if (!vs || !fs || !out_path || !bindings || strlen(bindings) < head || bindings[69] != ' ' ||
+            bindings[134] != (three ? ' ' : '\n') ||
+            (three && (bindings[199] != ' ' || bindings[201] != '\n' ||
+                       (bindings[200] != 'V' && bindings[200] != 'F' && bindings[200] != 'G'))) ||
+            (op == V3DGLSL_COMPILE_VARIANT && (!keys || !keys_len))) {
             log_add(log, log_size, "the compiler does not understand this request", NULL);
             return 3;
         }
         memcpy(pipe_hex[0], bindings + 5, 64);
-        memcpy(pipe_hex[1], bindings + 70, 64);
-        pipe_hex[0][64] = pipe_hex[1][64] = 0;
+        if (three) {
+            memcpy(pipe_hex[2], bindings + 70, 64);
+            memcpy(pipe_hex[1], bindings + 135, 64);
+            pipe_mode = bindings[200];
+        } else {
+            memcpy(pipe_hex[1], bindings + 70, 64);
+            pipe_mode = 0;
+        }
+        pipe_hex[0][64] = pipe_hex[1][64] = pipe_hex[2][64] = 0;
         write_mode = WRITE_PLAIN;
-        link_bindings = *(bindings + 135) ? bindings + 135 : NULL;
+        link_bindings = *(bindings + head) ? bindings + head : NULL;
         link_separable = 1;
         if (link_bindings && !strncmp(link_bindings, V3DGLSL_SEPA_MARK, sizeof(V3DGLSL_SEPA_MARK) - 1))
             link_bindings = *(link_bindings + sizeof(V3DGLSL_SEPA_MARK) - 1) ? link_bindings + sizeof(V3DGLSL_SEPA_MARK) - 1
@@ -1116,6 +1322,7 @@ static int handle(uint32_t op, const char *vs, const char *fs, const char *out_p
         variant_keys_len = op == V3DGLSL_COMPILE_VARIANT ? keys_len : 0;
         variant_layout_crc = layout_crc;
         result = link_pipeline(vs, fs, out_path, log, log_size) ? 0 : 1;
+        pipe_mode = 0;
         link_bindings = NULL;
         link_separable = 0;
         variant_keys = NULL;
@@ -1125,7 +1332,7 @@ static int handle(uint32_t op, const char *vs, const char *fs, const char *out_p
     }
     if ((op != V3DGLSL_LINK && op != V3DGLSL_COMPILE && op != V3DGLSL_LINK32 && op != V3DGLSL_LINK_BOUND &&
          op != V3DGLSL_LINK_A2C && op != V3DGLSL_COMPILE_VARIANT && op != V3DGLSL_LINK_SEPARABLE) ||
-        (op == V3DGLSL_LINK_SEPARABLE && ((!vs && !fs) || !out_path)) ||
+        (op == V3DGLSL_LINK_SEPARABLE && ((!vs && !fs && !link_gs_src) || !out_path)) ||
         (op != V3DGLSL_COMPILE && op != V3DGLSL_LINK_SEPARABLE && (!vs || !fs || !out_path)) ||
         (op == V3DGLSL_LINK_BOUND && !bindings) ||
         (op == V3DGLSL_COMPILE_VARIANT && (!keys || !keys_len)) || (op == V3DGLSL_COMPILE && !vs == !fs)) {
@@ -1234,7 +1441,8 @@ static int serve_stdio(void)
         }
         k = handle(op, s[0], s[1], s[4],
                    op == V3DGLSL_LINK_BOUND || op == V3DGLSL_COMPILE_VARIANT || op == V3DGLSL_LINK_SEPARABLE ||
-                           op == V3DGLSL_LINK_PIPELINE
+                           op == V3DGLSL_LINK_PIPELINE || op == V3DGLSL_LINK || op == V3DGLSL_LINK32 ||
+                           op == V3DGLSL_LINK_A2C
                        ? s[2]
                        : NULL,
                    op == V3DGLSL_COMPILE_VARIANT ? (const uint8_t *)s[3] : NULL, n[3], crc, log, sizeof(log));
@@ -1302,9 +1510,12 @@ static int serve(void)
                 quit = 1;
             } else {
                 /* An older sender's request ends before the fields its op
-                 * does not read (v3dglsl_port.h). */
+                 * does not read (v3dglsl_port.h); every ogles3.library's has
+                 * `bindings`, which every link op reads for a geometry
+                 * shader in front (V3DGLSL_GEOM_MARK). */
                 int bound = r->op == V3DGLSL_LINK_BOUND || r->op == V3DGLSL_COMPILE_VARIANT ||
-                            r->op == V3DGLSL_LINK_SEPARABLE || r->op == V3DGLSL_LINK_PIPELINE;
+                            r->op == V3DGLSL_LINK_SEPARABLE || r->op == V3DGLSL_LINK_PIPELINE ||
+                            r->op == V3DGLSL_LINK || r->op == V3DGLSL_LINK32 || r->op == V3DGLSL_LINK_A2C;
                 int variant = r->op == V3DGLSL_COMPILE_VARIANT;
                 r->result = handle(r->op, r->vs, r->fs, r->out_path, bound ? r->bindings : NULL,
                                    variant ? r->keys : NULL, variant ? r->keys_len : 0,
@@ -1439,16 +1650,19 @@ int main(int argc, char **argv)
      * gl_Max* constants must equal them: dEQP-GLES2 builtin_variable): four
      * draw buffers (EXT_draw_buffers, M7 step 5; OGLES3_MAX_DRAW_BUFFERS), 16
      * texture units in each stage (OGLES3_MAX_STAGE_SAMPLERS; the driver
-     * offers 24) and 48 in all (OGLES3_MAX_TEXTURE_UNITS: ES 3.1's minimum,
-     * in every context version, so a GLSL ES 1.00 program's file is the same
-     * in both, docs/GLES3_PLAN.md §2; the driver offers 96). */
+     * offers 24) and 64 in all (OGLES3_MAX_TEXTURE_UNITS: four stages of
+     * 16, EXT_geometry_shader's minimum, as Mesa sums them; 48, ES 3.1's
+     * minimum, until 2026-11-16; in every context version, so a GLSL ES 1.00
+     * program's file is the same in both, docs/GLES3_PLAN.md §2; the driver
+     * offers 96). */
     {
         GET_CURRENT_CONTEXT(ctx);
         ctx->Const.MaxDrawBuffers = 4;
         ctx->Const.Program[MESA_SHADER_VERTEX].MaxTextureImageUnits = 16;
         ctx->Const.Program[MESA_SHADER_FRAGMENT].MaxTextureImageUnits = 16;
         ctx->Const.Program[MESA_SHADER_COMPUTE].MaxTextureImageUnits = 16;
-        ctx->Const.MaxCombinedTextureImageUnits = 48;
+        ctx->Const.Program[MESA_SHADER_GEOMETRY].MaxTextureImageUnits = 16; /* EXT_geometry_shader's too */
+        ctx->Const.MaxCombinedTextureImageUnits = 64;
         /* Not GLSL's, but kept equal so -L lists exactly what ogles3.library
          * answers: indices up to 2^24 - 1 (ES 3.0's minimum; the draws rebase
          * indices on the CPU), no server-side wait (glWaitSync waits for
@@ -1462,6 +1676,18 @@ int main(int argc, char **argv)
          * tables hold one entry a location, 16-bit. A larger
          * layout(location) fails to compile, as GLSL wants. */
         ctx->Const.MaxUserAssignableUniformLocations = 4096;
+        /* EXT_/OES_texture_buffer's samplerBuffer (docs/GLES3_PLAN.md, the
+         * ES 3.2 plan's item 4): the state tracker leaves it off for want of
+         * the RGB32 buffer formats (ARB_texture_buffer_object_rgb32), which
+         * the library refuses instead; the driver reads buffer textures
+         * (Mesa's desktop GL 3.1 has them). */
+        ctx->Extensions.OES_texture_buffer = GL_TRUE;
+        /* OES_sample_variables (gl_SampleID, gl_SamplePosition,
+         * gl_SampleMaskIn, gl_SampleMask; with it OES_sample_shading's and
+         * OES_shader_multisample_interpolation's GLSL): the state tracker
+         * wants ARB_gpu_shader5's other parts too; the driver runs such a
+         * shader a sample at a time (force_per_sample_msaa, the file's). */
+        ctx->Extensions.OES_sample_variables = GL_TRUE;
     }
     if (limits)
         return print_limits();

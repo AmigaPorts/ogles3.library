@@ -4,14 +4,13 @@
  * attribute arrays and element buffer binding, by name. Not shared: each
  * context has its own (ES 3.0 appendix D).
  *
- * The bound object's state is the context's own (ctx->array and buffer.c's
- * element binding), so the draw path reads the context as before: binding
- * another saves it into the object bound until then and loads the new
- * one's. Object 0's waits in `zero` while another is bound.
+ * ctx->array points at the bound object's arrays (object 0's:
+ * ctx->array0), so the draw path reads the context whatever is bound. The
+ * element binding is buffer.c's while the object is bound: a bind saves it
+ * into the object bound until then and loads the new one's.
  */
 #include <exec/memory.h>
 #include <proto/exec.h>
-#include <string.h>
 #include "ogles3_internal.h"
 
 struct OGLES3VertexArray
@@ -26,7 +25,7 @@ struct OGLES3VaoState
 {
     struct OGLES3VertexArray **tab;   /* by name (glGenVertexArrays'), slot 0 unused */
     GLuint ntab;
-    struct OGLES3VertexArray zero;    /* object 0's state while another is bound */
+    struct OGLES3Buffer *zero_element; /* object 0's while another is bound (its arrays: ctx->array0) */
     struct OGLES3VertexArray *bound;  /* NULL: object 0 */
 };
 
@@ -42,17 +41,18 @@ static struct OGLES3VertexArray *by_name(struct OGLES3VaoState *vs, GLuint name)
     return name && name < vs->ntab ? vs->tab[name] : 0;
 }
 
-/* The bound object becomes `to` (&vs->zero: object 0). */
+/* The bound object becomes `to` (NULL: object 0). Its arrays are used in
+ * place: copying them out and in was 3.7 KB a bind (tests/perf/drawbench,
+ * glBindVertexArray). The element binding is the context's while bound. */
 static void bind(struct OGLES3Context *ctx, struct OGLES3VaoState *vs, struct OGLES3VertexArray *to)
 {
-    struct OGLES3VertexArray *from = vs->bound ? vs->bound : &vs->zero;
+    struct OGLES3VertexArray *from = vs->bound;
     if (to == from)
         return;
-    memcpy(from->array, ctx->array, sizeof(ctx->array));
-    from->element = ogles2_buffer_element(ctx);
-    memcpy(ctx->array, to->array, sizeof(ctx->array));
-    ogles2_buffer_set_element(ctx, to->element);
-    vs->bound = to == &vs->zero ? 0 : to;
+    *(from ? &from->element : &vs->zero_element) = ogles2_buffer_element(ctx);
+    ogles2_buffer_set_element(ctx, to ? to->element : vs->zero_element);
+    ctx->array = to ? to->array : ctx->array0;
+    vs->bound = to;
 }
 
 static void genvertexarrays(struct OGLES3Context *ctx, GLsizei n, GLuint *arrays)
@@ -103,26 +103,27 @@ static void genvertexarrays(struct OGLES3Context *ctx, GLsizei n, GLuint *arrays
     }
 }
 
-/* An object going away (o out of the table already): its buffers' references
- * dropped, each buffer once, so a deleted one nothing else uses is freed. */
-static void drop_buffers(struct OGLES3Context *ctx, struct OGLES3VertexArray *o)
+/* An object going away (out of the table already): its buffers' references
+ * (arr's and *element) dropped, each buffer once, so a deleted one nothing
+ * else uses is freed. */
+static void drop_buffers(struct OGLES3Context *ctx, struct OGLES3Array *arr, struct OGLES3Buffer **element)
 {
     struct OGLES3Buffer *b;
     int a, j;
     for (a = 0; a <= 2 * OGLES3_MAX_VERTEX_ATTRIBS; a++) {
-        b = a < OGLES3_MAX_VERTEX_ATTRIBS ? o->array[a].buffer
-          : a < 2 * OGLES3_MAX_VERTEX_ATTRIBS ? o->array[a - OGLES3_MAX_VERTEX_ATTRIBS].bbuffer /* ES 3.1's bindings */
-                                              : o->element;
+        b = a < OGLES3_MAX_VERTEX_ATTRIBS ? arr[a].buffer
+          : a < 2 * OGLES3_MAX_VERTEX_ATTRIBS ? arr[a - OGLES3_MAX_VERTEX_ATTRIBS].bbuffer /* ES 3.1's bindings */
+                                              : *element;
         if (!b)
             continue;
         for (j = 0; j < OGLES3_MAX_VERTEX_ATTRIBS; j++) {
-            if (o->array[j].buffer == b)
-                o->array[j].buffer = 0;
-            if (o->array[j].bbuffer == b)
-                o->array[j].bbuffer = 0;
+            if (arr[j].buffer == b)
+                arr[j].buffer = 0;
+            if (arr[j].bbuffer == b)
+                arr[j].bbuffer = 0;
         }
-        if (o->element == b)
-            o->element = 0;
+        if (*element == b)
+            *element = 0;
         ogles2_buffer_release(ctx, b);
     }
 }
@@ -143,9 +144,9 @@ static void deletevertexarrays(struct OGLES3Context *ctx, GLsizei n, const GLuin
         if (!o)
             continue;
         if (vs->bound == o)
-            bind(ctx, vs, &vs->zero);
+            bind(ctx, vs, 0);
         vs->tab[o->name] = 0;
-        drop_buffers(ctx, o);
+        drop_buffers(ctx, o->array, &o->element);
         FreeVec(o);
     }
 }
@@ -174,7 +175,7 @@ static void bindvertexarray(struct OGLES3Context *ctx, GLuint array)
     }
     if (o)
         o->bound_once = TRUE;
-    bind(ctx, vs, o ? o : &vs->zero);
+    bind(ctx, vs, o);
 }
 
 /* ES 3.0's entries, and OES_vertex_array_object's in GLES2 contexts (the
@@ -243,9 +244,16 @@ BOOL ogles2_vao_uses_buffer(struct OGLES3Context *ctx, const struct OGLES3Buffer
     int a;
     if (!vs)
         return FALSE;
-    for (i = 0; i <= vs->ntab; i++) {
-        struct OGLES3VertexArray *o = i < vs->ntab ? vs->tab[i] : &vs->zero;
-        if (!o || o == vs->bound || (o == &vs->zero && !vs->bound))
+    if (vs->bound) { /* object 0 is not */
+        if (vs->zero_element == b)
+            return TRUE;
+        for (a = 0; a < OGLES3_MAX_VERTEX_ATTRIBS; a++)
+            if (ctx->array0[a].buffer == b || ctx->array0[a].bbuffer == b)
+                return TRUE;
+    }
+    for (i = 0; i < vs->ntab; i++) {
+        struct OGLES3VertexArray *o = vs->tab[i];
+        if (!o || o == vs->bound)
             continue;
         if (o->element == b)
             return TRUE;
@@ -265,18 +273,14 @@ void ogles2_vaos_free(struct OGLES3Context *ctx)
     GLuint i;
     if (!vs)
         return;
-    bind(ctx, vs, &vs->zero);
-    o = &vs->zero;
-    memcpy(o->array, ctx->array, sizeof(ctx->array));
-    o->element = ogles2_buffer_element(ctx);
-    for (i = 0; i < OGLES3_MAX_VERTEX_ATTRIBS; i++)
-        ctx->array[i].buffer = 0;
+    bind(ctx, vs, 0);
+    vs->zero_element = ogles2_buffer_element(ctx);
     ogles2_buffer_set_element(ctx, 0);
-    drop_buffers(ctx, o);
+    drop_buffers(ctx, ctx->array0, &vs->zero_element);
     for (i = 1; i < vs->ntab; i++)
         if ((o = vs->tab[i])) {
             vs->tab[i] = 0;
-            drop_buffers(ctx, o);
+            drop_buffers(ctx, o->array, &o->element);
             FreeVec(o);
         }
     if (vs->tab)

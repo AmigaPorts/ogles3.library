@@ -326,7 +326,8 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
     if (s->polygon_mode != GL_FILL || s->provoking_vertex != GL_LAST_VERTEX_CONVENTION ||
         s->clip_origin != GL_LOWER_LEFT_EXT || s->clip_depth != GL_NEGATIVE_ONE_TO_ONE_EXT ||
         (s->caps & ~(OGLES3_CAP_SCISSOR_TEST | OGLES3_CAP_DITHER | OGLES3_CAP_DEPTH_TEST |
-            OGLES3_CAP_STENCIL_TEST | OGLES3_CAP_CULL_FACE | OGLES3_CAP_BLEND)))
+            OGLES3_CAP_STENCIL_TEST | OGLES3_CAP_CULL_FACE | OGLES3_CAP_BLEND |
+            OGLES3_CAP_BLEND_ADV_COHERENT)))
         return RTG3D_UNSUPPORTED;
 
     struct RTG3DVertexAttrib attrs[OGLES3_MAX_VERTEX_ATTRIBS];
@@ -342,14 +343,14 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
         raster->cullFace = s->cull_face_mode;
     }
 
-    if (s->caps & OGLES3_CAP_BLEND) {
+    if (s->blend_rts & 1U) {
         raster->flags |= RTG3D_RASTER_BLEND;
-        raster->blendSrcRGB = s->blend_src_rgb;
-        raster->blendDestRGB = s->blend_dst_rgb;
-        raster->blendSrcAlpha = s->blend_src_alpha;
-        raster->blendDestAlpha = s->blend_dst_alpha;
-        raster->blendEquationRGB = s->blend_eq_rgb;
-        raster->blendEquationAlpha = s->blend_eq_alpha;
+        raster->blendSrcRGB = s->blend_src_rgb[0];
+        raster->blendDestRGB = s->blend_dst_rgb[0];
+        raster->blendSrcAlpha = s->blend_src_alpha[0];
+        raster->blendDestAlpha = s->blend_dst_alpha[0];
+        raster->blendEquationRGB = s->blend_eq_rgb[0];
+        raster->blendEquationAlpha = s->blend_eq_alpha[0];
         memcpy(raster->blendColor, s->blend_color, sizeof(raster->blendColor));
     }
     if (ctx->fb_depth_bits && (s->caps & OGLES3_CAP_DEPTH_TEST)) {
@@ -373,7 +374,7 @@ static LONG submit(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei 
         raster->flags |= RTG3D_RASTER_SCISSOR;
     if (ctx->fb_draw_mask & 1)
         for (unsigned i = 0; i < 4; ++i)
-            if (s->color_mask[i])
+            if (s->color_mask[0][i])
                 raster->colorWriteMask |= 1U << i;
     struct RTG3DCommand cmd = {.size = sizeof(cmd), .kind = RTG3D_DRAW};
     struct RTG3DDraw *draw = &cmd.data.draw;

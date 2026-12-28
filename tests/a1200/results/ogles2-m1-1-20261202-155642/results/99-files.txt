@@ -1,0 +1,11 @@
+Directory "M1RUN:results" on Wednesday 02-Dec-26
+00-progress.txt                 125 ----rwed Today     15:57:25
+1-smoke.txt                    1138 ----rwed Today     15:56:43
+ogles2.log                    10800 ----rwed Today     15:57:25
+2-bitmap.txt                    783 ----rwed Today     15:56:54
+3-window.txt                    759 ----rwed Today     15:57:04
+4-adopt.txt                     783 ----rwed Today     15:57:14
+5-fullscreen.txt                730 ----rwed Today     15:57:25
+notes.txt                       357 ----rwed Today     15:57:25
+99-files.txt                    392 ----rwed Today     15:57:25
+9 files - 15K bytes - 45 blocks used

@@ -28,11 +28,35 @@ clone_pinned() {
     git -C "$dir" -c advice.detachedHead=false checkout -q "$commit" || { echo "$dir: no commit $commit"; return 1; }
 }
 
-# `. sources.sh --functions-only`: clone_pinned for another port's sources.
+# The released game, for tests/a1200/m6-5: build 299 as its repository has it
+# packed (renderergl2 on ogles3.library, the game modules and the compiled
+# shaders for 640x480 and 1920x1080). ioq3_game DIR: unpacked into DIR
+# (DIR/Quake3-GLES3). Its commit is fetched into the engine's clone, whose
+# checkout stays as it is.
+IOQ3_GAME_URL=${IOQ3_GAME_URL:-https://github.com/ladislawv/ioq3-amiga.git}
+IOQ3_GAME_COMMIT=a865e839fa982a57a7afa9498028216cc033a0f8 # tag build-299, 2026-12-07
+IOQ3_GAME_LHA=Quake3-GLES3-299.lha
+ioq3_game() {
+    local dir=$1 src=$HOME/ioq3-amiga-ogles3 lha
+    lha=$(command -v lha || echo "$HOME/tools/bin/lha")
+    [ ! -f "$dir/$IOQ3_GAME_LHA.ok" ] || return 0
+    [ -d "$src/.git" ] || clone_pinned "$src" "$IOQ3_AMIGA_URL" "$IOQ3_AMIGA_COMMIT" || return 1
+    git -C "$src" cat-file -e "$IOQ3_GAME_COMMIT^{commit}" 2>/dev/null ||
+        GIT_TERMINAL_PROMPT=0 git -C "$src" fetch -q "$IOQ3_GAME_URL" "$IOQ3_GAME_COMMIT" ||
+        { echo "could not fetch $IOQ3_GAME_URL"; return 1; }
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    git -C "$src" show "$IOQ3_GAME_COMMIT:release/$IOQ3_GAME_LHA" > "$dir/$IOQ3_GAME_LHA" &&
+        (cd "$dir" && "$lha" -xq "$IOQ3_GAME_LHA") && [ -f "$dir/Quake3-GLES3/quake3-gl2" ] ||
+        { echo "could not unpack $IOQ3_GAME_LHA"; return 1; }
+    touch "$dir/$IOQ3_GAME_LHA.ok"
+}
+
+# `. sources.sh --functions-only`: clone_pinned and ioq3_game alone.
 [ "${1:-}" != --functions-only ] || return 0
 
 if [ -z "${IOQ3_SRC:-}" ]; then
-    IOQ3_SRC=$HOME/ioq3-amiga
+    IOQ3_SRC=$HOME/ioq3-amiga-ogles3 # its repository's name: ~/ioq3-amiga is the 1.x copy's (2026-11-17)
     clone_pinned "$IOQ3_SRC" "$IOQ3_AMIGA_URL" "$IOQ3_AMIGA_COMMIT" || exit 1
 fi
 if [ -n "${IOQ3_WANT_UPSTREAM:-}" ] && [ -z "${IOQ3_UP_SRC:-}" ]; then

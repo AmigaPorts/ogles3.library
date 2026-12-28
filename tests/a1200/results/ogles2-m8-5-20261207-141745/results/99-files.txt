@@ -1,0 +1,10 @@
+Directory "M8R5:results" on Monday 07-Dec-26
+00-progress.txt                  98 ----rwed Today     14:17:54
+00-libs.txt                     609 ----rwed Today     14:17:45
+1-m8_es31.txt                  6391 ----rwed Today     14:17:47
+ogles2.log                    18267 ----rwed Today     14:17:54
+2-limits.txt                   2138 ----rwed Today     14:17:47
+3-m8_draw.txt                 15719 ----rwed Today     14:17:54
+notes.txt                       228 ----rwed Today     14:17:54
+99-files.txt                    392 ----rwed Today     14:17:54
+8 files - 42K bytes - 98 blocks used

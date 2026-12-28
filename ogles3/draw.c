@@ -33,6 +33,7 @@
 #include "v3d_hw.h"
 #include "../v3dp/v3dglsl_port.h" /* V3DGLSL_KEY_OUTPUTS_FROM_FS */
 #include "variant_key.h"
+#include "convert.h"
 
 extern v3d_u32 g_v3d_cl_generation; /* v3d_frame.c: bumped whenever a control list restarts */
 
@@ -53,7 +54,9 @@ struct dedup
     UBYTE stencil[2][5];  /* the STENCIL_CFG bytes last sent, front and back */
     UWORD cw_l, cw_t, cw_w, cw_h;
     UWORD vp_w, vp_h, vp_cx2, vp_cy2;
-    UBYTE b_src, b_dst, b_eq, b_asrc, b_adst, b_aeq, b_one;
+    ULONG b_cfg[OGLES3_MAX_DRAW_BUFFERS][2]; /* each target's BLEND_CFG bytes (union bcfg) */
+    UBYTE b_uni, b_one;   /* b_cfg[0] made for all targets alike (b_uni), b_one those without alpha */
+    UBYTE b_en;           /* the BLEND_ENABLES mask */
     UWORD b_color[4];
     ULONG cwm_mask;
     float lw_value, do_factor, do_units;
@@ -70,15 +73,15 @@ struct dedup
 
 #define U_KINDS 48 /* the uniform kinds u_kind knows (write_uniforms) */
 
-/* The range of indices from an element buffer, scanned for the buffer's data
- * (uid, serial: ogles2_buffer_serial) at ptr, count of type (draw_elements) */
+/* The range of indices from an element buffer (uid) at ptr, count of them of
+ * type (key: IR_KEY, primitive restart with it): lo to hi, scanned when the
+ * data serial was `content`, and true of the data at `serial` (range_find) */
 struct index_range
 {
-    ULONG uid, serial, lo, hi;
+    ULONG uid;
     const void *ptr;
     GLsizei count;
-    GLenum type;
-    BOOL restart;
+    ULONG key, serial, content, lo, hi;
 };
 
 /* Their copy for the GPU in job `job`'s state buffer at addr, rebased by sub
@@ -111,6 +114,13 @@ struct stream_copy
  * gave 0xFFFFFFF9; the A1200, 2026-10-29), and a slot out of the tables
  * wrote over memory. */
 #define IC_SLOTS 16
+/* The ranges: sets of ways, more than the meshes of a game's frame (16 slots,
+ * until 2026-12-16, scanned nearly every draw of a scene of 400 again:
+ * tests/perf/drawbench, scene_vao_per_draw). 64 KB a context, from its first
+ * draw from an element buffer on. */
+#define IR_SETS 512
+#define IR_WAYS 4
+#define IR_KEY(type, restart) ((ULONG)(type) | ((ULONG)((restart) != 0) << 16))
 #define SC_SLOTS 32
 static inline ULONG slot_fold(ULONG x)
 {
@@ -119,13 +129,24 @@ static inline ULONG slot_fold(ULONG x)
     x ^= x >> 13;
     return x;
 }
+static inline ULONG ir_set(const void *ptr, GLsizei count)
+{
+    ULONG x = ((ULONG)ptr >> 1) + ((ULONG)count << 4);
+    x ^= x >> 9;
+    x ^= x >> 5;
+    return x & (IR_SETS - 1);
+}
 #define IC_SLOT(uid, ptr, count) \
     (slot_fold((ULONG)(ptr) ^ ((ULONG)(uid) << 12) ^ ((ULONG)(count) << 18)) & (IC_SLOTS - 1))
 #define SC_SLOT(uid, ptr, stride, key) \
     (slot_fold((ULONG)(ptr) ^ ((ULONG)(uid) << 12) ^ ((ULONG)(stride) << 20) ^ (key)) & (SC_SLOTS - 1))
 
+struct tex_states;
+
 struct OGLES3Draw
 {
+    struct tex_states *gs_tst;     /* EXT_geometry_shader: the geometry stage's (row 0), made at its first draw */
+    BOOL gs_refused_logged;
     v3d_mem builtin_code;          /* the built-in image's code, uploaded at first use */
     struct OGLES3Program quad;     /* clears drawn as rectangles (built-in image) */
     BOOL quad_ready;
@@ -152,12 +173,20 @@ struct OGLES3Draw
     v3d_mem zero_ubo;              /* zeros a uniform block reads while no buffer can be bound (ubo_copies) */
     /* Indices from element buffers (tests/perf/drawbench; a game draws the
      * same meshes several times a frame, Doom 3 once a light): their ranges
-     * (ir) and their copies for the GPU in this job (ic); and the copies of
-     * vertices from buffers' shadows in this job (sc). Slots by IC_SLOT and
-     * SC_SLOT. */
-    struct index_range ir[IC_SLOTS];
+     * (ir, by ir_set) and their copies for the GPU in this job (ic); and the
+     * copies of vertices from buffers' shadows in this job (sc). Slots by
+     * IC_SLOT and SC_SLOT. */
+    struct index_range *ir; /* IR_SETS x IR_WAYS; NULL: none yet */
+    ULONG ir_turn;          /* the way the next new range takes in a full set */
     struct index_copy ic[IC_SLOTS];
     struct stream_copy sc[SC_SLOTS];
+    /* The draw's indices read where they lie (indices_in_place): the element
+     * buffer's GPU form (0: copied, as before) and the indices' byte offset
+     * in it; ip_n: the attribute counters of arrays not from a static buffer
+     * before the draw's (ctx->n_a_hit, n_a_stream, n_a_client). Here, not in
+     * draw_arrays' locals: a value live from its arrays to its packets cost
+     * every draw 10% (drawbench, 2026-12-17). */
+    ULONG ip, ip_off, ip_n;
     /* Each disabled attribute's current value as last written into this
      * control list's state buffer (constant_attrib): its words (the GPU's
      * byte order) and kind, at ca_addr */
@@ -200,12 +229,6 @@ static ULONG elem_bytes(const struct OGLES3Array *a)
 {
     return packed_type(a->type) ? 4 : (ULONG)(type_size(a->type) * a->size);
 }
-
-/* The types the CPU turns into 32-bit floats first (the hardware reads no
- * 32-bit integer as a float, and Mesa never gives it three half floats:
- * u_vbuf converts them), as convert_elems' `type`. */
-#define CONV_INT_FLOAT   0x10000UL /* GL_INT, + 1: normalized; + 2, + 3: GL_UNSIGNED_INT */
-#define CONV_HALF3_FLOAT 0x10004UL
 
 /* ES 3.1's vertex attribute binding (stage D item 5): every attribute that
  * reads binding j takes its buffer, offset, stride and divisor (the fields
@@ -711,6 +734,10 @@ void ogles2_draw_free(struct OGLES3Context *ctx)
         ogles2_program_builtin_free(&d->copy_prog);
     if (d->copy_image)
         ogles2_image_free(d->copy_image, ctx);
+    if (d->gs_tst)
+        FreeVec(d->gs_tst);
+    if (d->ir)
+        FreeVec(d->ir);
     FreeVec(d);
     ctx->draw = 0;
 }
@@ -725,6 +752,11 @@ static void *claim(V3DContext *v, ULONG size, ULONG align)
     v3d_static_buffer *sb = &v->state_buf[s];
     sb->used = (sb->used + (int)align - 1) & ~((int)align - 1);
     return v3d_cl_claim_fast(ogles2_device(), &v->state_mem[s], sb, size, &v->frame);
+}
+
+void *ogles2_state_claim(struct OGLES3Context *ctx, ULONG bytes, ULONG align)
+{
+    return claim(ctx->v3d, bytes, align);
 }
 
 static ULONG le32(ULONG x)
@@ -802,6 +834,25 @@ static void update_state_vars(struct OGLES3Context *ctx, struct OGLES3Program *p
             v[2] = ctx->fb_flip ? 1.0f : -1.0f;
             v[3] = ctx->fb_flip ? 0.0f : (GLfloat)ctx->fb_h;
             break;
+        case OGLES3_STATE_ADVANCED_BLENDING_MODE: {
+            /* KHR_blend_equation_advanced, Mesa's lowering to framebuffer
+             * fetch (gl_nir_lower_blend_equation_advanced): its one int,
+             * the mode while draw buffer 0 blends, else 0 */
+            ULONG m = ogles2_advanced_blend(ctx);
+            if (p->cbuf[sv->stage][sv->offset] != m)
+                ogles2_cbuf_set(p, sv->stage, sv->offset, m);
+            continue;
+        }
+        case OGLES3_STATE_NUM_SAMPLES: {
+            /* OES_sample_variables' gl_NumSamples, Mesa's prog_statevars.c:
+             * the draw framebuffer's samples, at least 1 (an int) */
+            ULONG n = ctx->draw_fb ? ogles2_fbo_samples(ctx->draw_fb) : ctx->msaa ? 4 : 0;
+            if (!n)
+                n = 1;
+            if (p->cbuf[sv->stage][sv->offset] != n)
+                ogles2_cbuf_set(p, sv->stage, sv->offset, n);
+            continue;
+        }
         case OGLES3_STATE_FB_PNTC_Y_TRANSFORM:
             /* upper-left sprite origin: inverted on a flipped buffer only */
             v[0] = ctx->fb_flip ? -1.0f : 1.0f;
@@ -836,6 +887,21 @@ struct tex_states
  * the images', which most draws never read. */
 #define TEX_STATES_CLEAR offsetof(struct tex_states, img)
 
+/* A variant's constant buffer: 0 the vertex stage's (its binning variant's
+ * too), 1 the fragment stage's, 2 the geometry stage's (EXT_geometry_shader). */
+static inline int var_slot(const struct OGLES3Variant *v)
+{
+    return v->stage == OGLES3_VARIANT_FS ? 1 : v->stage == OGLES3_VARIANT_GS || v->stage == OGLES3_VARIANT_GS_BIN ? 2 : 0;
+}
+
+/* Its row in a struct tex_states: the fragment stage's 1, the others 0 (a
+ * geometry stage's in the draw's second one, OGLES3Draw's gs_tst: the
+ * common draw's tex_states keeps its size). */
+static inline int var_row(const struct OGLES3Variant *v)
+{
+    return v->stage == OGLES3_VARIANT_FS;
+}
+
 /* The largest uniform block (GL_MAX_UNIFORM_BLOCK_SIZE). */
 #define ZERO_UBO_BYTES 65536
 
@@ -844,20 +910,27 @@ struct tex_states
  * asks for it gets a little-endian copy in the state buffer. Made before any
  * uniform stream (a claim must not happen while another is half filled). */
 static BOOL ubo_copies(struct OGLES3Context *ctx, const struct OGLES3Program *p,
-                       const struct OGLES3Variant *const v[3], struct tex_states *ts)
+                       const struct OGLES3Variant *const v[], int nv, struct tex_states *ts)
 {
-    int k, si;
-    for (k = 0; k < 3; k++) {
-        si = v[k]->stage == OGLES3_VARIANT_FS ? 1 : 0;
-        if (ts->ubo[si])
-            continue;
-        if (v[k]->uses_ubo) {
+    int k, si, row;
+    for (k = 0; k < nv; k++) {
+        si = var_slot(v[k]);
+        row = var_row(v[k]);
+        if (v[k]->uses_ubo && !ts->ubo[row]) {
             UWORD n = p->image->cbuf_words[si];
             ULONG *c = claim(ctx->v3d, n * 4UL + 16, 16);
             if (!c)
                 return FALSE;
             memcpy(c, p->cbuf_le[si], n * 4UL);
-            ts->ubo[si] = (ULONG)c;
+            ts->ubo[row] = (ULONG)c;
+        }
+        /* The uniform buffers its blocks read, where a change has left the
+         * GPU's words behind (it may claim memory: here, too) */
+        if (v[k]->uses_blocks && p->block_binding) {
+            const struct OGLES3Image *im = p->image;
+            UBYTE j;
+            for (j = 0; j < im->stage_nblocks[si]; j++)
+                ogles2_buffer_uniform_ready(ctx, p->block_binding[im->stage_block[si][j]]);
         }
         /* A uniform block (GLSL ES 3.00) with no buffer bound reads zeros:
          * one block of the context's, made once. Only the GPU reads it; the
@@ -920,7 +993,7 @@ static ULONG block_buffer(struct OGLES3Context *ctx, const struct OGLES3Program 
     if (k >= im->stage_nblocks[si])
         return tst->zero_ubo;
     b = im->stage_block[si][k];
-    if (p->block_binding && (a = ogles2_buffer_uniform(ctx, p->block_binding[b], &n)) != 0) {
+    if (p->block_binding && (a = ogles2_buffer_uniform_draw(ctx, p->block_binding[b], &n)) != 0) {
         if (size)
             *size = n;
         return a;
@@ -966,12 +1039,12 @@ static void xfb_wait(struct OGLES3Context *ctx, const struct OGLES3Program *p)
  * (core << 6) | (qpu << 2) | thread, so QPUs x 4 slices of the largest spill
  * size drawn with yet. Only the GPU touches it. A smaller old area goes when
  * the open job has rendered (its draws may use it). */
-static BOOL spill_area(struct OGLES3Context *ctx, const struct OGLES3Variant *const v[3])
+static BOOL spill_area(struct OGLES3Context *ctx, const struct OGLES3Variant *const v[], int nv)
 {
     struct OGLES3Draw *d = ctx->draw;
     ULONG need = 0;
     int k;
-    for (k = 0; k < 3; k++)
+    for (k = 0; k < nv; k++)
         if (v[k]->spill_size > need)
             need = v[k]->spill_size;
     if (need <= d->spill_size)
@@ -1038,13 +1111,16 @@ static BOOL wants_wide(struct OGLES3Context *ctx, struct OGLES3Program *p)
 }
 
 /* Every sampler uniform of the program: its texture index in each stage
- * that uses it reads the texture unit glUniform1i gave it. */
-static BOOL texture_states(struct OGLES3Context *ctx, struct OGLES3Program *p,
-                           struct tex_states *ts)
+ * that uses it reads the texture unit glUniform1i gave it. Inlined, so that
+ * a draw's (gs FALSE) has its loop bounds fixed (drawbench, 2026-11-18: out
+ * of line with gs a variable, every draw paid for the geometry stage's). */
+static inline __attribute__((always_inline)) BOOL texture_states(struct OGLES3Context *ctx,
+                                                                 struct OGLES3Program *p,
+                                                                 struct tex_states *ts, BOOL gs)
 {
     const struct OGLES3Image *im = p->image;
     UWORD u, k, n;
-    int st;
+    int st, row;
     n = list_samplers(p);
     for (k = 0; k < n; k++) {
         const struct OGLES3ImageUniform *un;
@@ -1052,16 +1128,19 @@ static BOOL texture_states(struct OGLES3Context *ctx, struct OGLES3Program *p,
         un = &im->uniforms[u];
         if (!(un->flags & OGLES3_UNIFORM_SAMPLER))
             continue;
-        for (st = 0; st < 2; st++) {
+        /* gs: the geometry stage's samplers, into row 0 (var_row) */
+        for (st = gs ? 2 : 0; st < (gs ? 3 : 2); st++) {
             UWORD e, ne = un->array ? un->array : 1;
+            row = gs ? 0 : st;
             for (e = 0; e < ne; e++) { /* an array: an element a texture index */
                 ULONG idx = un->sampler[st] + e;
                 if (un->sampler[st] >= OGLES3_MAX_STAGE_SAMPLERS || idx >= OGLES3_MAX_STAGE_SAMPLERS)
                     break;
-                ts->unit[st][idx] = unit_of(p, u, e);
-                ts->kind[st][idx] = (UBYTE)ogles2_sampler_kind(un->type);
-                if (!ogles2_texture_state(ctx, ts->unit[st][idx], ts->kind[st][idx], &ts->tex[st][idx],
-                                          &ts->smp[st][idx]))
+                ts->unit[row][idx] = unit_of(p, u, e);
+                ts->kind[row][idx] = (UBYTE)ogles2_sampler_kind(un->type);
+                if (!ogles2_texture_state(ctx, ts->unit[row][idx],
+                                          ts->kind[row][idx] | (un->flags & OGLES3_UNIFORM_TXF ? OGLES3_TEX_TXF : 0),
+                                          &ts->tex[row][idx], &ts->smp[row][idx]))
                     return FALSE;
             }
         }
@@ -1073,25 +1152,27 @@ static BOOL texture_states(struct OGLES3Context *ctx, struct OGLES3Program *p,
  * reads images: its image index in each stage that uses it reads the image
  * unit its layout(binding) gave it, which the draw may store into (the job
  * then cleans its caches after the render, job_storage). */
-static BOOL image_states(struct OGLES3Context *ctx, struct OGLES3Program *p, const struct OGLES3Variant *const v[3],
-                         struct tex_states *ts)
+static BOOL image_states(struct OGLES3Context *ctx, struct OGLES3Program *p, const struct OGLES3Variant *const v[],
+                         int nv, struct tex_states *ts, BOOL gs)
 {
     const struct OGLES3Image *im = p->image;
     UWORD u, e;
-    int st;
-    if (!v[0]->uses_images && !v[1]->uses_images && !v[2]->uses_images)
+    int st, k, row;
+    for (k = 0; k < nv && !v[k]->uses_images; k++)
+        ;
+    if (k == nv)
         return TRUE;
     for (u = 0; u < im->nuniforms; u++) {
         const struct OGLES3ImageUniform *un = &im->uniforms[u];
         UWORD ne = un->array ? un->array : 1;
         if (!(un->flags & OGLES3_UNIFORM_IMAGE))
             continue;
-        for (st = 0; st < 2; st++)
-            for (e = 0; e < ne && un->sampler[st] + e < OGLES3_MAX_STAGE_IMAGES; e++) {
+        for (st = gs ? 2 : 0; st < (gs ? 3 : 2); st++)
+            for (e = 0, row = gs ? 0 : st; e < ne && un->sampler[st] + e < OGLES3_MAX_STAGE_IMAGES; e++) {
                 ULONG idx = un->sampler[st] + e;
                 UBYTE unit = unit_of(p, u, e);
-                ts->iunit[st][idx] = unit;
-                if (!(ts->img[st][idx] = ogles2_image_state(ctx, unit, 0)))
+                ts->iunit[row][idx] = unit;
+                if (!(ts->img[row][idx] = ogles2_image_state(ctx, unit, 0)))
                     return FALSE;
                 ogles2_image_written(ctx, unit, ctx->job_serial);
             }
@@ -1109,17 +1190,17 @@ static BOOL image_states(struct OGLES3Context *ctx, struct OGLES3Program *p, con
  * worse with each case added (DEVELOPMENT_PLAN.md section 13, bb8665d: a
  * value in the frame instead of a register, 20-40% slower). */
 static __attribute__((noinline)) ULONG rare_uniform(struct OGLES3Context *ctx, const struct OGLES3Program *p, int si,
-                                                     ULONG type, ULONG d, const struct tex_states *tst)
+                                                     int ti, ULONG type, ULONG d, const struct tex_states *tst)
 {
     ULONG w = 0;
     switch (type) {
     case OGLES3_U_IMAGE_TMU_CONFIG_P0: /* Mesa's write_image_tmu_p0 (the loader checked the index) */
-        return tst->img[si][d >> 24] | (d & 0xffffff);
+        return tst->img[ti][d >> 24] | (d & 0xffffff);
     case OGLES3_U_IMAGE_WIDTH:
     case OGLES3_U_IMAGE_HEIGHT:
     case OGLES3_U_IMAGE_DEPTH:
     case OGLES3_U_IMAGE_ARRAY_SIZE:
-        return ogles2_image_size(ctx, tst->iunit[si][d], (int)(type - OGLES3_U_IMAGE_WIDTH));
+        return ogles2_image_size(ctx, tst->iunit[ti][d], (int)(type - OGLES3_U_IMAGE_WIDTH));
     case OGLES3_U_UBO_ADDR: /* a uniform block (unit 0, the constant buffer, is write_uniforms') */
         return block_buffer(ctx, p, si, (d >> 24) - 1, tst, 0) + (d & 0xffffff);
     case OGLES3_U_GET_UBO_SIZE: /* Mesa's cb[data].buffer_size, cb[0] the constant buffer */
@@ -1132,11 +1213,13 @@ static __attribute__((noinline)) ULONG rare_uniform(struct OGLES3Context *ctx, c
     case OGLES3_U_TEXTURE_DEPTH:
     case OGLES3_U_TEXTURE_ARRAY_SIZE:
         d &= OGLES3_MAX_STAGE_SAMPLERS - 1;
-        return ogles2_texture_size(ctx, tst->unit[si][d], tst->kind[si][d], (int)(type - OGLES3_U_TEXTURE_WIDTH));
+        return ogles2_texture_size(ctx, tst->unit[ti][d], tst->kind[ti][d], (int)(type - OGLES3_U_TEXTURE_WIDTH));
     case OGLES3_U_SPILL_OFFSET:
         return (ULONG)V3D_ALIGN_UP((v3d_uintptr)ctx->draw->spill.hostptr, 256);
     case OGLES3_U_SPILL_SIZE_PER_THREAD:
         return ctx->draw->spill_size;
+    case OGLES3_U_FB_LAYERS: /* Mesa's job->num_layers */
+        return ctx->job_layers ? ctx->job_layers : 1;
     case OGLES3_U_PISTORM_VP_WIDTH:
         return float_bits((GLfloat)ctx->viewport[2]);
     case OGLES3_U_PISTORM_VP_HEIGHT:
@@ -1213,12 +1296,12 @@ static __attribute__((noinline)) const ULONG *state_fx(struct OGLES3Context *ctx
 static ULONG write_uniforms(struct OGLES3Context *ctx, const struct OGLES3Program *p,
                             const struct OGLES3Variant *var, const struct tex_states *tst)
 {
-    int si = var->stage == OGLES3_VARIANT_FS ? 1 : 0;
+    int si = var_slot(var), ti = var_row(var);
     const ULONG *rtype = var->rtype, *rdata = var->rdata, *cbuf = p->cbuf[si];
-    const ULONG *tex = tst->tex[si], *smp = tst->smp[si];
+    const ULONG *tex = tst->tex[ti], *smp = tst->smp[ti];
     const UWORD *special = var->uidx ? var->special : 0;
     const ULONG *fx = 0; /* state_fx's, at the first value that needs them */
-    ULONG ubo = tst->ubo[si];
+    ULONG ubo = tst->ubo[ti];
     ULONG *u;
     int i, k, n;
     if (!(u = claim(ctx->v3d, (var->nrecipe + 1) * 4UL, 4)))
@@ -1258,7 +1341,7 @@ static ULONG write_uniforms(struct OGLES3Context *ctx, const struct OGLES3Progra
                 break;
             }
             /* fall through */
-        default: w = rare_uniform(ctx, p, si, t, d, tst); break;
+        default: w = rare_uniform(ctx, p, si, ti, t, d, tst); break;
         }
         u[i] = le32(w);
     }
@@ -1331,28 +1414,6 @@ struct attr_src
     UBYTE read_int;      /* "read as int/uint" (an integer array or current value) */
 };
 
-/* Emu68 runs a memory access as dearly as several register operations:
- * movem moves four longs with one (tests/perf/emuspeed: 100 words swapped
- * 1.1 us a long at a time, 0.23 us with movem). Byte order swapped in
- * registers in between. */
-#define SWAP4 "ror.w #8,%%d0\n\tswap %%d0\n\tror.w #8,%%d0\n\t" \
-              "ror.w #8,%%d1\n\tswap %%d1\n\tror.w #8,%%d1\n\t" \
-              "ror.w #8,%%d2\n\tswap %%d2\n\tror.w #8,%%d2\n\t" \
-              "ror.w #8,%%d3\n\tswap %%d3\n\tror.w #8,%%d3\n\t"
-
-/* n longs from s to d in the other byte order. */
-static void swap_longs(ULONG *d, const ULONG *s, ULONG n)
-{
-    ULONG q;
-    for (q = n >> 2; q; q--)
-        __asm__ volatile("movem.l (%0)+,%%d0-%%d3\n\t" SWAP4
-                         "movem.l %%d0-%%d3,(%1)\n\t"
-                         "lea (16,%1),%1"
-                         : "+a"(s), "+a"(d) : : "d0", "d1", "d2", "d3", "memory");
-    for (n &= 3; n; n--)
-        *d++ = le32(*s++);
-}
-
 /* n 32-bit indices less `base`, in the other byte order. */
 static void swap_indices(ULONG *d, const ULONG *s, ULONG n, ULONG base)
 {
@@ -1367,136 +1428,11 @@ static void swap_indices(ULONG *d, const ULONG *s, ULONG n, ULONG base)
         *d++ = le32(*s++ - base);
 }
 
-/* `count` elements of `n` components of `type` into the GPU's byte order. */
-/* An IEEE half float (the 68k's order) as a float. */
-static GLfloat half_float(UWORD h)
-{
-    ULONG s = (ULONG)(h & 0x8000) << 16, e = (h >> 10) & 31, m = h & 1023;
-    union { ULONG u; GLfloat f; } v;
-    if (!e) { /* zero, denormals: m / 2^24 */
-        v.f = (GLfloat)m * (1.0f / 16777216.0f);
-        v.u |= s;
-        return v.f;
-    }
-    v.u = s | (e == 31 ? (0xffUL << 23) : ((e + 112) << 23)) | (m << 13);
-    return v.f;
-}
-
-/* convert_elems' conversions to 32-bit floats (ES 3.0 2.1.6's): a function
- * of their own, so the copies GLES2's types need keep 1.x's code (with
- * them inline GCC saved the FPU's registers on every call and kept less in
- * registers in the loops; tests/perf/drawbench). */
-static __attribute__((noinline)) void convert_to_float(UBYTE *dst, ULONG dst_stride, const UBYTE *src,
-                                                       ULONG src_stride, ULONG count, GLint n, GLenum type)
-{
-    ULONG i;
-    int k;
-    {
-        for (i = 0; i < count; i++, src += src_stride, dst += dst_stride)
-            for (k = 0; k < n; k++) {
-                GLfloat f;
-                if (type == CONV_HALF3_FLOAT)
-                    f = half_float(*(const UWORD *)(src + k * 2));
-                else {
-                    ULONG w = *(const ULONG *)(src + k * 4);
-                    switch (type - CONV_INT_FLOAT) {
-                    case 0:  f = (GLfloat)(LONG)w; break;
-                    case 1:  f = (GLfloat)((double)(LONG)w / 2147483647.0); f = f < -1.0f ? -1.0f : f; break;
-                    case 2:  f = (GLfloat)w; break;
-                    default: f = (GLfloat)((double)w / 4294967295.0); break;
-                    }
-                }
-                ((ULONG *)dst)[k] = le32(float_bits(f));
-            }
-    }
-}
-
-static void convert_elems(UBYTE *dst, ULONG dst_stride, const UBYTE *src, ULONG src_stride,
-                          ULONG count, GLint n, GLenum type)
-{
-    ULONG i;
-    int k;
-    if (type >= CONV_INT_FLOAT) {
-        convert_to_float(dst, dst_stride, src, src_stride, count, n, type);
-        return;
-    }
-    switch (type) {
-    case GL_INT: /* ES 3.0's 32-bit words: integers read as such, the packed 2_10_10_10 */
-    case GL_UNSIGNED_INT:
-    case GL_INT_2_10_10_10_REV:
-    case GL_UNSIGNED_INT_2_10_10_10_REV:
-    case GL_FLOAT:
-    case GL_FIXED:
-        /* Word loads straight from the array (the 68020 reads any address;
-         * -fno-strict-aliasing): the copy is most of a draw's CPU time. */
-        if (src_stride == (ULONG)n * 4 && dst_stride == src_stride) {
-            swap_longs((ULONG *)dst, (const ULONG *)src, count * (ULONG)n);
-            break;
-        }
-        /* Strided (a position in a 4-float slot, interleaved arrays): one
-         * movem each way a vertex. */
-        if (n == 4) {
-            for (i = 0; i < count; i++, src += src_stride, dst += dst_stride)
-                __asm__ volatile("movem.l (%0),%%d0-%%d3\n\t" SWAP4 "movem.l %%d0-%%d3,(%1)"
-                                 : : "a"(src), "a"(dst) : "d0", "d1", "d2", "d3", "memory");
-            break;
-        }
-        if (n == 3) {
-            for (i = 0; i < count; i++, src += src_stride, dst += dst_stride)
-                __asm__ volatile("movem.l (%0),%%d0-%%d2\n\t"
-                                 "ror.w #8,%%d0\n\tswap %%d0\n\tror.w #8,%%d0\n\t"
-                                 "ror.w #8,%%d1\n\tswap %%d1\n\tror.w #8,%%d1\n\t"
-                                 "ror.w #8,%%d2\n\tswap %%d2\n\tror.w #8,%%d2\n\t"
-                                 "movem.l %%d0-%%d2,(%1)"
-                                 : : "a"(src), "a"(dst) : "d0", "d1", "d2", "memory");
-            break;
-        }
-        if (n == 2) {
-            for (i = 0; i < count; i++, src += src_stride, dst += dst_stride)
-                __asm__ volatile("movem.l (%0),%%d0-%%d1\n\t"
-                                 "ror.w #8,%%d0\n\tswap %%d0\n\tror.w #8,%%d0\n\t"
-                                 "ror.w #8,%%d1\n\tswap %%d1\n\tror.w #8,%%d1\n\t"
-                                 "movem.l %%d0-%%d1,(%1)"
-                                 : : "a"(src), "a"(dst) : "d0", "d1", "memory");
-            break;
-        }
-        for (i = 0; i < count; i++, src += src_stride, dst += dst_stride) {
-            const ULONG *s = (const ULONG *)src;
-            ULONG *d = (ULONG *)dst;
-            for (k = 0; k < n; k++)
-                d[k] = le32(s[k]);
-        }
-        break;
-    case GL_SHORT:
-    case GL_UNSIGNED_SHORT:
-    case GL_HALF_FLOAT:
-        for (i = 0; i < count; i++, src += src_stride, dst += dst_stride)
-            for (k = 0; k < n; k++) {
-                dst[k * 2] = src[k * 2 + 1];
-                dst[k * 2 + 1] = src[k * 2];
-            }
-        break;
-    default: /* bytes: no swap */
-        if (n == 4 && src_stride == 4 && dst_stride == 4) { /* packed colours: movem (memcpy) */
-            memcpy(dst, src, count * 4);
-            break;
-        }
-        if (n == 4) { /* colours: one word each, no memcpy call */
-            for (i = 0; i < count; i++, src += src_stride, dst += dst_stride)
-                *(ULONG *)dst = *(const ULONG *)src;
-            break;
-        }
-        for (i = 0; i < count; i++, src += src_stride, dst += dst_stride)
-            memcpy(dst, src, (ULONG)n);
-        break;
-    }
-}
-
 /* Copies [first, first+count) of an enabled array in the GPU's byte order,
  * tightly packed at a 4-byte stride: a client array into the state buffer
  * per draw (plan 7.5), a buffer's through its kept GPU copy (buffer.c). */
 /* An array's format as a draw uses it, worked out once a format (a
- * Quake III frame draws 70 times with the same few): what convert_elems
+ * Quake III frame draws 70 times with the same few): what ogles2_convert_elems
  * makes of an element (its type, one of the CPU's conversions to float;
  * its components, a packed one one word; its bytes) and the attribute
  * record's fields. */
@@ -1546,7 +1482,7 @@ static void fmt_keep(struct OGLES3Array *to, const struct OGLES3Array *from)
 /* The fmt_ fields for the array's format as it is now. */
 static inline __attribute__((always_inline)) void fmt_current(struct OGLES3Array *a)
 {
-    ULONG key = ((ULONG)a->type << 16) | ((ULONG)a->size << 8) | (a->normalized ? 2 : 0) | (a->integer ? 1 : 0);
+    ULONG key = OGLES3_FMT_KEY(a);
     if (a->fmt_key != key)
         array_fmt(a, key);
 }
@@ -1627,7 +1563,7 @@ static inline __attribute__((always_inline)) BOOL copy_array(struct OGLES3Contex
             out->address = (ULONG)dst;
             out->stride = dst_stride;
             ctx->n_vbytes += dst_stride * (ULONG)count;
-            convert_elems(dst, dst_stride, src + (ULONG)first * src_stride, src_stride, (ULONG)count, nconv,
+            ogles2_convert_elems(dst, dst_stride, src + (ULONG)first * src_stride, src_stride, (ULONG)count, nconv,
                           (GLenum)ctype);
             sc->job = ctx->job_serial;
             sc->uid = uid;
@@ -1645,22 +1581,27 @@ static inline __attribute__((always_inline)) BOOL copy_array(struct OGLES3Contex
             return FALSE;
     } else if (a->buffer) {
         ULONG vertices, base, uid = OGLES3_BH(a->buffer)->uid, serial = OGLES3_BH(a->buffer)->serial;
+        struct OGLES3CopyTag *t;
         ctx->n_a_static++;
-        if (a->bc_job == ctx->job_serial && a->bc_uid == uid && a->bc_serial == serial && a->bc_ptr == a->pointer &&
-            a->bc_stride == a->stride && a->bc_key == a->fmt_key) {
-            /* this job's lookup of the same copy (buffer.c's loop over the
-             * copies and its call, once a job an array) */
+        /* The copy this array read last, while it is still that copy and
+         * holds the data (the uid first: bc_copy lies in that buffer), with
+         * no call and no search of the buffer's copies; marked as read by
+         * this job. Kept across jobs: a scene of many meshes draws each
+         * once a frame, in three jobs (the port's, docs/GLES3_PLAN.md). */
+        if (a->bc_uid == uid && (t = a->bc_copy) != 0 && t->gen == a->bc_gen && t->serial == serial &&
+            a->bc_ptr == a->pointer && a->bc_stride == a->stride && a->bc_key == a->fmt_key) {
+            t->used_job = ctx->job_serial;
             base = a->bc_base;
             vertices = a->bc_vertices;
             out->stride = a->bc_dst_stride;
         } else {
             base = ogles2_buffer_copy(ctx, a->buffer, (ULONG)a->pointer, nconv, (GLenum)ctype,
                                       (GLboolean)(out->normalized | (out->read_int ? 2 : 0)), a->stride, in_bytes,
-                                      dst_stride, &out->stride, &vertices, convert_elems);
+                                      dst_stride, &out->stride, &vertices, ogles2_convert_elems, &t);
             if (base) {
-                a->bc_job = ctx->job_serial;
+                a->bc_copy = t;
+                a->bc_gen = t->gen;
                 a->bc_uid = uid;
-                a->bc_serial = serial;
                 a->bc_ptr = a->pointer;
                 a->bc_stride = a->stride;
                 a->bc_key = a->fmt_key;
@@ -1686,7 +1627,7 @@ static inline __attribute__((always_inline)) BOOL copy_array(struct OGLES3Contex
     out->address = (ULONG)dst;
     out->stride = dst_stride;
     ctx->n_vbytes += dst_stride * (ULONG)count;
-    convert_elems(dst, dst_stride, src + (ULONG)first * src_stride, src_stride, (ULONG)count, nconv, (GLenum)ctype);
+    ogles2_convert_elems(dst, dst_stride, src + (ULONG)first * src_stride, src_stride, (ULONG)count, nconv, (GLenum)ctype);
     if (probe_addr) {
         ULONG len = dst_stride * (ULONG)count;
         CachePreDMA((APTR)out->address, &len, 0);
@@ -1782,19 +1723,115 @@ static void attr_record(UBYTE *b, ULONG address, UBYTE normalized, UBYTE is_sign
     put_le32(b + 12, maxindex);
 }
 
+/* EXT_geometry_shader (docs/GLES3_PLAN.md item 9): a draw's geometry
+ * stage. Its VPM configuration for binning [0] and rendering [1] (Mesa's
+ * struct vpm_config: As 1 and Gs 1 always). */
+struct gs_vpm
+{
+    UBYTE Vc, Ve, Gd, Gv, width;
+};
+
+struct gs_draw
+{
+    const struct OGLES3Variant *bin, *gs; /* the geometry binning and geometry variants */
+    ULONG code[2], unif[2];
+    struct gs_vpm cfg[2];
+};
+
+/* Mesa's compute_vpm_config_gs (compiler/vir.c): the VPM's use with a
+ * geometry shader fitted into half the VPM (a binning and a render program
+ * at once), else into all of it; FALSE when even that cannot be. vs: the
+ * (binning or render) vertex variant before gs. */
+static __attribute__((noinline)) BOOL vpm_gs(const struct OGLES3Variant *vs, const struct OGLES3Variant *gs,
+                                             struct gs_vpm *out)
+{
+    ULONG A = vs->separate_segments ? 1 : 0, Ad = vs->vpm_input_size, Vd = vs->vpm_output_size;
+    ULONG size = (ULONG)ogles2_device()->deviceInfo.vpm_size / 512; /* sectors: 16 channels x 4 bytes x 8 */
+    struct gs_vpm c[2], *fin = 0;
+    int phase = 0;
+    c[0].Gd = (UBYTE)gs->vpm_output_size;
+    c[0].width = gs->gs_simd_width;
+    c[0].Vc = 2; /* GFXH-1744: no lower; Broadcom's choice */
+    c[0].Gv = 3;
+    for (;;) {
+        ULONG sectors;
+        c[phase].Ve = c[phase].Gv; /* without tessellation Ve >= Gv */
+        sectors = A * Ad + ((ULONG)c[phase].Vc + c[phase].Ve) * Vd + c[phase].Gd;
+        if (sectors <= size / 2) {
+            fin = &c[phase];
+            break;
+        }
+        if (phase == 0 && sectors <= size) {
+            c[1] = c[0];
+            phase = 1;
+        }
+        if (c[phase].Gv > 0) {
+            c[phase].Gv--;
+            continue;
+        }
+        if (c[phase].width > 1) { /* a narrower dispatch: 16, 8, 4 or 1 */
+            do {
+                c[phase].width >>= 1;
+                c[phase].Gd = (UBYTE)((c[phase].Gd + 1) / 2);
+            } while (c[phase].width == 2);
+            c[phase].Gv = 3;
+            continue;
+        }
+        if (phase == 1)
+            fin = &c[0];
+        break;
+    }
+    if (!fin)
+        return FALSE;
+    *out = *fin;
+    return TRUE;
+}
+
+/* Mesa's v3d_emit_gs_state_record, v3d_emit_tes_gs_common_params and
+ * v3d_emit_tes_gs_shader_params (bin, then render), V3D 4.2's packing
+ * (v3d_packet.xml): 36 bytes before the GL shader state record, which
+ * GL_SHADER_STATE_INCLUDING_GS points at. */
+static __attribute__((noinline)) void gs_records(ULONG *w, const struct gs_draw *g)
+{
+    static const UBYTE fmt[6] = {0, 0, 0, 1, 1, 2}; /* mesa_prim POINTS, LINE_STRIP, TRIANGLE_STRIP */
+    int k;
+    w[0] = le32((g->code[0] & ~7UL) | (g->bin->threads == 4 ? 1 : 0) | (g->bin->single_seg ? 2 : 0) | 4);
+    w[1] = le32(g->unif[0]);
+    w[2] = le32((g->code[1] & ~7UL) | (g->gs->threads == 4 ? 1 : 0) | (g->gs->single_seg ? 2 : 0) | 4);
+    w[3] = le32(g->unif[1]);
+    /* tessellation's defaults (triangles, even spacing, clockwise, one
+     * invocation), the output primitive and the instances (32 as 0) */
+    w[4] = le32((1UL << 6) | (1UL << 12) | ((ULONG)fmt[g->gs->gs_out_prim < 6 ? g->gs->gs_out_prim : 5] << 17) |
+                (((ULONG)g->gs->gs_invocations & 0x1f) << 19));
+    for (k = 0; k < 2; k++) {
+        const struct gs_vpm *c = &g->cfg[k];
+        ULONG pack = c->width == 16 ? 0 : c->width == 8 ? 1 : c->width == 4 ? 2 : 3;
+        /* TCS fully packed, per-patch depth 1, TCS and TES segments 1
+         * (16-way), the GS segment size and pack mode; the minus-one
+         * fields of 1 are 0; GBG's vertex segments a batch Gv */
+        w[5 + 2 * k] = le32((1UL << 2) | (1UL << 8) | (1UL << 16) | (((ULONG)c->Gd & 63) << 24) | (pack << 30));
+        w[6 + 2 * k] = le32(((ULONG)c->Gv & 3) << 25);
+    }
+}
+
 /* The GL shader state record and its attribute records, one per vertex
  * input slot (Mesa's emit_shader_state_record and v3d_emit_gl_shader_state,
- * V3D 4.2, no geometry shader); the record's address. */
-static ULONG shader_record(struct OGLES3Context *ctx, struct OGLES3Program *p, ULONG defattr,
-                           const ULONG code[3], const ULONG unif[3], const struct OGLES3Variant *cs,
-                           const struct OGLES3Variant *vs, const struct OGLES3Variant *fs,
-                           GLenum mode, const struct attr_src *src, int nslots)
+ * V3D 4.2), after a geometry stage's records (g; NULL: none); the address
+ * of the first. Inlined into its two callers below, so that the common
+ * one's g is a constant NULL and its tests go (drawbench, 2026-11-19). */
+static inline __attribute__((always_inline)) ULONG
+shader_record_body(struct OGLES3Context *ctx, struct OGLES3Program *p, ULONG defattr, const ULONG code[3],
+                   const ULONG unif[3], const struct OGLES3Variant *cs, const struct OGLES3Variant *vs,
+                   const struct OGLES3Variant *fs, GLenum mode, const struct attr_src *src, int nslots,
+                   const struct gs_draw *g)
 {
     V3DContext *v = ctx->v3d;
     int nrec = nslots ? nslots : 1;
     ULONG size = sizeof(v3d_gl_shader_state_record) +
                  nrec * sizeof(v3d_gl_shader_state_attribute_record);
-    v3d_gl_shader_state_record *r = claim(v, size, 32); /* GL_SHADER_STATE holds address >> 5 */
+    ULONG pre = g ? 36 : 0; /* a geometry stage's records first (gs_records) */
+    UBYTE *block = claim(v, size + pre, 32); /* GL_SHADER_STATE(_INCLUDING_GS) holds address >> 5 */
+    v3d_gl_shader_state_record *r = block ? (v3d_gl_shader_state_record *)(block + pre) : 0;
     v3d_static_buffer attrs, *saved;
     ULONG *swivel;
     BOOL direct = packets_ok(v);
@@ -1802,14 +1839,24 @@ static ULONG shader_record(struct OGLES3Context *ctx, struct OGLES3Program *p, U
     BOOL cs_builtins = cs->uses_iid || cs->uses_vid;
     int i;
 
-    BOOL points = mode == GL_POINTS && vs->per_vertex_point_size;
+    /* with a geometry stage, its points' size (Mesa: per vertex when it writes it) */
+    BOOL points = g ? g->gs->gs_out_prim == 0 && g->gs->writes_psiz : mode == GL_POINTS && vs->per_vertex_point_size;
+    /* Mesa's v3dx_draw.c: a fragment shader that reads the sample (ES 3.2
+     * plan item 6) runs a sample at a time in a 4x job */
+    BOOL sample_rate = ctx->job_msaa && (fs->force_per_sample_msaa ||
+                                         ((ctx->state.caps & OGLES3_CAP_SAMPLE_SHADING) &&
+                                          ctx->state.min_sample_shading > 0.25f)); /* OES_sample_shading */
 
     if (!r)
         return 0;
+    if (g)
+        gs_records((ULONG *)block, g);
     /* The program's template when it was made for these variants: only
-     * the four addresses below differ from draw to draw. */
-    if (p->rec_tmpl && p->rec_var[0] == cs && p->rec_var[1] == vs && p->rec_var[2] == fs &&
-        p->rec_points == points && p->rec_code[0] == code[0] && p->rec_code[1] == code[1] &&
+     * the four addresses below differ from draw to draw (not with a
+     * geometry stage: made each time). */
+    if (!g && p->rec_tmpl && p->rec_var[0] == cs && p->rec_var[1] == vs && p->rec_var[2] == fs &&
+        p->rec_points == points && p->rec_sample_rate == sample_rate && p->rec_code[0] == code[0] &&
+        p->rec_code[1] == code[1] &&
         p->rec_code[2] == code[2]) {
         memcpy(r, p->rec_tmpl, sizeof(*r));
         goto addresses;
@@ -1817,11 +1864,12 @@ static ULONG shader_record(struct OGLES3Context *ctx, struct OGLES3Program *p, U
     memset(r, 0, size);
     r->enable_clipping = TRUE;
     r->point_size_in_shaded_vertex_data = points;
+    r->enable_sample_rate_shading = sample_rate;
     r->fragment_shader_does_z_writes = fs->writes_z;
     r->turn_off_early_z_test = fs->disable_ez;
     r->fragment_shader_uses_real_pixel_centre_w_in_addition_to_centroid_w2 = fs->uses_center_w;
-    r->any_shader_reads_hardware_written_primitive_id = fs->uses_pid;
-    r->insert_primitive_id_as_first_varying_to_fragment_shader = fs->uses_pid;
+    r->any_shader_reads_hardware_written_primitive_id = fs->uses_pid || (g && g->gs->uses_pid);
+    r->insert_primitive_id_as_first_varying_to_fragment_shader = fs->uses_pid && !g;
     r->do_scoreboard_wait_on_first_thread_switch = fs->lock_scoreboard_on_first_thrsw;
     r->disable_implicit_point_line_varyings = !fs->uses_implicit_point_line_varyings;
     r->number_of_varyings_in_fragment_shader = fs->num_inputs;
@@ -1831,8 +1879,13 @@ static ULONG shader_record(struct OGLES3Context *ctx, struct OGLES3Program *p, U
     r->vertex_shader_input_vpm_segment_size = vs->separate_segments ? vs->vpm_input_size : 1;
     r->coordinate_shader_output_vpm_segment_size = cs->vpm_output_size;
     r->vertex_shader_output_vpm_segment_size = vs->vpm_output_size;
-    /* v3d_compute_vpm_config without a geometry shader: As = 1 (stored
-     * minus one), Ve = 0, and Vc from VCM_CACHE_SIZE: the zeroes stay. */
+    /* v3d_compute_vpm_config: As = 1 (stored minus one), Ve = 0 without a
+     * geometry shader (the zeroes stay) and its Ve with one; Vc in
+     * VCM_CACHE_SIZE. */
+    if (g) {
+        r->min_coord_shader_output_segments_required_in_play_in_addition_to_vcm_cache_size = g->cfg[0].Ve;
+        r->min_vertex_shader_output_segments_required_in_play_in_addition_to_vcm_cache_size = g->cfg[1].Ve;
+    }
     r->vertex_id_read_by_coordinate_shader = cs->uses_vid;
     r->instance_id_read_by_coordinate_shader = cs->uses_iid;
     r->vertex_id_read_by_vertex_shader = vs->uses_vid;
@@ -1858,14 +1911,15 @@ static ULONG shader_record(struct OGLES3Context *ctx, struct OGLES3Program *p, U
     swivel[3] = le32(swivel[3]);
     swivel[5] = le32(swivel[5]);
     swivel[7] = le32(swivel[7]);
-    if (!p->rec_tmpl)
+    if (!g && !p->rec_tmpl)
         p->rec_tmpl = AllocVec(sizeof(*r), MEMF_ANY);
-    if (p->rec_tmpl) {
+    if (!g && p->rec_tmpl) {
         memcpy(p->rec_tmpl, r, sizeof(*r));
         p->rec_var[0] = cs;
         p->rec_var[1] = vs;
         p->rec_var[2] = fs;
         p->rec_points = points;
+        p->rec_sample_rate = sample_rate;
         p->rec_code[0] = code[0];
         p->rec_code[1] = code[1];
         p->rec_code[2] = code[2];
@@ -1913,7 +1967,29 @@ addresses:
                                          vs->vattr_sizes[i], cs_n, src[i].divisor, src[i].stride, 0xFFFFFF);
     }
     v->current_buf = saved;
-    return (ULONG)r;
+    return (ULONG)block; /* the record, or the geometry stage's records before it */
+}
+
+/* A draw without a geometry stage's record (g NULL: the template path as
+ * before EXT_geometry_shader) */
+static ULONG shader_record(struct OGLES3Context *ctx, struct OGLES3Program *p, ULONG defattr,
+                           const ULONG code[3], const ULONG unif[3], const struct OGLES3Variant *cs,
+                           const struct OGLES3Variant *vs, const struct OGLES3Variant *fs, GLenum mode,
+                           const struct attr_src *src, int nslots)
+{
+    return shader_record_body(ctx, p, defattr, code, unif, cs, vs, fs, mode, src, nslots, 0);
+}
+
+/* and one with a geometry stage's records first (out of line) */
+static __attribute__((noinline)) ULONG shader_record_gs(struct OGLES3Context *ctx, struct OGLES3Program *p,
+                                                        ULONG defattr, const ULONG code[3], const ULONG unif[3],
+                                                        const struct OGLES3Variant *cs,
+                                                        const struct OGLES3Variant *vs,
+                                                        const struct OGLES3Variant *fs, GLenum mode,
+                                                        const struct attr_src *src, int nslots,
+                                                        const struct gs_draw *g)
+{
+    return shader_record_body(ctx, p, defattr, code, unif, cs, vs, fs, mode, src, nslots, g);
 }
 
 /* ---- state packets ---- */
@@ -2184,7 +2260,8 @@ static void emit_state_all(struct OGLES3Context *ctx, struct dedup *dd, int prim
     edo = (s->caps & OGLES3_CAP_POLYGON_OFFSET_FILL) ? TRUE : FALSE;
     /* be: Mesa's v3dx_emit.c, the tile buffer does not blend while the
      * shader does (a 32-bit float or integer target in the framebuffer) */
-    be = (s->caps & OGLES3_CAP_BLEND) && !ctx->fb_soft_blend ? TRUE : FALSE;
+    be = (s->caps & OGLES3_CAP_BLEND) && !ctx->fb_soft_blend && !(ogles2_draw_rare && ogles2_advanced_blend(ctx))
+             ? TRUE : FALSE; /* an advanced mode: the shader blends (KHR_blend_equation_advanced) */
     /* 4x MSAA (the job's, job.c): the rasterizer samples four
      * points a pixel (Mesa v3dx_emit.c), and glSampleCoverage's mask, as
      * Mesa's state tracker makes one: round(value x 4) samples, inverted on
@@ -2212,6 +2289,12 @@ static void emit_state_all(struct OGLES3Context *ctx, struct dedup *dd, int prim
     cp = y_down(ctx) ? s->front_face == GL_CCW : s->front_face == GL_CW;
     dtf = depth_on ? (UBYTE)(s->depth_func - GL_NEVER) : V3D_COMPARE_FUNC_ALWAYS;
     zue = depth_on && s->depth_mask;
+    /* GFXH-1918 (Mesa's v3d_update_job_ez): early Z can load wrong depth into
+     * a frame of odd size, and 16-bit depth of a multisampled one: off for the
+     * whole job then, here (its first draw) and so in its render list. */
+    if (!v->draw_state_configured &&
+        (((ctx->fb_w | ctx->fb_h) & 1) || (ctx->fb_msaa && ctx->fb_depth_bits == 16 && !v->pending_clear_depth)))
+        v->ez_state = V3D_EZ_DISABLED;
     update_ez(v, depth_on, s->depth_func, stencil_on, s);
     /* Mesa: a fragment shader that computes its own Z can go against the
      * frame's early-Z direction. */
@@ -2292,38 +2375,116 @@ static void emit_state_all(struct OGLES3Context *ctx, struct dedup *dd, int prim
     }
     }
 
-    /* Blending: BLEND_ENABLES, BLEND_CFG (all four render targets, as Mesa
-     * and PiStorm3D), BLEND_CONSTANT_COLOR. Targets whose format has no
-     * alpha (R8, RG8, RGB8, RGB565, R16F, ...) read a destination alpha of
-     * 1: a BLEND_CFG of their own where the others have alpha (Mesa's
-     * blend_dst_alpha_one). */
+    /* Blending: BLEND_ENABLES (the draw buffers blended,
+     * EXT_draw_buffers_indexed's), a BLEND_CFG for each set of render targets
+     * alike (one for all four as a rule, as Mesa and PiStorm3D), and
+     * BLEND_CONSTANT_COLOR. Draw buffer k is render target k (ES 3.0's
+     * glDrawBuffers). Targets whose format has no alpha (R8, RG8, RGB8,
+     * RGB565, R16F, ...) read a destination alpha of 1: factors of their own
+     * (Mesa's blend_dst_alpha_one). */
     if (!(g & OGLES3_SG_BLEND)) {
         /* unchanged */
-    } else if (be) {
-        UBYTE src = blend_factor_for(s->blend_src_rgb, s->blend_eq_rgb);
-        UBYTE dst = blend_factor_for(s->blend_dst_rgb, s->blend_eq_rgb);
-        UBYTE asrc = blend_factor_for(s->blend_src_alpha, s->blend_eq_alpha);
-        UBYTE adst = blend_factor_for(s->blend_dst_alpha, s->blend_eq_alpha);
-        UBYTE eq = blend_mode(s->blend_eq_rgb), aeq = blend_mode(s->blend_eq_alpha);
-        UBYTE one = 0;
+    } else if (be && !s->blend_split) {
+        /* Every draw buffer blends as buffer 0 (the rule): a BLEND_CFG for
+         * all targets, one of their own for those without alpha, as before
+         * EXT_draw_buffers_indexed (drawbench, 2026-11-18) */
+        union bcfg { UBYTE b[8]; ULONG w[2]; } base;
+        UBYTE en = (UBYTE)(s->blend_rts & 0x0F), one = 0;
         UWORD c[4];
-        for (k = 0; k < 4; k++)
-            c[k] = half(s->blend_color[k]);
+        base.w[1] = 0;
+        base.b[0] = blend_factor_for(s->blend_dst_rgb[0], s->blend_eq_rgb[0]);
+        base.b[1] = blend_factor_for(s->blend_src_rgb[0], s->blend_eq_rgb[0]);
+        base.b[2] = blend_mode(s->blend_eq_rgb[0]);
+        base.b[3] = blend_factor_for(s->blend_dst_alpha[0], s->blend_eq_alpha[0]);
+        base.b[4] = blend_factor_for(s->blend_src_alpha[0], s->blend_eq_alpha[0]);
+        base.b[5] = blend_mode(s->blend_eq_alpha[0]);
         for (k = 0; k < ctx->fb_nrt; k++)
             if ((ctx->fb_draw_mask & (1 << k)) && ctx->fb_rt[k].no_alpha)
                 one |= (UBYTE)(1 << k);
-        if (!dd->blend || !dd->be || dd->b_src != src || dd->b_dst != dst || dd->b_eq != eq ||
-            dd->b_asrc != asrc || dd->b_adst != adst || dd->b_aeq != aeq || dd->b_one != one ||
+        for (k = 0; k < 4; k++)
+            c[k] = half(s->blend_color[k]);
+        if (!dd->blend || !dd->be || !dd->b_uni || dd->b_en != en || dd->b_one != one ||
+            dd->b_cfg[0][0] != base.w[0] || dd->b_cfg[0][1] != base.w[1] || dd->b_color[0] != c[0] ||
+            dd->b_color[1] != c[1] || dd->b_color[2] != c[2] || dd->b_color[3] != c[3]) {
+            const UBYTE *b = base.b;
+            BlendEnables(v, en);
+            if (one != 0x0F)
+                BlendCfg(v, (UBYTE)(0x0F & ~one), b[0], b[1], b[2], b[3], b[4], b[5]);
+            if (one)
+                BlendCfg(v, one, alpha_one(b[0]), alpha_one(b[1]), b[2], alpha_one(b[3]), alpha_one(b[4]), b[5]);
+            BlendConstantColor(v, c[3], c[2], c[1], c[0]);
+            dd->b_cfg[0][0] = base.w[0];
+            dd->b_cfg[0][1] = base.w[1];
+            dd->b_uni = TRUE;
+            dd->b_one = one;
+            dd->b_en = en;
+            for (k = 0; k < 4; k++)
+                dd->b_color[k] = c[k];
+        }
+    } else if (be) {
+        /* Each target's six BLEND_CFG bytes, padded to two words to compare
+         * them as such; a target blending as draw buffer 0 (the rule: only
+         * glBlendFunci and its kin make them differ) copies its bytes, not
+         * the six lookups (drawbench, 2026-11-18: draw_blendfunc_switched
+         * 49% slower with the per-target lookups and memcmp calls). */
+        union bcfg { UBYTE b[8]; ULONG w[2]; } cfg[OGLES3_MAX_DRAW_BUFFERS], base;
+        UBYTE en = (UBYTE)(s->blend_rts & 0x0F), done, mask;
+        UWORD c[4];
+        int j;
+        base.w[1] = 0;
+        base.b[0] = blend_factor_for(s->blend_dst_rgb[0], s->blend_eq_rgb[0]);
+        base.b[1] = blend_factor_for(s->blend_src_rgb[0], s->blend_eq_rgb[0]);
+        base.b[2] = blend_mode(s->blend_eq_rgb[0]);
+        base.b[3] = blend_factor_for(s->blend_dst_alpha[0], s->blend_eq_alpha[0]);
+        base.b[4] = blend_factor_for(s->blend_src_alpha[0], s->blend_eq_alpha[0]);
+        base.b[5] = blend_mode(s->blend_eq_alpha[0]);
+        for (k = 0; k < OGLES3_MAX_DRAW_BUFFERS; k++) {
+            UBYTE *b = cfg[k].b;
+            if (k == 0 || (s->blend_dst_rgb[k] == s->blend_dst_rgb[0] && s->blend_src_rgb[k] == s->blend_src_rgb[0] &&
+                           s->blend_eq_rgb[k] == s->blend_eq_rgb[0] && s->blend_dst_alpha[k] == s->blend_dst_alpha[0] &&
+                           s->blend_src_alpha[k] == s->blend_src_alpha[0] &&
+                           s->blend_eq_alpha[k] == s->blend_eq_alpha[0])) {
+                cfg[k] = base;
+            } else {
+                cfg[k].w[1] = 0;
+                b[0] = blend_factor_for(s->blend_dst_rgb[k], s->blend_eq_rgb[k]);
+                b[1] = blend_factor_for(s->blend_src_rgb[k], s->blend_eq_rgb[k]);
+                b[2] = blend_mode(s->blend_eq_rgb[k]);
+                b[3] = blend_factor_for(s->blend_dst_alpha[k], s->blend_eq_alpha[k]);
+                b[4] = blend_factor_for(s->blend_src_alpha[k], s->blend_eq_alpha[k]);
+                b[5] = blend_mode(s->blend_eq_alpha[k]);
+            }
+            if (k < ctx->fb_nrt && (ctx->fb_draw_mask & (1 << k)) && ctx->fb_rt[k].no_alpha) {
+                b[0] = alpha_one(b[0]);
+                b[1] = alpha_one(b[1]);
+                b[3] = alpha_one(b[3]);
+                b[4] = alpha_one(b[4]);
+            }
+        }
+        for (k = 0; k < 4; k++)
+            c[k] = half(s->blend_color[k]);
+        for (k = 0, j = 0; k < OGLES3_MAX_DRAW_BUFFERS; k++)
+            j |= dd->b_cfg[k][0] != cfg[k].w[0] || dd->b_cfg[k][1] != cfg[k].w[1];
+        if (!dd->blend || !dd->be || dd->b_uni || dd->b_en != en || j ||
             dd->b_color[0] != c[0] || dd->b_color[1] != c[1] || dd->b_color[2] != c[2] ||
             dd->b_color[3] != c[3]) {
-            BlendEnables(v, 0x0F);
-            if (one != 0x0F)
-                BlendCfg(v, (UBYTE)(0x0F & ~one), dst, src, eq, adst, asrc, aeq);
-            if (one)
-                BlendCfg(v, one, alpha_one(dst), alpha_one(src), eq, alpha_one(adst), alpha_one(asrc), aeq);
+            BlendEnables(v, en);
+            for (k = 0, done = 0; k < OGLES3_MAX_DRAW_BUFFERS; k++) {
+                if (done & (1 << k))
+                    continue;
+                for (j = k, mask = 0; j < OGLES3_MAX_DRAW_BUFFERS; j++)
+                    if (!(done & (1 << j)) && cfg[j].w[0] == cfg[k].w[0] && cfg[j].w[1] == cfg[k].w[1])
+                        mask |= (UBYTE)(1 << j);
+                done |= mask;
+                BlendCfg(v, mask, cfg[k].b[0], cfg[k].b[1], cfg[k].b[2], cfg[k].b[3], cfg[k].b[4], cfg[k].b[5]);
+            }
             BlendConstantColor(v, c[3], c[2], c[1], c[0]);
-            dd->b_src = src; dd->b_dst = dst; dd->b_eq = eq;
-            dd->b_asrc = asrc; dd->b_adst = adst; dd->b_aeq = aeq; dd->b_one = one;
+            for (k = 0; k < OGLES3_MAX_DRAW_BUFFERS; k++) {
+                dd->b_cfg[k][0] = cfg[k].w[0];
+                dd->b_cfg[k][1] = cfg[k].w[1];
+            }
+            dd->b_en = en;
+            dd->b_uni = FALSE;
             for (k = 0; k < 4; k++)
                 dd->b_color[k] = c[k];
         }
@@ -2336,15 +2497,17 @@ static void emit_state_all(struct OGLES3Context *ctx, struct dedup *dd, int prim
     }
 
     /* COLOR_WRITE_MASKS: a set bit disables a channel (R, G, B, A = bits
-     * 0-3), four bits a render target. GLES2's one mask for every draw
-     * buffer; a target no draw buffer names (EXT_draw_buffers' GL_NONE, a
-     * missing attachment) is not written at all. */
+     * 0-3), four bits a render target: each draw buffer's mask
+     * (EXT_draw_buffers_indexed; glColorMask sets them all); a target no
+     * draw buffer names (EXT_draw_buffers' GL_NONE, a missing attachment) is
+     * not written at all. */
     if (g & OGLES3_SG_MASK) {
-        ULONG m = (s->color_mask[0] ? 0 : 1) | (s->color_mask[1] ? 0 : 2) |
-                  (s->color_mask[2] ? 0 : 4) | (s->color_mask[3] ? 0 : 8);
         cwm = 0;
-        for (k = 0; k < OGLES3_MAX_DRAW_BUFFERS; k++)
+        for (k = 0; k < OGLES3_MAX_DRAW_BUFFERS; k++) {
+            const GLboolean *cm = s->color_mask[k];
+            ULONG m = (cm[0] ? 0 : 1) | (cm[1] ? 0 : 2) | (cm[2] ? 0 : 4) | (cm[3] ? 0 : 8);
             cwm |= ((ctx->fb_draw_mask & ctx->draw_rts & (1 << k)) ? m : 0xF) << (4 * k);
+        }
         if (!dd->cwm || dd->cwm_mask != cwm) {
             ColorWriteMasks(v, cwm);
             dd->cwm = TRUE;
@@ -2411,6 +2574,11 @@ static void put_le32(UBYTE *b, ULONG x)
     b[3] = (UBYTE)(x >> 24);
 }
 
+/* A GL draw mode as the packets' primitive (Mesa's v3d_hw_prim_type): the
+ * same up to GL_TRIANGLE_FAN; the adjacency modes (GL 0xA to 0xD) are 8 to
+ * 11 (V3D_PRIM_LINES_ADJACENCY on). */
+#define HW_PRIM(m) ((UBYTE)((m) >= GL_LINES_ADJACENCY_EXT ? (m) - 2 : (m)))
+
 /* POINT_SIZE 1.0, VCM_CACHE_SIZE, GL_SHADER_STATE, then INDEX_BUFFER_SETUP
  * and INDEXED_PRIM_LIST (itype: v3d_INDEX_TYPE_*), or VERTEX_ARRAY_PRIMS
  * when itype < 0: v3dcore's writers' bytes (v3d_commands.c), written
@@ -2440,7 +2608,7 @@ static inline __attribute__((always_inline)) ULONG draw_packets(UBYTE *b, UBYTE 
             put_le32(b + 31, ioffset);
             return 35;
         }
-        put_le32(b + 27, ioffset); /* the base vertex of indices read on the GPU (gpu_elements), else 0 */
+        put_le32(b + 27, ioffset); /* the indices' byte offset in the buffer (read in place, d->ip), else 0 */
         return 31;
     }
     if (instances > 1) { /* packet 38: the mode a byte, length, instances, first vertex */
@@ -2463,13 +2631,13 @@ static inline __attribute__((always_inline)) ULONG draw_packets(UBYTE *b, UBYTE 
  * logged, and v3dcore's writers used). */
 static UBYTE packets_state;
 
-static BOOL packets_ok(V3DContext *v)
+ULONG ogles2_draw_rare; /* ogles3_internal.h */
+
+static __attribute__((noinline)) BOOL packets_check(V3DContext *v)
 {
     UBYTE ref[128], mine[128];
     v3d_static_buffer sb, *saved;
     ULONG n;
-    if (packets_state)
-        return packets_state == 1;
     memset(&sb, 0, sizeof(sb));
     memset(ref, 0, sizeof(ref));
     sb.start = ref;
@@ -2503,7 +2671,34 @@ static BOOL packets_ok(V3DContext *v)
     return packets_state == 1;
 }
 
+/* Its one test, inline; the check itself once, out of line (drawbench,
+ * 2026-11-18: inlined whole, it grew the draw functions' frames and code) */
+static inline BOOL packets_ok(V3DContext *v)
+{
+    return packets_state ? packets_state == 1 : packets_check(v);
+}
+
 /* ---- glDrawArrays ---- */
+
+/* A draw's time, summed for the log's "us in them" (context.c, frame.c)
+ * only with probe W or P: the two reads of the Pi's timer cost a draw about
+ * 5% (drawbench, 2026-12-17). Its start in the context, not in a local
+ * live through the draw; the sum out of line: with it inline, GCC stopped
+ * inlining draw_elements into its callers (the PC sampler, 2026-12-17). */
+static __attribute__((noinline)) void draw_clock_add(struct OGLES3Context *ctx)
+{
+    ctx->sum_draw += (double)(ULONG)(ogles2_clock_us() - ctx->t_draw);
+}
+static inline void draw_clock_start(struct OGLES3Context *ctx)
+{
+    if (__builtin_expect(ctx->probe & OGLES3_PROBE_TIMED, 0))
+        ctx->t_draw = ogles2_clock_us();
+}
+static inline void draw_clock_end(struct OGLES3Context *ctx)
+{
+    if (__builtin_expect(ctx->probe & OGLES3_PROBE_TIMED, 0))
+        draw_clock_add(ctx);
+}
 
 /* Probe P: the time since the last mark goes to stage k (frame.c reports
  * them): 0 checks and the index range, 1 shaders, 2 textures, 3 uniforms,
@@ -2532,7 +2727,44 @@ struct elements
     ULONG min;            /* the smallest index: subtracted from each */
     BOOL restart;         /* GL_PRIMITIVE_RESTART_FIXED_INDEX: the type's largest index restarts */
     ULONG uid, serial;    /* from an element buffer: its data (ogles2_buffer_serial); uid 0: the application's */
+    struct OGLES3Buffer *buf; /* draw_elements': that buffer (its indices read in place: draw_arrays) */
 };
+
+/* The indices of a draw whose arrays are all static buffers' copies (or
+ * current values: draw_arrays tells by its attribute counters), read by the
+ * GPU in the element buffer's own GPU form (buffer.c, ogles2_buffer_index_gpu),
+ * not copied and rebased into the job: each array's address moved back from
+ * the smallest index's vertex to vertex 0 (plus the base vertex). A copy of
+ * a dynamic buffer or client array, made from the smallest index's vertex,
+ * would be moved back before its start, maybe out of the memory the GPU
+ * reaches. The form's address, the indices' byte offset in it at
+ * d->ip_off; 0: copied as before (the form not to be had now, or in use and
+ * stale in this job, or indices not aligned to their size). The form
+ * checked here, without a call (a call and a loop over the arrays cost a
+ * repeated draw 10%, drawbench 2026-12-17). Out of line: draw_arrays'
+ * registers as they were. */
+static __attribute__((noinline)) ULONG indices_in_place(struct OGLES3Context *ctx, struct OGLES3Draw *d,
+                                                         const struct elements *el, int nslots, struct attr_src *src)
+{
+    struct OGLES3BufferHead *h = (struct OGLES3BufferHead *)(void *)el->buf;
+    ULONG is = el->type == GL_UNSIGNED_INT ? 4 : el->type == GL_UNSIGNED_SHORT ? 2 : 1;
+    ULONG off = (ULONG)((const UBYTE *)el->indices - h->data), at, back;
+    int i;
+    if (h->idx_busy == ctx->job_serial || (off & (is - 1)))
+        return 0;
+    if (h->idx_addr && h->idx_serial == h->serial && h->idx_is == is) {
+        h->idx_job = ctx->job_serial;
+        at = h->idx_addr;
+    } else if (!(at = ogles2_buffer_index_gpu(ctx, el->buf, is)))
+        return 0;
+    if ((back = el->min) != 0)
+        for (i = 0; i < nslots; i++)
+            if (src[i].stride && !src[i].divisor)
+                src[i].address -= back * src[i].stride;
+    d->ip_off = off;
+    ctx->n_inplace++;
+    return at;
+}
 
 /* ---- draw-time variants (docs/GLES3_PLAN.md stage A item 5) ----
  * An OpenGL ES 3 program (a format 2 image) draws with the variants whose
@@ -2635,13 +2867,13 @@ static void vk_targets(struct OGLES3Context *ctx, struct OGLES3VkTargets *t)
         t->cbufs |= (UBYTE)(1 << i);
         t->fmt[i] = rf->pipe;
         memcpy(t->swz[i], rf->swz, 4);
-        if ((s->caps & OGLES3_CAP_BLEND) && !integer) {
-            t->blend[i][0] = pipe_func(s->blend_eq_rgb);
-            t->blend[i][1] = pipe_factor(s->blend_src_rgb, s->blend_eq_rgb);
-            t->blend[i][2] = pipe_factor(s->blend_dst_rgb, s->blend_eq_rgb);
-            t->blend[i][3] = pipe_func(s->blend_eq_alpha);
-            t->blend[i][4] = pipe_factor(s->blend_src_alpha, s->blend_eq_alpha);
-            t->blend[i][5] = pipe_factor(s->blend_dst_alpha, s->blend_eq_alpha);
+        if ((s->caps & OGLES3_CAP_BLEND) && (s->blend_rts & (1 << i)) && !integer && !ogles2_advanced_blend(ctx)) {
+            t->blend[i][0] = pipe_func(s->blend_eq_rgb[i]);
+            t->blend[i][1] = pipe_factor(s->blend_src_rgb[i], s->blend_eq_rgb[i]);
+            t->blend[i][2] = pipe_factor(s->blend_dst_rgb[i], s->blend_eq_rgb[i]);
+            t->blend[i][3] = pipe_func(s->blend_eq_alpha[i]);
+            t->blend[i][4] = pipe_factor(s->blend_src_alpha[i], s->blend_eq_alpha[i]);
+            t->blend[i][5] = pipe_factor(s->blend_dst_alpha[i], s->blend_eq_alpha[i]);
         } else {
             t->blend[i][0] = t->blend[i][3] = 0;  /* PIPE_BLEND_ADD */
             t->blend[i][1] = t->blend[i][4] = 1;  /* PIPE_BLENDFACTOR_ONE */
@@ -2663,18 +2895,32 @@ static BOOL same_targets(const struct OGLES3VkTargets *a, const struct OGLES3VkT
     return TRUE;
 }
 
-/* A variant of `stage` fitting `want` in one image, or 0. */
-static const struct OGLES3Variant *find_in(const struct OGLES3Image *im, UBYTE stage, const UBYTE *want)
+/* A variant of `stage` fitting `want` in one image, or 0. A fragment
+ * variant for `ps` (OES_sample_shading: the per-sample one, which the key
+ * does not tell apart: its prog data's force_per_sample_msaa) must be one;
+ * without, a plain one comes before (a program reading the sample has only
+ * such). */
+static const struct OGLES3Variant *find_in(const struct OGLES3Image *im, UBYTE stage, const UBYTE *want, BOOL ps)
 {
+    const struct OGLES3Variant *any = 0;
     UWORD i;
     for (i = 0; im && i < im->nvariants; i++) {
         const struct OGLES3Variant *v = &im->variants[i];
         if (v->stage == stage &&
-            (stage == OGLES3_VARIANT_FS ? ogles2_vk_fs_fits(v->key, want) : ogles2_vk_vs_fits(v->key, want)))
-            return v;
+            (stage == OGLES3_VARIANT_FS ? ogles2_vk_fs_fits(v->key, want)
+             : stage == OGLES3_VARIANT_GS || stage == OGLES3_VARIANT_GS_BIN ? ogles2_vk_gs_fits(v->key, want)
+                                                                             : ogles2_vk_vs_fits(v->key, want))) {
+            if (stage != OGLES3_VARIANT_FS || (ps ? v->force_per_sample_msaa : !v->force_per_sample_msaa))
+                return v;
+            if (!ps && !any)
+                any = v;
+        }
     }
-    return 0;
+    return any;
 }
+
+static const struct OGLES3Variant *find_xs(struct OGLES3Image *im, UBYTE stage, const UBYTE *want,
+                                           const struct OGLES3Image **owner, BOOL ps);
 
 /* In the program's file, then (fragment variants) its shipped or cached
  * .v3dw and .v3da where the key has 32-bit samplers or alpha to coverage,
@@ -2683,28 +2929,34 @@ static const struct OGLES3Variant *find_in(const struct OGLES3Image *im, UBYTE s
 static const struct OGLES3Variant *find_x(struct OGLES3Image *im, UBYTE stage, const UBYTE *want,
                                           const struct OGLES3Image **owner)
 {
+    return find_xs(im, stage, want, owner, FALSE);
+}
+
+static const struct OGLES3Variant *find_xs(struct OGLES3Image *im, UBYTE stage, const UBYTE *want,
+                                           const struct OGLES3Image **owner, BOOL ps)
+{
     const struct OGLES3Variant *v;
     const struct OGLES3Image *x;
-    if ((v = find_in(im, stage, want))) {
+    if ((v = find_in(im, stage, want, ps))) {
         *owner = im;
         return v;
     }
     if (stage == OGLES3_VARIANT_FS && ogles2_vk_bits(want) && (x = ogles2_image_wide_file(im)) &&
-        (v = find_in(x, stage, want))) {
+        (v = find_in(x, stage, want, ps))) {
         *owner = x;
         return v;
     }
     if (stage == OGLES3_VARIANT_FS && want[OGLES3_VK_FS_A2C] && (x = ogles2_image_a2c_file(im)) &&
-        (v = find_in(x, stage, want))) {
+        (v = find_in(x, stage, want, ps))) {
         *owner = x;
         return v;
     }
-    if ((x = ogles2_image_x(im, FALSE)) && (v = find_in(x, stage, want))) {
+    if ((x = ogles2_image_x(im, FALSE)) && (v = find_in(x, stage, want, ps))) {
         *owner = x;
         return v;
     }
     for (x = ogles2_image_x(im, TRUE); x; x = x->xc)
-        if ((v = find_in(x, stage, want))) {
+        if ((v = find_in(x, stage, want, ps))) {
             *owner = x;
             return v;
         }
@@ -2715,7 +2967,9 @@ static const struct OGLES3Variant *find_x(struct OGLES3Image *im, UBYTE stage, c
  * `flags` in its second byte) and the key; its length. */
 static ULONG key_entry(UBYTE *e, UBYTE stage, UBYTE flags, const UBYTE *key)
 {
-    ULONG n = stage == OGLES3_VARIANT_FS ? OGLES3_FS_KEY_BYTES : OGLES3_VS_KEY_BYTES;
+    ULONG n = stage == OGLES3_VARIANT_FS ? OGLES3_FS_KEY_BYTES
+            : stage == OGLES3_VARIANT_GS || stage == OGLES3_VARIANT_GS_BIN ? OGLES3_GS_KEY_BYTES
+                                                                            : OGLES3_VS_KEY_BYTES;
     e[0] = stage;
     e[1] = flags;
     e[2] = e[3] = 0;
@@ -2723,38 +2977,92 @@ static ULONG key_entry(UBYTE *e, UBYTE stage, UBYTE flags, const UBYTE *key)
     return 4 + n;
 }
 
+/* A geometry program's geometry variants for es3_variants (both, and their
+ * images): the closest in, this draw's out. */
+struct gs_pick
+{
+    const struct OGLES3Variant *bin, *gs;
+    const struct OGLES3Image *bown, *gown;
+};
+
 /* An ES3 program's variants for this draw (from 1.x's choice, *fs and *vs);
  * FALSE leaves them as they are (logged once). A fragment variant not found
  * is compiled with the vertex variant that goes with it, in one request: the
  * compiler gives the vertex key the fragment variant's inputs as its used
  * outputs (V3DGLSL_KEY_OUTPUTS_FROM_FS), as Mesa's v3d_update_compiled_vs
- * does. A vertex variant alone is asked for when only it is missing. */
+ * does. A vertex variant alone is asked for when only it is missing. A
+ * geometry program's (`gp`, EXT_geometry_shader): its geometry variant takes
+ * the fragment variant's inputs instead (Mesa's v3d_update_compiled_gs), its
+ * vertex variants keep the geometry stage's inputs as their outputs, and
+ * the geometry stage's 32-bit samplers (bits[2]) key both geometry
+ * variants; what is missing of them and the vertex variant is asked for in
+ * one request. */
 static BOOL es3_variants(struct OGLES3Context *ctx, struct OGLES3Program *p, GLenum fsmode, UBYTE cbufs,
                          const ULONG *bits, BOOL a2c, const struct OGLES3VkTargets *tg, const struct OGLES3Variant **vs,
                          const struct OGLES3Variant **fs, const struct OGLES3Image **vown,
-                         const struct OGLES3Image **fown)
+                         const struct OGLES3Image **fown, struct gs_pick *gp, BOOL ps)
 {
     struct OGLES3Image *im = (struct OGLES3Image *)p->image;
-    UBYTE want[OGLES3_FS_KEY_BYTES], vwant[OGLES3_VS_KEY_BYTES];
-    UBYTE req[8 + OGLES3_FS_KEY_BYTES + OGLES3_VS_KEY_BYTES];
+    UBYTE want[OGLES3_FS_KEY_BYTES], vwant[OGLES3_VS_KEY_BYTES], gwant[OGLES3_GS_KEY_BYTES],
+        bwant[OGLES3_GS_KEY_BYTES];
+    UBYTE req[16 + OGLES3_FS_KEY_BYTES + OGLES3_VS_KEY_BYTES + 2 * OGLES3_GS_KEY_BYTES];
     const struct OGLES3Variant *f, *v = 0;
     int prim;
-    if (!(*fs)->key || !(*vs)->key)
+    if (!(*fs)->key || !(*vs)->key || (gp && (!gp->gs->key || !gp->bin->key)))
         return FALSE;
     prim = fsmode == GL_POINTS ? OGLES3_VK_POINTS
          : fsmode == GL_LINES || fsmode == GL_LINE_LOOP || fsmode == GL_LINE_STRIP ? OGLES3_VK_LINES
                                                                                    : OGLES3_VK_TRIANGLES;
-    ogles2_vk_fs_want(want, (*fs)->key, prim, cbufs, bits[1], a2c);
+    ogles2_vk_fs_want(want, (*fs)->key, prim, cbufs, bits[1], a2c, ctx->fb_msaa);
     ogles2_vk_fs_targets(want, tg);
-    f = find_x(im, OGLES3_VARIANT_FS, want, fown);
+    f = find_xs(im, OGLES3_VARIANT_FS, want, fown, ps);
     if (!f) {
-        ULONG n = key_entry(req, OGLES3_VARIANT_FS, 0, want);
-        ogles2_vk_vs_want(vwant, (*vs)->key, 0, 0, bits[0]);
-        n += key_entry(req + n, OGLES3_VARIANT_VS, V3DGLSL_KEY_OUTPUTS_FROM_FS >> 8, vwant);
+        /* OES_sample_shading: the state tracker's per-sample variant */
+        ULONG n = key_entry(req, OGLES3_VARIANT_FS, ps ? V3DGLSL_KEY_PER_SAMPLE >> 8 : 0, want);
+        if (gp) {
+            ogles2_vk_gs_want(gwant, gp->gs->key, 0, 0, bits[2]);
+            n += key_entry(req + n, OGLES3_VARIANT_GS, V3DGLSL_KEY_OUTPUTS_FROM_FS >> 8, gwant);
+        } else {
+            ogles2_vk_vs_want(vwant, (*vs)->key, 0, 0, bits[0]);
+            n += key_entry(req + n, OGLES3_VARIANT_VS, V3DGLSL_KEY_OUTPUTS_FROM_FS >> 8, vwant);
+        }
         if (ogles2_image_compile_variants(ctx, im, req, n))
-            f = find_x(im, OGLES3_VARIANT_FS, want, fown);
+            f = find_xs(im, OGLES3_VARIANT_FS, want, fown, ps);
     }
-    if (f) {
+    if (f && gp) {
+        const struct OGLES3Variant *gg, *gb;
+        const struct OGLES3Image *gown = im, *bown = im;
+        ULONG n = 0;
+        ogles2_vk_gs_want(gwant, gp->gs->key, f->num_inputs, f->input_slots, bits[2]);
+        ogles2_vk_gs_want(bwant, gp->bin->key, 0, 0, bits[2]);
+        ogles2_vk_vs_want(vwant, (*vs)->key, 0, 0, bits[0]); /* its outputs the geometry stage's inputs */
+        gg = find_x(im, OGLES3_VARIANT_GS, gwant, &gown);
+        gb = find_x(im, OGLES3_VARIANT_GS_BIN, bwant, &bown);
+        v = find_x(im, OGLES3_VARIANT_VS, vwant, vown);
+        if (!gg)
+            n += key_entry(req + n, OGLES3_VARIANT_GS, 0, gwant);
+        if (!gb)
+            n += key_entry(req + n, OGLES3_VARIANT_GS_BIN, 0, bwant);
+        if (!v)
+            n += key_entry(req + n, OGLES3_VARIANT_VS, 0, vwant);
+        if (n && ogles2_image_compile_variants(ctx, im, req, n)) {
+            if (!gg)
+                gg = find_x(im, OGLES3_VARIANT_GS, gwant, &gown);
+            if (!gb)
+                gb = find_x(im, OGLES3_VARIANT_GS_BIN, bwant, &bown);
+            if (!v)
+                v = find_x(im, OGLES3_VARIANT_VS, vwant, vown);
+        }
+        if (gg && gb && v) {
+            *fs = f;
+            *vs = v;
+            gp->gs = gg;
+            gp->bin = gb;
+            gp->gown = gown;
+            gp->bown = bown;
+            return TRUE;
+        }
+    } else if (f) {
         ogles2_vk_vs_want(vwant, (*vs)->key, f->num_inputs, f->input_slots, bits[0]);
         v = find_x(im, OGLES3_VARIANT_VS, vwant, vown);
         if (!v && ogles2_image_compile_variants(ctx, im, req, key_entry(req, OGLES3_VARIANT_VS, 0, vwant)))
@@ -2780,6 +3088,8 @@ static BOOL es3_variants(struct OGLES3Context *ctx, struct OGLES3Program *p, GLe
     }
     *fown = im;
     *vown = im;
+    if (gp)
+        gp->gown = gp->bown = im;
     return FALSE;
 }
 
@@ -2839,6 +3149,218 @@ static __attribute__((noinline)) void scan_u16(const UWORD *in, ULONG count, ULO
     *hi_out = (ULONG)h;
 }
 
+/* draw_arrays' choice of the program's variants when the last one does not
+ * fit the draw (p->var_ok, its keys): sets them and their code addresses
+ * (and a geometry stage's into *gsd); FALSE: nothing drawn (an error set,
+ * or logged). */
+static __attribute__((noinline)) BOOL pick_variants(struct OGLES3Context *ctx, struct OGLES3Program *p,
+                                                    struct OGLES3Draw *d, GLenum mode, GLenum fsmode,
+                                                    const struct OGLES3Image *fim, const ULONG *bits, BOOL a2c,
+                                                    BOOL ps, struct OGLES3VkTargets *tgp, BOOL tg_made,
+                                                    const struct OGLES3Variant **csp,
+                                                    const struct OGLES3Variant **vsp,
+                                                    const struct OGLES3Variant **fsp, ULONG *code,
+                                                    struct gs_draw *gsd)
+{
+    const struct OGLES3Image *im = p->image;
+    const struct OGLES3Variant *cs, *vs, *fs;
+    struct OGLES3VkTargets tg;
+    struct gs_draw *g = 0;
+    if (tg_made)
+        tg = *tgp;
+    if (ctx->probe & OGLES3_PROBE_PERIODIC)
+        ctx->n_picks++;
+    UBYTE cbufs = (UBYTE)((1 << ctx->fb_nrt) - 1);
+    cs = ogles2_image_variant(im, OGLES3_VARIANT_CS, 0, im->geometry ? GL_TRIANGLES : mode);
+    vs = ogles2_image_variant(im, OGLES3_VARIANT_VS, 0, im->geometry ? GL_TRIANGLES : mode);
+    fs = ogles2_image_variant(fim, OGLES3_VARIANT_FS, cbufs, fsmode);
+    if (!cs || !vs || !fs) {
+        ogles2_log("glDrawArrays: the program has no shader for this primitive; nothing drawn");
+        return FALSE;
+    }
+    if (d->missed != im && (fs->is_points != (fsmode == GL_POINTS) ||
+                            fs->is_lines != (fsmode == GL_LINES || fsmode == GL_LINE_LOOP ||
+                                             fsmode == GL_LINE_STRIP))) {
+        d->missed = im; /* plan 7.8: the closest variant is used; logged once per program */
+        ogles2_log("glDrawArrays: no fragment shader variant for primitive %ld; using the closest",
+                   (ULONG)mode);
+    }
+    if (d->missed_rt != im && (fs->cbufs ? fs->cbufs : 1) != cbufs) {
+        d->missed_rt = im; /* logged once per program */
+        ogles2_log("glDrawArrays: no fragment shader variant for %ld render targets "
+                   "(EXT_draw_buffers): the program draws into the first only", (ULONG)ctx->fb_nrt);
+    }
+    {
+        /* An OpenGL ES 3 program: the variants for this state's keys
+         * (above); a GLES2 one keeps 1.x's. */
+        const struct OGLES3Image *vown = im, *fown = fim;
+        if (im->format2 && !tg_made) {
+            vk_targets(ctx, &tg);
+            tg_made = TRUE;
+        }
+        struct gs_pick gp;
+        if (im->geometry) { /* EXT_geometry_shader: the closest geometry variants first */
+            GLenum gmode = im->gs_out == GL_POINTS ? GL_POINTS : GL_TRIANGLES;
+            gp.bin = ogles2_image_variant(im, OGLES3_VARIANT_GS_BIN, 0, gmode);
+            gp.gs = ogles2_image_variant(im, OGLES3_VARIANT_GS, 0, gmode);
+            gp.bown = gp.gown = im;
+            if (!gp.bin || !gp.gs) {
+                ogles2_log("glDrawArrays: the program has no geometry shader variant; nothing drawn");
+                return FALSE;
+            }
+        }
+        if (im->format2)
+            es3_variants(ctx, p, fsmode, ctx->draw_fb ? ctx->fb_draw_mask : 1, bits, a2c, &tg, &vs, &fs,
+                         &vown, &fown, im->geometry ? &gp : 0, ps);
+        code[0] = code_address(d, im, cs);
+        code[1] = code_address(d, vown, vs);
+        code[2] = code_address(d, fown, fs);
+        if (im->geometry) {
+            g = gsd;
+            g->bin = gp.bin;
+            g->gs = gp.gs;
+            g->code[0] = code_address(d, gp.bown, gp.bin);
+            g->code[1] = code_address(d, gp.gown, gp.gs);
+        }
+    }
+    if (!code[0] || !code[1] || !code[2] || (g && (!g->code[0] || !g->code[1]))) {
+        ogles2_error(ctx, GL_OUT_OF_MEMORY);
+        return FALSE;
+    }
+    p->var[0] = cs;
+    p->var[1] = vs;
+    p->var[2] = fs;
+    p->var_code[0] = code[0];
+    p->var_code[1] = code[1];
+    p->var_code[2] = code[2];
+    if (g) {
+        p->var[3] = g->bin;
+        p->var[4] = g->gs;
+        p->var_code[3] = g->code[0];
+        p->var_code[4] = g->code[1];
+    }
+    p->var_mode = mode;
+    p->var_fsmode = fsmode;
+    p->var_fim = fim;
+    p->var_nrt = ctx->fb_nrt;
+    p->var_cbufs = (UBYTE)(ctx->draw_fb ? ctx->fb_draw_mask : 1);
+    p->var_bits[0] = bits[0];
+    p->var_bits[1] = bits[1];
+    p->var_bits[2] = bits[2];
+    p->var_a2c = a2c;
+    p->var_sx = (UBYTE)(ps | ctx->fb_msaa << 1);
+    if (im->format2)
+        p->var_tg = tg;
+    p->var_f32 = fs->key ? ogles2_vk_fs_f32(fs->key) : 0;
+    p->var_ok = TRUE;
+    *csp = cs;
+    *vsp = vs;
+    *fsp = fs;
+    if (tg_made)
+        *tgp = tg;
+    return TRUE;
+}
+
+/* EXT_geometry_shader: a draw's geometry stage's textures, images, blocks
+ * and uniforms, into its own tex_states (the stage in row 0). Out of line:
+ * draw_arrays' body as small as before (drawbench, 2026-11-18). */
+static __attribute__((noinline)) BOOL gs_stage(struct OGLES3Context *ctx, struct OGLES3Program *p,
+                                               struct OGLES3Draw *d, struct gs_draw *g)
+{
+    const struct OGLES3Variant *gv[2];
+    if (!d->gs_tst && !(d->gs_tst = AllocVec(sizeof(struct tex_states), MEMF_ANY | MEMF_CLEAR)))
+        return FALSE;
+    memset(d->gs_tst, 0, TEX_STATES_CLEAR);
+    gv[0] = g->bin;
+    gv[1] = g->gs;
+    if (!ubo_copies(ctx, p, gv, 2, d->gs_tst) || !spill_area(ctx, gv, 2) ||
+        !image_states(ctx, p, gv, 2, d->gs_tst, TRUE) || !texture_states(ctx, p, d->gs_tst, TRUE))
+        return FALSE;
+    return (g->unif[0] = write_uniforms(ctx, p, g->bin, d->gs_tst)) != 0 &&
+           (g->unif[1] = write_uniforms(ctx, p, g->gs, d->gs_tst)) != 0;
+}
+
+/* KHR_blend_equation_advanced (Mesa's draw_validate.c): blending with an
+ * advanced equation, a draw buffer past the first not GL_NONE, or a
+ * fragment shader without that equation's blend_support (the file's
+ * ADVANCED_BLEND), is GL_INVALID_OPERATION; an empty draw's too (Mesa
+ * validates before it skips one: dEQP-GLES31 debug.negative_coverage). */
+static __attribute__((noinline)) BOOL advanced_blend_check(struct OGLES3Context *ctx, const struct OGLES3Image *im)
+{
+    ULONG m = ogles2_advanced_blend(ctx);
+    if ((ctx->draw_fb && ogles2_fbo_draws_beyond_0(ctx->draw_fb)) || !im || !(im->blend_modes & (1UL << m))) {
+        ogles2_error(ctx, GL_INVALID_OPERATION);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+/* Inline, its few tests (ogles2_advanced_blend's) at each draw; the rest
+ * out of line (drawbench, 2026-11-18: a call each draw before) */
+static inline BOOL advanced_blend_ok(struct OGLES3Context *ctx, const struct OGLES3Image *im)
+{
+    return __builtin_expect(ogles2_advanced_blend(ctx) == 0, 1) || advanced_blend_check(ctx, im);
+}
+
+/* A draw mode GL knows: ES 3.1 contexts' the adjacency ones too
+ * (EXT_geometry_shader; draw_arrays wants a geometry shader for them). */
+static BOOL draw_mode_ok(const struct OGLES3Context *ctx, GLenum mode)
+{
+    return mode <= GL_TRIANGLE_FAN ||
+           (ogles2_es31(ctx) && mode >= GL_LINES_ADJACENCY_EXT && mode <= GL_TRIANGLE_STRIP_ADJACENCY_EXT);
+}
+
+/* After a draw that fed back (`fed`) or whose counts only the binner
+ * knows (`gpu`): what it wrote counted on the CPU, or the binner's counts
+ * read back (a geometry shader's, GL_PRIMITIVES_GENERATED's). Out of line:
+ * draw_arrays' body as small as it was. */
+static __attribute__((noinline)) void xfb_after(struct OGLES3Context *ctx, BOOL gpu, BOOL fed, GLenum mode,
+                                                GLsizei count, GLsizei instances)
+{
+    if (gpu)
+        ogles2_xfb_gpu_counts(ctx, fed);
+    else if (fed)
+        ogles2_xfb_after_draw(ctx, mode, count, instances);
+}
+
+/* The primitives `n` vertices make in `mode` (Mesa's u_prims_for_vertices;
+ * not the adjacency modes, which come with a geometry shader: counted by
+ * the binner). */
+static ULONG prims_of(GLenum mode, ULONG n)
+{
+    switch (mode) {
+    case GL_POINTS:         return n;
+    case GL_LINES:          return n / 2;
+    case GL_LINE_LOOP:      return n >= 2 ? n : 0;
+    case GL_LINE_STRIP:     return n >= 2 ? n - 1 : 0;
+    case GL_TRIANGLES:      return n / 3;
+    default:                return n >= 3 ? n - 2 : 0; /* strips and fans */
+    }
+}
+
+/* EXT_geometry_shader: draw_packets' VCM_CACHE_SIZE with the geometry
+ * stage's VPM (Vc, bin and render) and GL_SHADER_STATE_INCLUDING_GS (66:
+ * the record starts with the geometry stage's, shader_record). */
+static void gs_packets(UBYTE *b, const struct gs_draw *g)
+{
+    b[6] = (UBYTE)((g->cfg[1].Vc << 4) | (g->cfg[0].Vc & 15));
+    b[7] = 66;
+}
+
+/* A draw mode a geometry shader of input `in` takes (ES 3.2 11.3.1). */
+static BOOL gs_takes(GLenum in, GLenum mode)
+{
+    switch (in) {
+    case GL_POINTS:              return mode == GL_POINTS;
+    case GL_LINES:               return mode == GL_LINES || mode == GL_LINE_LOOP || mode == GL_LINE_STRIP;
+    case GL_LINES_ADJACENCY_EXT: return mode == GL_LINES_ADJACENCY_EXT || mode == GL_LINE_STRIP_ADJACENCY_EXT;
+    case GL_TRIANGLES:           return mode == GL_TRIANGLES || mode == GL_TRIANGLE_STRIP || mode == GL_TRIANGLE_FAN;
+    case GL_TRIANGLES_ADJACENCY_EXT:
+        return mode == GL_TRIANGLES_ADJACENCY_EXT || mode == GL_TRIANGLE_STRIP_ADJACENCY_EXT;
+    default:                     return FALSE;
+    }
+}
+
 /* An indirect draw's packets: draw_packets' first 12 bytes, then (indexed)
  * INDEX_BUFFER_SETUP and INDIRECT_INDEXED_INSTANCED_PRIM_LIST, or
  * INDIRECT_VERTEX_ARRAY_INSTANCED_PRIMS: the GPU reads one command record
@@ -2847,13 +3369,16 @@ static __attribute__((noinline)) void scan_u16(const UWORD *in, ULONG count, ULO
 static __attribute__((noinline)) void indirect_packets(V3DContext *v, const struct OGLES3Variant *cs,
                                                        const struct OGLES3Variant *vs, ULONG rec, int nslots,
                                                        GLenum mode, const struct elements *el, GLenum itype_gl,
-                                                       ULONG idx_addr, ULONG idx_size, ULONG ind)
+                                                       ULONG idx_addr, ULONG idx_size, ULONG ind,
+                                                       const struct gs_draw *g)
 {
     UBYTE *b = v3d_buffer_claim_memory(v->current_buf, el ? 32 : 23);
     if (!b)
         return;
-    draw_packets(b, cs->vcm_cache_size, vs->vcm_cache_size, rec, nslots ? nslots : 1, (UBYTE)mode, -1, 0, 0, 0, 0, 1,
+    draw_packets(b, cs->vcm_cache_size, vs->vcm_cache_size, rec, nslots ? nslots : 1, HW_PRIM(mode), -1, 0, 0, 0, 0, 1,
                  0); /* bytes 0-11: point size, VCM cache, shader state */
+    if (g)
+        gs_packets(b, g); /* the geometry stage's VPM and shader state (EXT_geometry_shader) */
     if (el) {
         b[12] = v3d_OP_INDEX_BUFFER_SETUP;
         put_le32(b + 13, idx_addr);
@@ -2861,17 +3386,30 @@ static __attribute__((noinline)) void indirect_packets(V3DContext *v, const stru
         b[21] = v3d_OP_INDIRECT_INDEXED_INSTANCED_PRIM_LIST;
         b[22] = (UBYTE)(((itype_gl == GL_UNSIGNED_INT ? v3d_INDEX_TYPE_32_BIT
                           : itype_gl == GL_UNSIGNED_SHORT ? v3d_INDEX_TYPE_16_BIT : v3d_INDEX_TYPE_8_BIT) << 6) |
-                        (mode & 63));
+                        HW_PRIM(mode));
         put_le32(b + 23, 1 | (el->restart ? 0x80000000UL : 0)); /* one record, primitive restart */
         put_le32(b + 27, ind);
         b[31] = 5; /* DrawElementsIndirectCommand: 20 bytes */
     } else {
         b[12] = v3d_OP_INDIRECT_VERTEX_ARRAY_INSTANCED_PRIMS;
-        b[13] = (UBYTE)mode;
+        b[13] = HW_PRIM(mode);
         put_le32(b + 14, 1);
         put_le32(b + 18, ind);
         b[22] = 4; /* DrawArraysIndirectCommand: 16 bytes */
     }
+}
+
+/* BASE_VERTEX_BASE_INSTANCE (packet 43): the base vertex added to the next
+ * draw's indices, for that draw only (Mesa's v3dx_draw.c); the base
+ * instance 0. Out of line: only gpu_elements' draws send it. */
+static __attribute__((noinline)) void base_vertex_packet(V3DContext *v, LONG base_vertex)
+{
+    UBYTE *b = v3d_buffer_claim_memory(v->current_buf, 9);
+    if (!b)
+        return;
+    b[0] = v3d_OP_BASE_VERTEX_BASE_INSTANCE;
+    put_le32(b + 1, (ULONG)base_vertex);
+    put_le32(b + 5, 0);
 }
 
 /* A draw whose counts or indices the CPU does not read (docs/GLES3_PLAN.md,
@@ -2882,7 +3420,7 @@ static __attribute__((noinline)) void indirect_packets(V3DContext *v, const stru
 struct gpu_draw
 {
     ULONG idx_addr, idx_bytes; /* 32-bit indices read where they lie (0: copied through `el`) */
-    ULONG ioffset;             /* the base vertex added to them (INDEXED_PRIM_LIST's index offset) */
+    LONG base_vertex;          /* added to them: BASE_VERTEX_BASE_INSTANCE before the draw (draw_arrays) */
     ULONG ind_addr;            /* an indirect command's address (0: none) */
     BOOL fed;                  /* transform feedback wrote one of them in the open job */
 };
@@ -2961,18 +3499,26 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
     struct tex_states tst;
     BOOL vid;        /* a shader reads gl_VertexID: the real vertex numbers (below) */
     BOOL a2c;        /* alpha to coverage in an ES3 program's key */
-    ULONG bits[2];   /* an ES3 program's 32-bit samplers, vertex and fragment */
+    BOOL ps;         /* OES_sample_shading: an ES3 program's per-sample fragment variant */
+    ULONG bits[3];   /* an ES3 program's 32-bit samplers, vertex, fragment and geometry */
     struct OGLES3VkTargets tg; /* and its render targets' key fields */
     BOOL tg_made = FALSE;      /* tg holds them (vk_targets) */
     GLenum itype_gl; /* the indices' type as the GPU gets them */
     BOOL xfb;        /* it feeds back (transform feedback, xfb.c) */
     ULONG unif[3], code[3], defattr, rec, idx_addr = 0, idx_size = 0, ioffset;
     int a, nslots = 0, i;
+    struct gs_draw gsd, *g = 0; /* EXT_geometry_shader: the draw's geometry stage, if it has one */
+    /* GL_PRIMITIVES_GENERATED counts it (not the library's own draws): GEN;
+     * whether only the binner knows its counts: ctx->draw_gpu_count (below).
+     * Neither held in a register through the draw (drawbench, 2026-11-19:
+     * the values live from its start to its end cost every stage) */
+#define GEN (ctx->gen_active && !ctx->query_paused)
 
     /* GL_RASTERIZER_DISCARD: no fragments, and without transform feedback a
      * draw then has no effect at all: nothing is drawn. With it, binning
-     * still feeds back (CFG_BITS discards every primitive, emit_state). */
-    if ((ctx->state.caps & OGLES3_CAP_RASTERIZER_DISCARD) && !ogles2_xfb_drawing(ctx))
+     * still feeds back (CFG_BITS discards every primitive, emit_state);
+     * and still counts the primitives generated. */
+    if ((ctx->state.caps & OGLES3_CAP_RASTERIZER_DISCARD) && !ogles2_xfb_drawing(ctx) && !GEN)
         return;
     if (!(d = draw_state(ctx))) {
         ogles2_error(ctx, GL_OUT_OF_MEMORY);
@@ -2986,19 +3532,80 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
      * v3d_rasterizes_lines/points). */
     fsmode = mode >= GL_TRIANGLES && ctx->state.polygon_mode != GL_FILL
                  ? (ctx->state.polygon_mode == GL_POINT ? GL_POINTS : GL_LINES) : mode;
+    /* EXT_geometry_shader: the draw's mode one of the geometry shader's
+     * input primitive (GL_INVALID_OPERATION; the adjacency ones only with
+     * one), the fragment shader's class its output's; precompiled variants
+     * only (es3_variants keys the vertex shader's outputs on the fragment
+     * shader's inputs). Feeding back, its job is its own (the open one, if
+     * it fed back, rendered first: ogles2_xfb_gpu_counts reads what the
+     * job wrote). */
+    /* The rare cases (a geometry stage, primitives counted, feedback, a
+     * buffer's copies apart, advanced blending, sample shading) only while
+     * ogles2_draw_rare is set or the program has a geometry stage: two
+     * reads in the common case (drawbench, 2026-11-19) */
+    if (__builtin_expect(ogles2_draw_rare | im->geometry, 0)) {
+        if (im->geometry ? !gs_takes(im->gs_in, mode) : mode > GL_TRIANGLE_FAN) {
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return;
+        }
+        if (!advanced_blend_ok(ctx, im)) /* KHR_blend_equation_advanced */
+            return;
+        if (im->geometry) {
+            if (!packets_ok(v)) { /* v3dcore's writers: no GL_SHADER_STATE_INCLUDING_GS */
+                if (!d->gs_refused_logged) {
+                    d->gs_refused_logged = TRUE;
+                    ogles2_log("draw: a geometry shader without the library's own draw packets is not drawn "
+                               "(logged once)");
+                }
+                return;
+            }
+            fsmode = im->gs_out == GL_POINTS ? GL_POINTS : im->gs_out == GL_LINE_STRIP ? GL_LINES : GL_TRIANGLES;
+        }
+        /* Counts only the binner knows: a geometry shader's output fed back or
+         * counted, or a draw counted whose primitives restart or whose command
+         * the GPU wrote. Its job is its own (the open one rendered first), read
+         * back after it (ogles2_xfb_gpu_counts). EXT_geometry_shader's
+         * feedback of an indexed or GPU-read indirect draw, or of one with no
+         * room for all it writes (the writes stop at the end; ES 3.1 contexts),
+         * too. */
+        ctx->draw_gpu_count = im->geometry ? GEN || ogles2_xfb_drawing(ctx)
+                  : (GEN && ((el && el->restart) || (gd && gd->ind_addr))) ||
+                    (__builtin_expect(ctx->xfb_begun, 0) && ogles2_xfb_drawing(ctx) &&
+                     (el || (gd && gd->ind_addr) || !ogles2_xfb_fits(ctx, mode, count, instances)));
+        /* a buffer's two GPU copies one apart: settled before the job is built */
+        if (__builtin_expect(ogles2_mixed_writes_seen, 0))
+            ogles2_buffers_settle(ctx);
+        if (__builtin_expect(ctx->draw_gpu_count, 0) && v && v->frame_active)
+            ogles2_job_flush(ctx, FALSE);
+        /* GL_SAMPLE_SHADING above one of the 4 samples (Mesa's st_atom_shader.c:
+         * MinSampleShadingValue * samples > 1): the shader's inputs a sample's */
+        ps = (ctx->state.caps & OGLES3_CAP_SAMPLE_SHADING) && ctx->state.min_sample_shading > 0.25f &&
+             im->format2 && ctx->fb_msaa;
+    } else {
+        if (mode > GL_TRIANGLE_FAN) {
+            ogles2_error(ctx, GL_INVALID_OPERATION);
+            return;
+        }
+        ctx->draw_gpu_count = 0;
+        ps = 0;
+    }
     /* A 4x MSAA default framebuffer, or multisampled renderbuffers, with
      * GL_SAMPLE_ALPHA_TO_COVERAGE (Mesa turns alpha into the sample mask in
      * the fragment shader). */
-    a2c = (ctx->state.caps & OGLES3_CAP_SAMPLE_ALPHA_TO_COVERAGE) != 0 &&
-          (ctx->draw_fb ? ogles2_fbo_samples(ctx->draw_fb) != 0 : ctx->msaa);
+    a2c = (ctx->state.caps & OGLES3_CAP_SAMPLE_ALPHA_TO_COVERAGE) != 0 && ctx->fb_msaa;
     fim = im;
-    bits[0] = bits[1] = 0;
+    bits[0] = bits[1] = bits[2] = 0;
     if (im->format2) {
         /* An OpenGL ES 3 program: both in the variants' keys (es3_variants),
          * and the render targets'. */
         if (ogles2_wide_seen) { /* sampler_bits' own first test, without its calls */
             bits[0] = sampler_bits(ctx, p, 0);
             bits[1] = sampler_bits(ctx, p, 1);
+            /* the geometry stage's: 0 for a program without one, as its
+             * last choice's; with one, a change makes the choice again
+             * (not compared at each draw: drawbench, 2026-11-19) */
+            if (im->geometry && (bits[2] = sampler_bits(ctx, p, 2)) != p->var_bits[2])
+                p->var_ok = FALSE;
         }
         /* The targets' key: with software blending all of vk_targets';
          * without, its 32-bit targets alone (fb_wide), compared as that
@@ -3027,6 +3634,7 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
     if (p->var_ok && p->var_mode == mode && p->var_fsmode == fsmode && p->var_fim == fim &&
         p->var_nrt == ctx->fb_nrt && p->var_cbufs == (ctx->draw_fb ? ctx->fb_draw_mask : 1) &&
         p->var_bits[0] == bits[0] && p->var_bits[1] == bits[1] && p->var_a2c == a2c &&
+        p->var_sx == (UBYTE)(ps | ctx->fb_msaa << 1) &&
         (!im->format2 || (tg_made ? same_targets(&p->var_tg, &tg)
                                   : !p->var_tg.soft && p->var_tg.f32 == ctx->fb_wide))) { /* an ES3 program's */
         cs = p->var[0];
@@ -3035,64 +3643,20 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
         code[0] = p->var_code[0];
         code[1] = p->var_code[1];
         code[2] = p->var_code[2];
+        if (im->geometry) { /* EXT_geometry_shader: its geometry variants, chosen with them */
+            g = &gsd;
+            g->bin = p->var[3];
+            g->gs = p->var[4];
+            g->code[0] = p->var_code[3];
+            g->code[1] = p->var_code[4];
+        }
     } else {
-        UBYTE cbufs = (UBYTE)((1 << ctx->fb_nrt) - 1);
-        cs = ogles2_image_variant(im, OGLES3_VARIANT_CS, 0, mode);
-        vs = ogles2_image_variant(im, OGLES3_VARIANT_VS, 0, mode);
-        fs = ogles2_image_variant(fim, OGLES3_VARIANT_FS, cbufs, fsmode);
-        if (!cs || !vs || !fs) {
-            ogles2_log("glDrawArrays: the program has no shader for this primitive; nothing drawn");
+        /* a new choice (out of line: draw_arrays' common path as short as
+         * before the geometry stage's cases; drawbench, 2026-11-18) */
+        if (!pick_variants(ctx, p, d, mode, fsmode, fim, bits, a2c, ps, &tg, tg_made, &cs, &vs, &fs, code, &gsd))
             return;
-        }
-        if (d->missed != im && (fs->is_points != (fsmode == GL_POINTS) ||
-                                fs->is_lines != (fsmode == GL_LINES || fsmode == GL_LINE_LOOP ||
-                                                 fsmode == GL_LINE_STRIP))) {
-            d->missed = im; /* plan 7.8: the closest variant is used; logged once per program */
-            ogles2_log("glDrawArrays: no fragment shader variant for primitive %ld; using the closest",
-                       (ULONG)mode);
-        }
-        if (d->missed_rt != im && (fs->cbufs ? fs->cbufs : 1) != cbufs) {
-            d->missed_rt = im; /* logged once per program */
-            ogles2_log("glDrawArrays: no fragment shader variant for %ld render targets "
-                       "(EXT_draw_buffers): the program draws into the first only", (ULONG)ctx->fb_nrt);
-        }
-        {
-            /* An OpenGL ES 3 program: the variants for this state's keys
-             * (above); a GLES2 one keeps 1.x's. */
-            const struct OGLES3Image *vown = im, *fown = fim;
-            if (im->format2 && !tg_made) {
-                vk_targets(ctx, &tg);
-                tg_made = TRUE;
-            }
-            if (im->format2)
-                es3_variants(ctx, p, fsmode, ctx->draw_fb ? ctx->fb_draw_mask : 1, bits, a2c, &tg, &vs, &fs,
-                             &vown, &fown);
-            code[0] = code_address(d, im, cs);
-            code[1] = code_address(d, vown, vs);
-            code[2] = code_address(d, fown, fs);
-        }
-        if (!code[0] || !code[1] || !code[2]) {
-            ogles2_error(ctx, GL_OUT_OF_MEMORY);
-            return;
-        }
-        p->var[0] = cs;
-        p->var[1] = vs;
-        p->var[2] = fs;
-        p->var_code[0] = code[0];
-        p->var_code[1] = code[1];
-        p->var_code[2] = code[2];
-        p->var_mode = mode;
-        p->var_fsmode = fsmode;
-        p->var_fim = fim;
-        p->var_nrt = ctx->fb_nrt;
-        p->var_cbufs = (UBYTE)(ctx->draw_fb ? ctx->fb_draw_mask : 1);
-        p->var_bits[0] = bits[0];
-        p->var_bits[1] = bits[1];
-        p->var_a2c = a2c;
-        if (im->format2)
-            p->var_tg = tg;
-        p->var_f32 = fs->key ? ogles2_vk_fs_f32(fs->key) : 0;
-        p->var_ok = TRUE;
+        if (im->geometry)
+            g = &gsd;
     }
 
     /* A colour write of the wrong width (16-bit floats into a 32-bit float
@@ -3114,11 +3678,23 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
             return;
         }
     }
+    if (g) { /* the geometry variants chosen with the others (above) */
+        if (!vpm_gs(cs, g->bin, &g->cfg[0]) || !vpm_gs(vs, g->gs, &g->cfg[1])) {
+            if (!d->gs_refused_logged) {
+                d->gs_refused_logged = TRUE;
+                ogles2_log("draw: the geometry shader's outputs do not fit the VPM; not drawn (logged once)");
+            }
+            return;
+        }
+    }
     if (v->frame_active && ctx->job_fb == ctx->draw_fb)
         ctx->job_discard = 0; /* ogles2_job_begin's first case, without its call: the job is open */
     else
         ogles2_job_begin(ctx);
     vid = cs->uses_vid || vs->uses_vid;
+    /* job.c's chain: a binning variant reading through the TMU could read
+     * what a render still running beside this job's binning writes */
+    ctx->job_bin_tmu |= cs->tmu_reads | (g ? g->bin->tmu_reads : 0);
     if (__builtin_expect(gd != 0 || ogles2_gpu_writes_seen, 0))
         ctx->draw_fed = gd && gd->fed; /* gpu_array adds the arrays' (stale without GPU writes: never read) */
     itype_gl = !el ? 0
@@ -3138,16 +3714,20 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
                     vv[2]->uses_blocks | vv[0]->uses_storage | vv[1]->uses_storage | vv[2]->uses_storage |
                     vv[0]->spill_size | vv[1]->spill_size | vv[2]->spill_size | vv[0]->uses_images |
                     vv[1]->uses_images | vv[2]->uses_images;
-        if (any && (!ubo_copies(ctx, p, vv, &tst) || !spill_area(ctx, vv) || !image_states(ctx, p, vv, &tst)))
+        if (any && (!ubo_copies(ctx, p, vv, 3, &tst) || !spill_area(ctx, vv, 3) ||
+                    !image_states(ctx, p, vv, 3, &tst, FALSE)))
             goto nomem;
     }
-    if (!texture_states(ctx, p, &tst))
+    if (!texture_states(ctx, p, &tst, FALSE))
         goto nomem;
     mark(ctx, 2);
     uniform_state(ctx);
     unif[0] = vertex_uniforms(ctx, p, 0, cs, &tst);
     unif[1] = vertex_uniforms(ctx, p, 1, vs, &tst);
     unif[2] = write_uniforms(ctx, p, fs, &tst);
+    /* The geometry stage's textures and uniforms (out of line) */
+    if (__builtin_expect(g != 0, 0) && !gs_stage(ctx, p, d, g))
+        goto nomem;
     defattr = default_attribs(ctx, d);
     if (!unif[0] || !unif[1] || !unif[2] || !defattr)
         goto nomem;
@@ -3179,17 +3759,20 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
         /* GPU-written buffers, or a gpu_draw's whole arrays: a loop of its
          * own, so the usual one below stays as it was (tests/perf/drawbench) */
         int r = gpu_sources(ctx, p, nslots, first, count, instances, gd != 0, src);
+        d->ip = 0;
         if (r < 0)
             goto nomem;
         if (!r)
             return; /* an array without a complete vertex: nothing drawn */
     } else {
+        struct OGLES3Array *const arrs = ctx->array; /* read once: nothing here binds another object */
+        d->ip_n = ctx->n_a_hit + ctx->n_a_stream + ctx->n_a_client;
         for (i = 0; i < nslots; i++) {
             GLuint g = p->slot_attrib[i];
             struct OGLES3Array *arr;
             GLint f0 = first;
             GLsizei n0 = count;
-            if (g >= OGLES3_MAX_VERTEX_ATTRIBS || !ctx->array[g].enabled) {
+            if (g >= OGLES3_MAX_VERTEX_ATTRIBS || !(arr = &arrs[g])->enabled) {
                 /* a disabled array, or a slot no attribute claims (current value 0) */
                 if (!constant_attrib(ctx, g >= OGLES3_MAX_VERTEX_ATTRIBS ? 0 : g, &src[i]))
                     goto nomem;
@@ -3197,7 +3780,6 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
             }
             /* One call for every kind of array: copy_array inlined here alone,
              * as in 1.x (tests/perf/drawbench). */
-            arr = &ctx->array[g];
             if (arr->zero_stride) {
                 /* ES 3.1: a binding of stride 0, every vertex its first element:
                  * one element read as a current value is (record stride 0) */
@@ -3221,6 +3803,16 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
             else if (arr->divisor)
                 src[i].divisor = (UWORD)(arr->divisor > 0xffff ? 0xffff : arr->divisor);
         }
+        /* The indices of an element buffer read where they lie (d->ip),
+         * unrebased: every array a static buffer's copy or a current value
+         * (no other counter moved; an instanced or stride-0 one from a
+         * dynamic buffer too, though it could), not with gl_VertexID (its
+         * own rebasing, below), a negative base vertex, or an index past the
+         * attribute records' largest (0xFFFFFF, shader_record). */
+        d->ip = el && el->buf && ctx->n_a_hit + ctx->n_a_stream + ctx->n_a_client == d->ip_n && !vid &&
+                        !(ctx->probe & OGLES3_PROBE_NO_INPLACE) && (ULONG)first >= el->min &&
+                        el->min + (ULONG)count - 1 <= 0xFFFFFFUL
+                    ? indices_in_place(ctx, d, el, nslots, src) : 0;
     }
     /* An integer array's missing components read the defaults: its w an
      * integer 1 (Mesa's v3d_vertex_state_create), not the shared block's
@@ -3258,7 +3850,8 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
                 goto nomem;
         }
     mark(ctx, 4);
-    if (!(rec = shader_record(ctx, p, defattr, code, unif, cs, vs, fs, mode, src, nslots)))
+    if (!(rec = __builtin_expect(g != 0, 0) ? shader_record_gs(ctx, p, defattr, code, unif, cs, vs, fs, mode, src, nslots, g)
+                                            : shader_record(ctx, p, defattr, code, unif, cs, vs, fs, mode, src, nslots)))
         goto nomem;
     mark(ctx, 5);
     if (el) {
@@ -3274,6 +3867,14 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
         if (__builtin_expect(gd != 0, 0) && gd->idx_addr) { /* 32-bit, as they are: nothing rebased (the arrays are whole) */
             ib = (UBYTE *)gd->idx_addr;
             isize = gd->idx_bytes;
+            goto indices_done;
+        }
+        if (d->ip) {
+            /* The element buffer's own, as they are (above): the buffer
+             * from its start, the draw's at the packet's index offset (a
+             * byte offset into it), as Mesa's v3dx_draw.c sets both. */
+            ib = (UBYTE *)d->ip;
+            isize += d->ip_off;
             goto indices_done;
         }
         if (el->uid && ic->job == ctx->job_serial && ic->uid == el->uid && ic->serial == el->serial &&
@@ -3354,46 +3955,67 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
     }
 
     /* Binning list. */
-    ioffset = __builtin_expect(gd != 0, 0) ? gd->ioffset : 0;
+    ioffset = el && d->ip ? d->ip_off : 0; /* a gpu_draw's: 0 (d->ip is), its address the indices' own */
     mark(ctx, 6);
     v->current_buf = &v->binning_buf[v->build_slot];
     emit_state(ctx, &d->dd, (int)mode, fs);
     /* Transform feedback: its specs and buffers before the primitives, its
-     * flush after them (xfb.c; never indexed: draw_elements refuses that). */
+     * flush after them (xfb.c; indexed only in ES 3.1 contexts, with
+     * EXT_geometry_shader: draw_elements refuses it in others). */
     if (__builtin_expect(ctx->job_xfb, 0) && ctx->xfb_draws != ctx->xfb_waited)
         xfb_wait(ctx, p);
-    xfb = ctx->xfb_begun && ogles2_xfb_before_draw(ctx, mode, cs->writes_psiz); /* never begun: never used */
-    if (__builtin_expect(gd != 0, 0) && gd->ind_addr) {
-        indirect_packets(v, cs, vs, rec, nslots, mode, el, itype_gl, idx_addr, idx_size, gd->ind_addr);
-        mark(ctx, 7);
-        return;
+    /* never begun: never used; a geometry shader's: its binning variant's
+     * points, sized or not (its output's specs) */
+    xfb = ctx->xfb_begun &&
+          (g ? ogles2_xfb_before_draw(ctx, im->gs_out == GL_POINTS ? GL_POINTS : GL_TRIANGLES,
+                                      g->bin->per_vertex_point_size)
+             : ogles2_xfb_before_draw(ctx, mode, cs->writes_psiz));
+    if (__builtin_expect(ogles2_draw_rare, 0) && GEN && !ctx->draw_gpu_count) /* GL_PRIMITIVES_GENERATED, on the CPU */
+        ogles2_query_gen_add(ctx, prims_of(mode, el ? (ULONG)el->count & 0x7FFFFFFFUL : (ULONG)count) *
+                                      (ULONG)instances);
+    if (__builtin_expect(gd != 0, 0)) {
+        if (gd->ind_addr) {
+            indirect_packets(v, cs, vs, rec, nslots, mode, el, itype_gl, idx_addr, idx_size, gd->ind_addr, g);
+            if (ctx->draw_gpu_count)
+                ogles2_xfb_gpu_counts(ctx, xfb);
+            mark(ctx, 7);
+            return;
+        }
+        if (gd->base_vertex)
+            base_vertex_packet(v, gd->base_vertex);
     }
     if (packets_ok(v)) {
         int itype = !el ? -1
                   : itype_gl == GL_UNSIGNED_INT ? v3d_INDEX_TYPE_32_BIT
                   : itype_gl == GL_UNSIGNED_SHORT ? v3d_INDEX_TYPE_16_BIT : v3d_INDEX_TYPE_8_BIT;
         UBYTE *b = v3d_buffer_claim_memory(v->current_buf, (el ? 31 : 22) + (instances > 1 ? 4 : 0));
-        if (b)
-            draw_packets(b, cs->vcm_cache_size, vs->vcm_cache_size, rec, nslots ? nslots : 1, (UBYTE)mode,
+        if (b) {
+            draw_packets(b, cs->vcm_cache_size, vs->vcm_cache_size, rec, nslots ? nslots : 1, HW_PRIM(mode),
                          itype, idx_addr, idx_size,
                          el ? ((ULONG)el->count & 0x7FFFFFFFUL) | (el->restart ? 0x80000000UL : 0) : (ULONG)count,
                          vid ? (ULONG)first : 0, (ULONG)instances, ioffset);
-        if (xfb)
-            ogles2_xfb_after_draw(ctx, mode, count, instances);
+            if (g)
+                gs_packets(b, g);
+        }
+        if (xfb || ctx->draw_gpu_count)
+            xfb_after(ctx, ctx->draw_gpu_count, xfb, mode, count, instances);
         mark(ctx, 7);
         return;
     }
     if (instances > 1) { /* v3dcore has no writers for the instanced packets: ours */
         UBYTE *b = v3d_buffer_claim_memory(v->current_buf, el ? 35 : 26);
-        if (b)
-            draw_packets(b, cs->vcm_cache_size, vs->vcm_cache_size, rec, nslots ? nslots : 1, (UBYTE)mode,
+        if (b) {
+            draw_packets(b, cs->vcm_cache_size, vs->vcm_cache_size, rec, nslots ? nslots : 1, HW_PRIM(mode),
                          el ? (itype_gl == GL_UNSIGNED_INT ? v3d_INDEX_TYPE_32_BIT
                                : itype_gl == GL_UNSIGNED_SHORT ? v3d_INDEX_TYPE_16_BIT : v3d_INDEX_TYPE_8_BIT) : -1,
                          idx_addr, idx_size,
                          el ? ((ULONG)el->count & 0x7FFFFFFFUL) | (el->restart ? 0x80000000UL : 0) : (ULONG)count,
                          vid ? (ULONG)first : 0, (ULONG)instances, ioffset);
-        if (xfb)
-            ogles2_xfb_after_draw(ctx, mode, count, instances);
+            if (g)
+                gs_packets(b, g);
+        }
+        if (xfb || ctx->draw_gpu_count)
+            xfb_after(ctx, ctx->draw_gpu_count, xfb, mode, count, instances);
         mark(ctx, 7);
         return;
     }
@@ -3404,17 +4026,17 @@ static void draw_arrays(struct OGLES3Context *ctx, struct OGLES3Program *p, GLen
         /* Mesa's order: INDEX_BUFFER_SETUP, then INDEXED_PRIM_LIST.
          * Primitive restart: ES 3.0's fixed index only (none in GLES2). */
         IndexBufferSetup(v, idx_addr, idx_size);
-        IndexedPrimList(v, (UBYTE)mode, itype_gl == GL_UNSIGNED_INT     ? v3d_INDEX_TYPE_32_BIT
+        IndexedPrimList(v, HW_PRIM(mode), itype_gl == GL_UNSIGNED_INT     ? v3d_INDEX_TYPE_32_BIT
                                         : itype_gl == GL_UNSIGNED_SHORT ? v3d_INDEX_TYPE_16_BIT
                                                                         : v3d_INDEX_TYPE_8_BIT,
-                        (ULONG)el->count, el->restart, 0);
+                        (ULONG)el->count, el->restart, ioffset);
     } else {
         /* The copies start at `first`: vertex 0 is their first, except for
          * gl_VertexID (the addresses moved back, above). */
-        VertexArrayPrims(v, (UBYTE)mode, (ULONG)count, vid ? (ULONG)first : 0);
+        VertexArrayPrims(v, HW_PRIM(mode), (ULONG)count, vid ? (ULONG)first : 0);
     }
-    if (xfb)
-        ogles2_xfb_after_draw(ctx, mode, count, instances);
+    if (xfb || ctx->draw_gpu_count)
+        xfb_after(ctx, ctx->draw_gpu_count, xfb, mode, count, instances);
     mark(ctx, 7);
     return;
 
@@ -3423,6 +4045,7 @@ nomem:
     v->frame_corrupted = TRUE;
     ogles2_error(ctx, GL_OUT_OF_MEMORY);
 }
+#undef GEN
 
 /* The vertex input slot of column k of an attribute (a matrix's columns are
  * generic attributes of their own), -1 if the shader does not read it. */
@@ -3446,9 +4069,10 @@ static int column_slot(const struct OGLES3ImageAttrib *at, int k)
 static BOOL arrays_ok(struct OGLES3Context *ctx, const struct OGLES3Program *p, ULONG end,
                       GLsizei instances, const char *fn)
 {
+    struct OGLES3Array *const arrs = ctx->array; /* read once, as in draw_arrays */
     int a;
     for (a = 0; a < p->image->nattribs; a++) {
-        struct OGLES3Array *arr = &ctx->array[p->attrib_index[a]];
+        struct OGLES3Array *arr = &arrs[p->attrib_index[a]];
         ULONG end_a = end;
         if (p->image->attribs[a].slot == 0xff || !arr->enabled)
             continue;
@@ -3484,13 +4108,13 @@ static BOOL arrays_ok(struct OGLES3Context *ctx, const struct OGLES3Program *p, 
 
 static void draw_instances(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei count, GLsizei instances)
 {
-    ULONG t0 = ogles2_clock_us();
     struct OGLES3Program *p;
 
     if (!ogles2_entry_valid(ctx))
         return;
+    draw_clock_start(ctx);
     mark(ctx, -1);
-    if (mode > GL_TRIANGLE_FAN) {
+    if (!draw_mode_ok(ctx, mode)) {
         ogles2_error(ctx, GL_INVALID_ENUM);
         return;
     }
@@ -3505,7 +4129,7 @@ static void draw_instances(struct OGLES3Context *ctx, GLenum mode, GLint first, 
     p = ctx->program;
     /* ES 3.1 11.1.3.11: no vertex or fragment shader (a compute program, a
      * separable one of one stage) */
-    if (p && p->image && (p->image->compute || p->image->stages != 0x11)) {
+    if (p && p->image && (p->image->compute || (p->image->stages & ~0x08) != 0x11 /* with or without a geometry stage */)) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
@@ -3521,13 +4145,17 @@ static void draw_instances(struct OGLES3Context *ctx, GLenum mode, GLint first, 
         ogles2_nvidia_draw(ctx, p, mode, first, count, 0, NULL, 0, instances);
         return;
     }
-    if (!p || !ctx->v3d || count == 0 || instances == 0) /* no program: undefined; nothing is drawn */
+    if (!p || !ctx->v3d) /* no program: undefined; nothing is drawn */
         return;
+    if (count == 0 || instances == 0) { /* nothing drawn, its errors still */
+        advanced_blend_ok(ctx, p->image);
+        return;
+    }
     if (!arrays_ok(ctx, p, (ULONG)first + (ULONG)count, instances, "glDrawArrays"))
         return;
     draw_arrays(ctx, p, mode, first, count, 0, instances, 0);
     ctx->n_draws++;
-    ctx->sum_draw += (double)(ULONG)(ogles2_clock_us() - t0);
+    draw_clock_end(ctx);
 }
 
 void ogles2_glDrawArrays(struct OGLES3Context *ctx, GLenum mode, GLint first, GLsizei count)
@@ -3577,8 +4205,10 @@ static BOOL arrays_whole(struct OGLES3Context *ctx, const struct OGLES3Program *
 
 /* glDrawElements with 32-bit indices the GPU wrote (a compute shader,
  * transform feedback) in the element array buffer: read where they lie,
- * nothing rebased, the base vertex the packet's index offset, every array
- * whole (gpu_draw); no wait for the render and no copy back
+ * nothing rebased, the base vertex in BASE_VERTEX_BASE_INSTANCE (until
+ * 2026-12-21 it went into INDEXED_PRIM_LIST's index offset, a byte offset
+ * into the indices: a base vertex other than 0 read the wrong ones), every
+ * array whole (gpu_draw); no wait for the render and no copy back
  * (docs/GLES3_PLAN.md, the remaining gaps, item 5). FALSE: not so (the CPU
  * path); TRUE: drawn, or nothing to draw (logged). The caller checked the
  * arguments, the framebuffer and the program. */
@@ -3604,7 +4234,7 @@ static BOOL gpu_elements(struct OGLES3Context *ctx, struct OGLES3Program *p, GLe
     }
     g.idx_addr = w + off;
     g.idx_bytes = size - off;
-    g.ioffset = (ULONG)basevertex;
+    g.base_vertex = basevertex;
     g.fed = fed;
     el.type = GL_UNSIGNED_INT;
     el.count = count;
@@ -3612,6 +4242,50 @@ static BOOL gpu_elements(struct OGLES3Context *ctx, struct OGLES3Program *p, GLe
     draw_arrays(ctx, p, mode, 0, 1, &el, instances, &g);
     ctx->n_draws++;
     return TRUE;
+}
+
+/* Whether bytes [off, off + len) of b are as they were at data serial s. */
+static inline BOOL unchanged_since(const struct OGLES3BufferHead *b, ULONG off, ULONG len, ULONG s)
+{
+    ULONG k = off >> OGLES3_BLOCK_SHIFT, n = ((off + len - 1) >> OGLES3_BLOCK_SHIFT) - k;
+    const ULONG *at = b->block_serial;
+    if ((LONG)(b->whole_serial - s) > 0)
+        return FALSE;
+    if (!at)
+        return TRUE;
+    at += k;
+    do
+        if ((LONG)(*at++ - s) > 0)
+            return FALSE;
+    while (n--);
+    return TRUE;
+}
+
+/* The kept range of `count` indices of buffer b at ptr, NULL without memory:
+ * its lo and hi hold when its serial is b's (never scanned, or the data
+ * there changed since: not b's, and the caller scans and writes it). Out of
+ * line: draw_elements keeps its registers (tests/perf/drawbench). */
+static __attribute__((noinline)) struct index_range *range_find(struct OGLES3Draw *d, const struct OGLES3BufferHead *b,
+                                                               const void *ptr, GLsizei count, ULONG bytes, ULONG key)
+{
+    struct index_range *e, *set;
+    int k;
+    if (!d->ir && !(d->ir = AllocVec(IR_SETS * IR_WAYS * sizeof(*d->ir), MEMF_ANY | MEMF_CLEAR)))
+        return 0;
+    e = set = &d->ir[ir_set(ptr, count) * IR_WAYS];
+    for (k = IR_WAYS; k; k--, e++)
+        if (!((e->uid ^ b->uid) | ((ULONG)e->ptr ^ (ULONG)ptr) | (ULONG)(e->count ^ count) | (e->key ^ key))) {
+            if (e->serial != b->serial && unchanged_since(b, (ULONG)((const UBYTE *)ptr - b->data), bytes, e->serial))
+                e->serial = b->serial;
+            return e;
+        }
+    for (e = set, k = 0; k < IR_WAYS && e->uid; k++)
+        e++;
+    if (k == IR_WAYS)
+        e = &set[d->ir_turn++ & (IR_WAYS - 1)];
+    e->uid = 0; /* nothing's until the scan */
+    e->serial = b->serial - 1;
+    return e;
 }
 
 /* glDrawElements, and with a base vertex added to every index
@@ -3626,15 +4300,17 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
     struct OGLES3Program *p;
     struct elements el;
     struct OGLES3Draw *d;
-    struct index_range *ir;
-    ULONG lo = ~0UL, hi = 0, k, t0 = ogles2_clock_us(), uid = 0, serial = 0;
+    struct index_range *ir = 0;
+    const struct OGLES3BufferHead *eb = 0;
+    ULONG lo = ~0UL, hi = 0, k, uid = 0, serial = 0;
     BOOL restart;
 
     if (!ogles2_entry_valid(ctx))
         return;
+    draw_clock_start(ctx);
     mark(ctx, -1);
     restart = (ctx->state.caps & OGLES3_CAP_PRIMITIVE_RESTART) != 0;
-    if (mode > GL_TRIANGLE_FAN ||
+    if (!draw_mode_ok(ctx, mode) ||
         (type != GL_UNSIGNED_BYTE && type != GL_UNSIGNED_SHORT && type != GL_UNSIGNED_INT)) {
         ogles2_error(ctx, GL_INVALID_ENUM);
         return;
@@ -3643,14 +4319,18 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         ogles2_error(ctx, GL_INVALID_VALUE);
         return;
     }
-    if (ctx->xfb_begun && ogles2_xfb_drawing(ctx)) { /* ES 3.0 2.15.2: no indexed draw feeds back */
-        ogles2_error(ctx, GL_INVALID_OPERATION);
+    /* ES 3.0 2.15.2: no indexed draw feeds back; EXT_geometry_shader (ES
+     * 3.1 contexts): one does, of the mode begun with or its strips */
+    if (ctx->xfb_begun && ogles2_xfb_drawing(ctx) &&
+        (!ogles2_es31(ctx) || !ogles2_xfb_draw_ok(ctx, mode, 0, 1))) {
+        if (!ogles2_es31(ctx))
+            ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
     if (!ogles2_fb_ready(ctx))
         return;
     p = ctx->program;
-    if (p && p->image && (p->image->compute || p->image->stages != 0x11)) { /* ES 3.1 11.1.3.11 */
+    if (p && p->image && (p->image->compute || (p->image->stages & ~0x08) != 0x11 /* with or without a geometry stage */)) { /* ES 3.1 11.1.3.11 */
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
@@ -3658,8 +4338,12 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return;
     }
-    if (!p || (!ctx->v3d && !ctx->nvidia.board && !ctx->rtg_draw) || count == 0)
+    if (!p || (!ctx->v3d && !ctx->nvidia.board && !ctx->rtg_draw))
         return;
+    if (count == 0) { /* nothing drawn, its errors still */
+        advanced_blend_ok(ctx, p->image);
+        return;
+    }
     if (ctx->nvidia.board && restart) {
         ULONG width = index_size(type);
         if ((ULONG)count > ~0UL / width || (ULONG)indices > ~0UL - ((ULONG)count * width - 1)) {
@@ -3685,7 +4369,7 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         }
         if (in) {
             indices = in;
-            const struct OGLES3BufferHead *eb = OGLES3_BH(ogles2_buffer_element(ctx));
+            eb = OGLES3_BH(ogles2_buffer_element(ctx));
             serial = eb->serial;
             uid = eb->uid;
         } else if (!indices)
@@ -3695,15 +4379,16 @@ static void draw_elements(struct OGLES3Context *ctx, GLenum mode, GLsizei count,
         ogles2_nvidia_draw(ctx, p, mode, 0, count, type, indices, basevertex, instances);
         return;
     }
-    /* The same indices of the same element buffer data as the last draw
-     * from a buffer: their range again, unscanned. */
-    d = uid ? draw_state(ctx) : 0;
-    ir = d ? &d->ir[IC_SLOT(uid, indices, count)] : 0;
-    if (ir && !range && ir->uid == uid && ir->serial == serial && ir->ptr == indices && ir->count == count &&
-        ir->type == type && ir->restart == restart) {
-        lo = ir->lo;
-        hi = ir->hi;
-        goto range_known;
+    /* Indices of an element buffer drawn before and unchanged since: their
+     * range again, unscanned. */
+    if (uid && !range && (d = draw_state(ctx)) != 0) {
+        ir = range_find(d, eb, indices, count, (ULONG)count * index_size(type), IR_KEY(type, restart));
+        if (ir && ir->serial == serial) {
+            lo = ir->lo;
+            hi = ir->hi;
+            serial = ir->content; /* the job's copy of them holds too (draw_arrays) */
+            goto range_known;
+        }
     }
 scan:
     ctx->n_scans++;
@@ -3777,13 +4462,14 @@ scan:
         lo = (ULONG)l;
         hi = (ULONG)h;
     }
-    if (ir && !range) {
+    if (ir) {
+        if (!eb->block_serial)
+            ogles2_buffer_blocks(ogles2_buffer_element(ctx));
         ir->uid = uid;
-        ir->serial = serial;
+        ir->serial = ir->content = serial;
         ir->ptr = indices;
         ir->count = count;
-        ir->type = type;
-        ir->restart = restart;
+        ir->key = IR_KEY(type, restart);
         ir->lo = lo;
         ir->hi = hi;
     }
@@ -3811,9 +4497,12 @@ range_known:
     el.restart = restart;
     el.uid = uid;
     el.serial = serial;
+    /* a static one's indices may be read where they lie (draw_arrays) */
+    el.buf = eb && !ogles2_buffer_stream_inl((const struct OGLES3Buffer *)(const void *)eb)
+                 ? (struct OGLES3Buffer *)(void *)eb : 0;
     draw_arrays(ctx, p, mode, (GLint)lo, (GLsizei)(hi - lo + 1), &el, instances, 0);
     ctx->n_draws++;
-    ctx->sum_draw += (double)(ULONG)(ogles2_clock_us() - t0);
+    draw_clock_end(ctx);
 }
 
 void ogles2_glDrawElements(struct OGLES3Context *ctx, GLenum mode, GLsizei count, GLenum type,
@@ -3952,7 +4641,8 @@ static BOOL indirect_command(struct OGLES3Context *ctx, const void *indirect, UL
 {
     GLenum e;
     int k;
-    if (!ogles2_vao_bound(ctx) || ogles2_xfb_drawing(ctx)) {
+    /* EXT_geometry_shader (ES 3.1 contexts) lifts the feedback error */
+    if (!ogles2_vao_bound(ctx) || (ogles2_xfb_drawing(ctx) && !ogles2_es31(ctx))) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return FALSE;
     }
@@ -3985,10 +4675,12 @@ static BOOL gpu_indirect(struct OGLES3Context *ctx, GLenum mode, GLenum type, co
     BOOL fed;
     GLenum e;
     int k;
-    if (!ogles2_vao_bound(ctx) || ogles2_xfb_drawing(ctx)) {
+    if (!ogles2_vao_bound(ctx) || (ogles2_xfb_drawing(ctx) && !ogles2_es31(ctx))) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return TRUE;
     }
+    if (ctx->xfb_begun && !ogles2_xfb_draw_ok(ctx, mode, 0, 1)) /* the mode begun with */
+        return TRUE;
     for (k = 0; k < OGLES3_MAX_VERTEX_ATTRIBS; k++)
         if (ctx->array[k].enabled && !ctx->array[k].buffer) {
             ogles2_error(ctx, GL_INVALID_OPERATION);
@@ -4004,7 +4696,7 @@ static BOOL gpu_indirect(struct OGLES3Context *ctx, GLenum mode, GLenum type, co
     if (!ogles2_fb_ready(ctx))
         return TRUE;
     p = ctx->program;
-    if (p && p->image && (p->image->compute || p->image->stages != 0x11)) {
+    if (p && p->image && (p->image->compute || (p->image->stages & ~0x08) != 0x11 /* with or without a geometry stage */)) {
         ogles2_error(ctx, GL_INVALID_OPERATION);
         return TRUE;
     }
@@ -4059,7 +4751,7 @@ void ogles2_glDrawArraysIndirect(struct OGLES3Context *ctx, GLenum mode, const v
     ULONG cmd[4];
     if (!ogles2_es31_entry(ctx))
         return;
-    if (mode > GL_TRIANGLE_FAN) {
+    if (!draw_mode_ok(ctx, mode)) {
         ogles2_error(ctx, GL_INVALID_ENUM);
         return;
     }
@@ -4084,7 +4776,7 @@ void ogles2_glDrawElementsIndirect(struct OGLES3Context *ctx, GLenum mode, GLenu
     ULONG cmd[5], size;
     if (!ogles2_es31_entry(ctx))
         return;
-    if (mode > GL_TRIANGLE_FAN ||
+    if (!draw_mode_ok(ctx, mode) ||
         (type != GL_UNSIGNED_BYTE && type != GL_UNSIGNED_SHORT && type != GL_UNSIGNED_INT)) {
         ogles2_error(ctx, GL_INVALID_ENUM);
         return;
@@ -4233,7 +4925,7 @@ BOOL ogles2_draw_copy(struct OGLES3Context *ctx, struct OGLES3Texture *src, cons
     }
     s->caps = 0;
     s->polygon_mode = GL_FILL;
-    s->color_mask[0] = s->color_mask[1] = s->color_mask[2] = s->color_mask[3] = GL_TRUE;
+    memset(s->color_mask, GL_TRUE, sizeof(s->color_mask));
     s->depth_range[0] = 0.0f;
     s->depth_range[1] = 1.0f;
     s->clip_origin = GL_LOWER_LEFT_EXT;
@@ -4341,7 +5033,7 @@ void ogles2_draw_clear(struct OGLES3Context *ctx, GLbitfield mask, UBYTE rts, co
     s->caps &= OGLES3_CAP_SCISSOR_TEST;
     s->polygon_mode = GL_FILL;
     if (!(mask & GL_COLOR_BUFFER_BIT))
-        s->color_mask[0] = s->color_mask[1] = s->color_mask[2] = s->color_mask[3] = GL_FALSE;
+        memset(s->color_mask, GL_FALSE, sizeof(s->color_mask));
     if (mask & GL_DEPTH_BUFFER_BIT) {
         s->caps |= OGLES3_CAP_DEPTH_TEST;
         s->depth_func = GL_ALWAYS;
@@ -4366,7 +5058,7 @@ void ogles2_draw_clear(struct OGLES3Context *ctx, GLbitfield mask, UBYTE rts, co
     ogles2_job_begin(ctx);
     OGLES3_STATE_CHANGED(ctx, OGLES3_SG_ALL); /* the override above */
     mark(ctx, -1); /* probe P: the time before is not the draw's */
-    if (ctx->oq_addr) /* its test, without the call */
+    if (ctx->oq_addr || ctx->gen_active) /* its test, without the call */
         ogles2_query_pause(ctx, TRUE); /* nor a clear */
     ctx->draw_rts = rts; /* glClearBuffer*: one draw buffer */
     draw_arrays(ctx, quad, GL_TRIANGLE_STRIP, 0, 4, 0, 1, 0);
@@ -4383,4 +5075,43 @@ void ogles2_draw_clear(struct OGLES3Context *ctx, GLbitfield mask, UBYTE rts, co
     ctx->program = saved_prog;
     for (k = 0; k < 4; k++)
         ctx->viewport[k] = saved_vp[k];
+}
+
+/* aglSetParams2's OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY: what the first draw
+ * with the bound vertex array object makes of its buffers, made now (a game
+ * port, 2026-12-23: 0.2 to 0.5 ms a new mesh, tests/perf/meshfirst.c): the
+ * GPU copies of the enabled arrays in static buffers (copy_array's) and,
+ * `type` not 0, the element buffer's indices of that type. Those are read
+ * where they lie only when every array is a static buffer's (draw_arrays'
+ * d->ip): not made otherwise. */
+void ogles2_arrays_prepare(struct OGLES3Context *ctx, GLenum type)
+{
+    BOOL ok = TRUE, in_place = type != 0;
+    int i;
+    if (type && type != GL_UNSIGNED_BYTE && type != GL_UNSIGNED_SHORT && type != GL_UNSIGNED_INT) {
+        ogles2_log("aglSetParams2: OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY: 0x%lx is no index type: ignored", type);
+        return;
+    }
+    if (!ctx->v3d)
+        return; /* a state-only context */
+    for (i = 0; i < OGLES3_MAX_VERTEX_ATTRIBS; i++) /* the first array's copy in a large buffer brings the others' */
+        if (ctx->array[i].enabled)
+            fmt_current(&ctx->array[i]);
+    for (i = 0; i < OGLES3_MAX_VERTEX_ATTRIBS; i++) {
+        struct OGLES3Array *a = &ctx->array[i];
+        if (!a->enabled)
+            continue;
+        if (!a->buffer || ogles2_buffer_stream_inl(a->buffer)) {
+            in_place = FALSE;
+            continue;
+        }
+        if (!ogles2_buffer_prepare(ctx, a->buffer, (ULONG)a->pointer, a->fmt_nconv, (GLenum)a->fmt_ctype,
+                                   (GLboolean)(a->fmt_normalized | (a->integer ? 2 : 0)), a->stride, a->fmt_in_bytes,
+                                   a->fmt_dst_stride, ogles2_convert_elems))
+            ok = FALSE;
+    }
+    if (ok && in_place && !ogles2_buffer_prepare_index(ctx, index_size(type)))
+        ok = FALSE;
+    if (!ok)
+        ogles2_error(ctx, GL_OUT_OF_MEMORY);
 }

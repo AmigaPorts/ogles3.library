@@ -1,0 +1,93 @@
+     1 ogles3.library 1.1 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x0836B040
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+    13 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    14 display: application bitmap, 320x240, BGRA
+    15 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+    16 device: context pools for 320x240, D16, 17683840 bytes of GPU memory in use
+    17 aglCreateContext2: context 0x08375474, OpenGL ES 2.0, 320x240
+    18 compiler: CaffeineOS:Libs/v3dglslc3, 19050476 bytes, id F108DBF3
+    19 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    20 aglDestroyContext: context 0x08375474: freeing
+    21 device: context freed, 0 bytes of GPU memory still in use
+    22 aglDestroyContext: context 0x08375474 (118 frames, 0 dropped, 0 binning blocks added)
+    23 timing: 118 jobs, each on average: 167 us of CPU work before its flush, 9 us waiting for binning, 129 us for the render
+    24 timing: and in each flush 62 us building the render list, 50 us for the CPU cache before the GPU, 25 us after
+    25 timing: 118 swaps, 533 us from one to the next on average, 1 us of it presenting
+    26 timing: per frame 1 draws, 119 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+    27 close (count 0)
+    28 open (count 1)
+    29 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+    30 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    31 display: application bitmap, 256x128, BGRA
+    32 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+    33 device: context pools for 256x128, D16, 17580416 bytes of GPU memory in use
+    34 aglCreateContext2: context 0x08375474, OpenGL ES 2.0, 256x128
+    35 glLinkProgram: PROGDIR:1656c863a995438bf1702079.v3dp (5 variants, 640 bytes of code)
+    36 glLinkProgram: PROGDIR:fefb2ddbea600443ecbddbd7.v3dp (5 variants, 808 bytes of code)
+    37 texture 1 sampled while incomplete (it reads black): mip chain, level 0 4x4, min filter 0x2703, level 1 of 3 missing or inconsistent (logged once a texture)
+    38 texture 1 changed after a draw used it in the same frame: renamed (logged once)
+    39 job: depth and stencil kept across a mid-frame flush (logged once)
+    40 glCopyTexSubImage2D: copies from the default framebuffer drawn by the GPU (the first: 4x1)
+    41 aglDestroyContext: context 0x08375474: freeing
+    42 device: context freed, 0 bytes of GPU memory still in use
+    43 aglDestroyContext: context 0x08375474 (31 frames, 0 dropped, 0 binning blocks added)
+    44 timing: 31 jobs, each on average: 587 us of CPU work before its flush, 7 us waiting for binning, 57 us for the render
+    45 timing: and in each flush 102 us building the render list, 73 us for the CPU cache before the GPU, 16 us after
+    46 timing: 27 swaps, 1435 us from one to the next on average, 1 us of it presenting
+    47 timing: per frame 1 draws, 559 us in them; in all 0 ms in glBuffer(Sub)Data, 3 ms in glTex(Sub)Image2D
+    48 close (count 0)
+    49 open (count 1)
+    50 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+    51 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    52 display: application bitmap, 256x128, BGRA
+    53 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+    54 device: context pools for 256x128, D32F, 17645952 bytes of GPU memory in use
+    55 aglCreateContext2: context 0x08375474, OpenGL ES 2.0, 256x128
+    56 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    57 glLinkProgram: PROGDIR:1656c863a995438bf1702079.v3dp (5 variants, 640 bytes of code)
+    58 framebuffer 1 is not complete (0x8CD7): nothing drawn or read (logged once)
+    59 job: depth and stencil kept across a mid-frame flush (logged once)
+    60 glCopyTexSubImage2D: copies from a framebuffer object drawn by the GPU (the first: 32x32)
+    61 framebuffer 1: tile pools of its own for 512x512
+    62 aglDestroyContext: context 0x08375474: freeing
+    63 device: context freed, 0 bytes of GPU memory still in use
+    64 aglDestroyContext: context 0x08375474 (103 frames, 0 dropped, 0 binning blocks added)
+    65 timing: 103 jobs, each on average: 235 us of CPU work before its flush, 7 us waiting for binning, 30 us for the render
+    66 timing: and in each flush 112 us building the render list, 61 us for the CPU cache before the GPU, 7 us after
+    67 timing: 43 swaps, 2005 us from one to the next on average, 1 us of it presenting
+    68 timing: per frame 2 draws, 392 us in them; in all 0 ms in glBuffer(Sub)Data, 4 ms in glTex(Sub)Image2D
+    69 close (count 0)
+    70 open (count 1)
+    71 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+    72 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    73 display: application bitmap, 64x64, BGRA
+    74 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+    75 device: context pools for 64x64, D16, 17524864 bytes of GPU memory in use
+    76 aglCreateContext2: context 0x08375474, OpenGL ES 2.0, 64x64
+    77 cache: OGLES3Cache:F108DBF3/e/
+    78 compiler: starting "CaffeineOS:Libs/v3dglslc3" SERVER
+    79 compiler: started (0 s)
+    80 compiler: shader compiled in 1240 ms
+    81 compiler: shader compiled in 40 ms
+    82 compiler: program compiled in 320 ms, OGLES3Cache:F108DBF3/d/d837f4759cfa41f716720f23.v3dp
+    83 glLinkProgram: OGLES3Cache:F108DBF3/d/d837f4759cfa41f716720f23.v3dp (14 variants, 1768 bytes of code)
+    84 framebuffer 2: tile pools of its own for 100x70
+    85 framebuffer 2: tile pools of its own for 100x70
+    86 framebuffer 2: tile pools of its own for 100x70
+    87 framebuffer 2: tile pools of its own for 300x200
+    88 framebuffer 2: tile pools of its own for 100x70
+    89 aglDestroyContext: context 0x08375474: freeing
+    90 device: context freed, 0 bytes of GPU memory still in use
+    91 aglDestroyContext: context 0x08375474 (10 frames, 0 dropped, 0 binning blocks added)
+    92 timing: 10 jobs, each on average: 352 us of CPU work before its flush, 7 us waiting for binning, 70 us for the render
+    93 timing: and in each flush 265 us building the render list, 77 us for the CPU cache before the GPU, 3 us after

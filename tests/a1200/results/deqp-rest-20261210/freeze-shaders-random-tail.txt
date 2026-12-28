@@ -1,0 +1,60 @@
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.57'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.58'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.59'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.60'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.61'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.62'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.63'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.64'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.65'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.66'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.67'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.68'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.69'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.70'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.71'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.72'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.73'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.74'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.75'..
+  Pass (Pass)
+
+Test case 'dEQP-GLES3.functional.shaders.random.exponential.fragment.76'..

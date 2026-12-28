@@ -72,6 +72,9 @@ Assign LIBS: M8R4:libs-release REMOVE
 CD M8R4:
 UnSetEnv OGLES3/LogFile
 Assign OGLES3Cache:
+If EXISTS SYS:OGLES3Cache ; the installed one back (Install-ogles3)
+  Assign OGLES3Cache: SYS:OGLES3Cache
+EndIf
 If NOT EXISTS M8R4:results/notes.txt
   Copy M8R4:notes-template.txt M8R4:results/notes.txt
 EndIf

@@ -37,7 +37,9 @@ static int link_separable;
  * program (0: none, a program's own draws) and the two programs' hashes,
  * the hash's pseudo-stages "PIPV" and "PIPF" (FORMAT.md). */
 static GLuint pipe_fs;
-static char pipe_hex[2][65];
+static char pipe_hex[3][65];   /* the vertex, fragment and (PIP3) geometry programs' hashes */
+static char pipe_mode;         /* PIP3's: 'V', 'F' or 'G' (the geometry shader's program); 0: PIPE */
+static GLuint pipe_gs;         /* a pipeline's geometry stage's program (draw_key_states) */
 
 #define XFBV_MARK "XFBV\n"
 
@@ -167,6 +169,37 @@ static GLuint compile_src(GLenum type, const char *label, const char *src, int *
     return s;
 }
 
+/* EXT_geometry_shader (docs/GLES3_PLAN.md, the ES 3.2 plan's item 9): the
+ * geometry shader the next link_pair links between its two, NULL for none
+ * (the command line's .geom; a request's geometry source). */
+static const char *link_gs_src;
+#ifndef V3DGLSL_GEOM_MARK
+#define V3DGLSL_GEOM_MARK "GEOM " /* v3dp/v3dglsl_port.h's (included after this file) */
+#endif
+
+/* A request's link state with a geometry shader in front (V3DGLSL_GEOM_MARK):
+ * its source copied into *gs (to free), the rest returned (NULL: none);
+ * without one `b` itself and *gs NULL. *bad: the part is malformed. */
+static const char *take_geometry(const char *b, char **gs, int *bad)
+{
+    unsigned long n = 0;
+    const char *p;
+    *gs = NULL;
+    *bad = 0;
+    if (!b || strncmp(b, V3DGLSL_GEOM_MARK, sizeof(V3DGLSL_GEOM_MARK) - 1))
+        return b;
+    for (p = b + sizeof(V3DGLSL_GEOM_MARK) - 1; *p >= '0' && *p <= '9'; p++)
+        n = n * 10 + (unsigned long)(*p - '0');
+    if (*p != '\n' || strlen(p + 1) < n || !(*gs = malloc(n + 1))) {
+        *bad = 1;
+        return NULL;
+    }
+    memcpy(*gs, p + 1, n);
+    (*gs)[n] = 0;
+    p += 1 + n;
+    return *p ? p : NULL;
+}
+
 /* Compile and link one vertex+fragment pair from memory, delete the GL
  * objects again, and with V3DC_WRITER and a `target` write the program
  * there. With V3D_DEBUG=precompile the driver compiles its default variants
@@ -174,9 +207,9 @@ static GLuint compile_src(GLenum type, const char *label, const char *src, int *
 static int link_pair(const char *vs_label, const char *fs_label, const char *vs_src,
                      const char *fs_src, const char *target, char *log, size_t log_size)
 {
-    GLuint p, vs, fs;
+    GLuint p, vs, fs, gs = 0;
     GLint ok = 0;
-    int vs_ok, fs_ok;
+    int vs_ok, fs_ok, gs_ok = 1;
     char info[2048];
 
     fprintf(stderr, "v3dglslc: ==== program %s + %s%s\n", vs_src ? vs_label : "-", fs_src ? fs_label : "-",
@@ -187,11 +220,17 @@ static int link_pair(const char *vs_label, const char *fs_label, const char *vs_
         vs = compile_src(GL_VERTEX_SHADER, vs_label, vs_src, &vs_ok, log, log_size);
     if (fs_src)
         fs = compile_src(GL_FRAGMENT_SHADER, fs_label, fs_src, &fs_ok, log, log_size);
-    if (!vs_ok || !fs_ok || (!vs_src && !fs_src) || (!link_separable && (!vs_src || !fs_src))) {
+    if (link_gs_src)
+        gs = compile_src(GL_GEOMETRY_SHADER, "geometry shader", link_gs_src, &gs_ok, log, log_size);
+    /* a separable program of a geometry shader alone too (EXT_geometry_shader) */
+    if (!vs_ok || !fs_ok || !gs_ok || (!vs_src && !fs_src && !link_gs_src) ||
+        (!link_separable && (!vs_src || !fs_src))) {
         if (vs)
             glDeleteShader(vs);
         if (fs)
             glDeleteShader(fs);
+        if (gs)
+            glDeleteShader(gs);
         return 0;
     }
     p = glCreateProgram();
@@ -199,6 +238,8 @@ static int link_pair(const char *vs_label, const char *fs_label, const char *vs_
         glProgramParameteri(p, GL_PROGRAM_SEPARABLE, GL_TRUE);
     if (vs)
         glAttachShader(p, vs);
+    if (gs)
+        glAttachShader(p, gs);
     if (fs)
         glAttachShader(p, fs);
     apply_bindings(p, link_bindings);
@@ -228,6 +269,8 @@ static int link_pair(const char *vs_label, const char *fs_label, const char *vs_
         glDeleteShader(vs);
     if (fs)
         glDeleteShader(fs);
+    if (gs)
+        glDeleteShader(gs);
     return ok;
 }
 
@@ -237,45 +280,86 @@ static int link_pair(const char *vs_label, const char *fs_label, const char *vs_
  * (draw_key_states with pipe_fs), written as its .v3dx. */
 static int link_pipeline(const char *vs_src, const char *fs_src, const char *target, char *log, size_t log_size)
 {
-    GLuint pa, pb, vs, fs;
-    GLint la = 0, lb = 0;
-    int vs_ok, fs_ok, ok = 0;
-    unsigned stages[2] = { V3DP_HASH_PIPV, V3DP_HASH_PIPF };
-    const char *sources[2];
+    GLuint pa, pb, pg = 0, vs, fs, gs = 0;
+    GLint la = 0, lb = 0, lg = 1;
+    int vs_ok, fs_ok, gs_ok = 1, ok = 0;
+    /* EXT_geometry_shader (PIP3): the geometry shader linked with the
+     * program it is in, as the library's images were (each stage's
+     * constant buffer laid out as its program's), its hash between */
+    unsigned stages[3] = { V3DP_HASH_PIPV, V3DP_HASH_PIPF, 0 };
+    const char *sources[3];
     GET_CURRENT_CONTEXT(ctx);
 
-    fprintf(stderr, "v3dglslc: ==== pipeline %.12s + %.12s\n", pipe_hex[0], pipe_hex[1]);
+    fprintf(stderr, "v3dglslc: ==== pipeline %.12s + %.12s%s\n", pipe_hex[0], pipe_hex[1],
+            pipe_mode ? " with a geometry stage" : "");
     vs = compile_src(GL_VERTEX_SHADER, "vertex shader", vs_src, &vs_ok, log, log_size);
     fs = compile_src(GL_FRAGMENT_SHADER, "fragment shader", fs_src, &fs_ok, log, log_size);
+    if (pipe_mode) {
+        if (!link_gs_src) {
+            log_add(log, log_size, "a pipeline's geometry stage without its geometry shader", NULL);
+            gs_ok = 0;
+        } else {
+            gs = compile_src(GL_GEOMETRY_SHADER, "geometry shader", link_gs_src, &gs_ok, log, log_size);
+        }
+    }
     pa = glCreateProgram();
     pb = glCreateProgram();
-    if (vs_ok && fs_ok) {
+    if (pipe_mode == 'G')
+        pg = glCreateProgram();
+    if (vs_ok && fs_ok && gs_ok) {
         glProgramParameteri(pa, GL_PROGRAM_SEPARABLE, GL_TRUE);
         glAttachShader(pa, vs);
+        if (pipe_mode == 'V')
+            glAttachShader(pa, gs);
         apply_bindings(pa, link_bindings);
         apply_xfb(pa, link_bindings);
         glLinkProgram(pa);
         glGetProgramiv(pa, GL_LINK_STATUS, &la);
         glProgramParameteri(pb, GL_PROGRAM_SEPARABLE, GL_TRUE);
         glAttachShader(pb, fs);
+        if (pipe_mode == 'F')
+            glAttachShader(pb, gs);
         glLinkProgram(pb);
         glGetProgramiv(pb, GL_LINK_STATUS, &lb);
-        if (!la || !lb)
+        if (pg) {
+            glProgramParameteri(pg, GL_PROGRAM_SEPARABLE, GL_TRUE);
+            glAttachShader(pg, gs);
+            glLinkProgram(pg);
+            glGetProgramiv(pg, GL_LINK_STATUS, &lg);
+        }
+        if (!la || !lb || !lg)
             log_add(log, log_size, "a pipeline's program did not link", NULL);
     }
-    if (la && lb) {
+    if (la && lb && lg && vs_ok && fs_ok && gs_ok) {
+        unsigned n = 2;
         sources[0] = pipe_hex[0];
-        sources[1] = pipe_hex[1];
+        if (pipe_mode) { /* PIPV, PIPG, PIPF */
+            stages[1] = V3DP_HASH_PIPG;
+            sources[1] = pipe_hex[2];
+            stages[2] = V3DP_HASH_PIPF;
+            sources[2] = pipe_hex[1];
+            n = 3;
+        } else {
+            sources[1] = pipe_hex[1];
+        }
         pipe_fs = pb;
-        ok = write_files(_mesa_lookup_shader_program(ctx, pa), pa, target, 2, stages, sources);
+        pipe_gs = pipe_mode == 'V' ? pa : pipe_mode == 'F' ? pb : pg;
+        v3dp_pipeline_geometry = pipe_mode != 0;
+        ok = write_files(_mesa_lookup_shader_program(ctx, pa), pa, target, n, stages, sources);
+        v3dp_pipeline_geometry = 0;
         pipe_fs = 0;
+        pipe_gs = 0;
         if (!ok)
             log_add(log, log_size, "the pipeline's variants could not be written: ", target);
     }
     glDeleteProgram(pa);
     glDeleteProgram(pb);
+    if (pg)
+        glDeleteProgram(pg);
     glDeleteShader(vs);
     glDeleteShader(fs);
+    if (gs)
+        glDeleteShader(gs);
     return ok;
 }
 
@@ -334,10 +418,11 @@ static int compile_link_compute(const char *cs_path)
 }
 #endif
 
-/* One pair of shader files (the command line). */
-static int compile_link(const char *vs_path, const char *fs_path)
+/* One pair of shader files (the command line), with gs_path a geometry
+ * shader between them (NULL: none). */
+static int compile_link(const char *vs_path, const char *fs_path, const char *gs_path)
 {
-    char *vs_src = load_text(vs_path), *fs_src = load_text(fs_path);
+    char *vs_src = load_text(vs_path), *fs_src = load_text(fs_path), *gs_src = gs_path ? load_text(gs_path) : NULL;
     const char *target = NULL;
     int ok = 0;
 #ifdef V3DC_WRITER
@@ -347,18 +432,23 @@ static int compile_link(const char *vs_path, const char *fs_path)
         target = path;
     }
 #endif
-    if (!vs_src || !fs_src)
-        fprintf(stderr, "v3dglslc: cannot read %s\n", !vs_src ? vs_path : fs_path);
-    else
+    if (!vs_src || !fs_src || (gs_path && !gs_src)) {
+        fprintf(stderr, "v3dglslc: cannot read %s\n", !vs_src ? vs_path : !fs_src ? fs_path : gs_path);
+    } else {
+        link_gs_src = gs_src;
         ok = link_pair(vs_path, fs_path, vs_src, fs_src, target, NULL, 0);
+        link_gs_src = NULL;
+    }
     free(vs_src);
     free(fs_src);
+    free(gs_src);
     return ok;
 }
 
-/* The command line's programs: vertex and fragment shader files in pairs;
- * with V3DC_WRITER a file whose name ends in ".comp" is a compute program
- * of its own (ES 3.1). */
+/* The command line's programs: vertex and fragment shader files in pairs
+ * (a ".geom" between them: a geometry shader, EXT_geometry_shader); with
+ * V3DC_WRITER a file whose name ends in ".comp" is a compute program of its
+ * own (ES 3.1). */
 static int run_pairs(int argc, char **argv, int first)
 {
     int i, failed = 0;
@@ -376,7 +466,18 @@ static int run_pairs(int argc, char **argv, int first)
 #endif
         if (i + 1 >= argc)
             break;
-        if (!compile_link(argv[i], argv[i + 1]))
+        {
+            size_t m = strlen(argv[i + 1]);
+            if (m > 5 && !strcmp(argv[i + 1] + m - 5, ".geom")) {
+                if (i + 2 >= argc)
+                    break;
+                if (!compile_link(argv[i], argv[i + 2], argv[i + 1]))
+                    failed++;
+                i += 3;
+                continue;
+            }
+        }
+        if (!compile_link(argv[i], argv[i + 1], NULL))
             failed++;
         i += 2;
     }

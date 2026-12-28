@@ -4,6 +4,8 @@
  * memcpy/memset for structure copies and clears.
  */
 #include <stddef.h>
+#include <exec/memory.h>
+#include <proto/exec.h>
 
 /* memcpy, memset and memcmp move long words while both addresses are
  * long-aligned: Emu68 runs about one 68k instruction in 3-5 ns, so a byte
@@ -19,10 +21,12 @@ void *memcpy(void *dst, const void *src, size_t n)
 {
     unsigned char *d = dst;
     const unsigned char *s = src;
-    if (n >= 8 && SAME_PHASE(d, s))
+    /* The destination aligned; the source read at any address (the 68020
+     * does; byte by byte, as before 2026-12-23, took four times as long). */
+    if (n >= 8)
         for (; (unsigned long)d & 3; n--)
             *d++ = *s++;
-    if (ALIGNED(d, s)) {
+    if (n >= 4 && !((unsigned long)d & 3)) {
         unsigned long *dl = (unsigned long *)d;
         const unsigned long *sl = (const unsigned long *)s;
         /* movem: Emu68 takes one memory access per instruction dearly. */
@@ -45,15 +49,27 @@ void *memmove(void *dst, const void *src, size_t n)
 {
     unsigned char *d = dst;
     const unsigned char *s = src;
-    if (d < s) {
-        while (n--)
-            *d++ = *s++;
-    } else {
-        d += n;
-        s += n;
-        while (n--)
+    /* memcpy reads each 16 bytes before it writes them and goes upwards:
+     * right for a destination below the source too. */
+    if (d <= s || d >= s + n)
+        return memcpy(dst, src, n);
+    d += n;
+    s += n;
+    if (n >= 8)
+        for (; (unsigned long)d & 3; n--)
             *--d = *--s;
+    if (n >= 4 && !((unsigned long)d & 3)) {
+        for (; n >= 16; n -= 16)
+            __asm__ volatile("lea (-16,%0),%0\n\tmovem.l (%0),%%d0-%%d3\n\tmovem.l %%d0-%%d3,-(%1)"
+                             : "+a"(s), "+a"(d) : : "d0", "d1", "d2", "d3", "memory");
+        for (; n >= 4; n -= 4) {
+            d -= 4;
+            s -= 4;
+            *(unsigned long *)d = *(const unsigned long *)s;
+        }
     }
+    while (n--)
+        *--d = *--s;
     return dst;
 }
 
@@ -67,6 +83,15 @@ void *memset(void *dst, int c, size_t n)
         unsigned long v = (unsigned char)c, *dl = (unsigned long *)d;
         v |= v << 8;
         v |= v << 16;
+        if (n >= 64) { /* 32 bytes a movem: large blocks a third faster */
+            unsigned long k = n >> 5;
+            n &= 31;
+            __asm__ volatile("move.l %2,%%d1\n\tmove.l %2,%%d2\n\tmove.l %2,%%d3\n\tmove.l %2,%%d4\n\t"
+                             "move.l %2,%%a0\n\tmove.l %2,%%a1\n\tmove.l %2,%%d0\n"
+                             "1:\tmovem.l %%d0-%%d4/%%a0-%%a1,(%0)\n\tmove.l %2,28(%0)\n\tlea (32,%0),%0\n\t"
+                             "subq.l #1,%1\n\tjbne 1b"
+                             : "+a"(dl), "+d"(k) : "r"(v) : "d0", "d1", "d2", "d3", "d4", "a0", "a1", "cc", "memory");
+        }
         for (; n >= 16; n -= 16) {
             dl[0] = v;
             dl[1] = v;
@@ -81,6 +106,14 @@ void *memset(void *dst, int c, size_t n)
     while (n--)
         *d++ = (unsigned char)c;
     return dst;
+}
+
+APTR ogles2_alloc_clear(ULONG bytes)
+{
+    APTR p = AllocVec(bytes, MEMF_ANY);
+    if (p)
+        memset(p, 0, bytes);
+    return p;
 }
 
 int memcmp(const void *a, const void *b, size_t n)

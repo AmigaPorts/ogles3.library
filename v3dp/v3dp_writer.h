@@ -33,6 +33,10 @@ int v3dp_last_fs_inputs(uint8_t *num_inputs, uint8_t *slots);
 #define V3DP_HASH_SEPA 0x53455041u
 #define V3DP_HASH_PIPV 0x50495056u /* a pipeline's: its vertex program's hash, 64 hex digits */
 #define V3DP_HASH_PIPF 0x50495046u /* and its fragment program's */
+#define V3DP_HASH_PIPG 0x50495047u /* and its geometry program's (EXT_geometry_shader), between them */
+/* A pipeline's .v3dx with a geometry stage: its PROGRAM's stage 3 and
+ * feature bit 5 (v3dglslc's link_pipeline sets it while writing). */
+extern int v3dp_pipeline_geometry;
 
 /* Format 2's must-understand feature bits (PROGRAM's features word). */
 #define V3DP_FEATURE_TF 0x1u /* transform feedback: a TRANSFORM_FEEDBACK section */
@@ -40,6 +44,8 @@ int v3dp_last_fs_inputs(uint8_t *num_inputs, uint8_t *slots);
 #define V3DP_FEATURE_ATOMIC 0x8u  /* atomic counter buffers: an ATOMIC_BUFFERS section (ES 3.1) */
 #define V3DP_FEATURE_SEPARABLE 0x10u /* ES 3.1: a separable program; one stage (and no variants) or two */
 #define V3DP_FEATURE_COMPUTE 0x4u /* a compute program: its one stage compute, VARIANTs of stage 5 (ES 3.1) */
+#define V3DP_FEATURE_GEOMETRY 0x20u /* EXT_geometry_shader: a geometry stage (STAGE_PARAMS 3, VARIANTs of
+                                     * stages 2 and 3, a third sampler index a uniform) */
 
 /* Transform feedback as the V3D driver laid it out for the program's vertex
  * shader (its v3d_uncompiled_shader, read after a draw): written with a
@@ -83,12 +89,13 @@ int v3dp_write_pipeline_variants(const char *path, struct gl_shader_program *ver
                                  const char *const *sources, uint32_t layout_crc);
 
 /* A variant's key from its bytes as the files and ogles3.library have them:
- * a u32 VARIANT stage (0 vertex, 1 binning, 4 fragment), then the key
- * (FORMAT.md's fields). Fills *vs or *fs, zeroed first; the bytes used, or
- * 0 for keys it cannot read. */
+ * a u32 VARIANT stage (0 vertex, 1 binning, 2 geometry, 3 its binning, 4
+ * fragment), then the key (FORMAT.md's fields). Fills *vs, *fs or *gs,
+ * zeroed first; the bytes used, or 0 for keys it cannot read. */
 struct v3d_vs_key;
 struct v3d_fs_key;
+struct v3d_gs_key;
 size_t v3dp_key_parse(const uint8_t *b, size_t len, unsigned *variant_stage,
-                      struct v3d_vs_key *vs, struct v3d_fs_key *fs);
+                      struct v3d_vs_key *vs, struct v3d_fs_key *fs, struct v3d_gs_key *gs);
 
 #endif

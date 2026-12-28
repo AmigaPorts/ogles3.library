@@ -1,5 +1,2572 @@
 # OpenGL ES 3.0 and 3.1 on ogles2.library
 
+**Draws of a scene of many meshes (2026-12-16; not released yet; the port measured 14% less m68k time a frame, below).** A report from a game port (A1200, library
+1.1, its game logic on another ARM core; 385 `glDrawElements`, 390 `glBindVertexArray` and 429 program or uniform changes a frame,
+22 ms of m68k time): 33 us a draw, 15 us for the same draw again. Found by reading the code, then measured with three new
+`drawbench` tests (`glBindVertexArray`; `scene_vao_per_draw`: 400 static meshes of 60 to 480 indices, each with a vertex array object, a uniform
+and a draw; `scene_index_updates`: also 8 bytes of indices changed by `glBufferSubData` before every 8th draw):
+- **The index ranges** had 16 slots: in such a frame nearly every draw scanned its indices again (22 to 25 ns an index), and
+  any change of the element buffer dropped all of its ranges. Now 512 sets of 4 (`range_find`, `draw.c`; 64 KB a context from
+  its first draw from an element buffer), and an element buffer keeps the data serial of each 256 bytes' last change
+  (`changed`, `buffer.c`; 1/64 of its size more memory), so only the ranges a change touches are scanned again. 64 blocks a
+  buffer, tried first, were too coarse (50 small updates a frame touched all of them).
+- **A vertex array object's arrays are used in place** (`ctx->array` is a pointer now, object 0's `ctx->array0`): a bind copied
+  3.7 KB out and in, and pushed it through the cache. Loops over the arrays read the pointer once (reading it at each
+  array made the streaming mix 5% slower).
+
+ns a call, before / after, 3 s a test, the two libraries in turn: `scene_vao_per_draw` 15,200 / **9,450**, `scene_index_updates` 15,460 /
+**11,310**, `frame_mix_per_draw` 21,250 / 21,440, `draw_same` 5,750 / 5,900 (2.5% slower), `draw_blend_toggled` 8,070 / 8,180,
+`draw_client_arrays` the same; whole runs of 0.7 s a test: `glBindVertexArray` 840 / 200, `draw_static_meshes` 8,690 / 6,610,
+`draw_matrix_pointers` 14,870 / 13,120. Not explained: the report's bind (5.9 us) and its repeated draw (15 us) are several times
+drawbench's; its own numbers with this library and `ENV:OGLES3/Probe` P would tell.
+Tested: `m8_draw` has six checks more ("index ranges": each way to change indices; five fail in a library that keeps the
+ranges too long), `m8-5` 408 passed, none failed; `m8-1` 1,105 passed and 7 failed, `m8-4` 14 and 2, the same ones as in
+November (they expect a 3.0-only build). dEQP-GLES3 `buffer`, `draw`, `vertex_arrays`,
+`vertex_array_objects`, `default_vertex_array_object`, `instanced`, `primitive_restart` and `lifetime`, and dEQP-GLES31
+`vertex_attribute_binding`, `draw_base_vertex` and `draw_indirect`, each whole: 2,989 passed, 18 not supported, none failed.
+**Games, 1.0.4-beta1's library against the test build below, in turn (2026-12-16): no difference, and none drawn wrong.** Quake III
+(build 299, demo `four`, 640x480, three runs each) 111.4, 111.3, 111.1 / 111.8, 111.6, 111.2 fps, the screenshots after 400 frames
+the same in every pixel. Doom 3 (the ogles3 build of November, `timeDemo demo1`, 1280x720 Low, no shadows) 31.2, 31.0, 31.6, 31.0, 31.2 /
+31.4, 30.6, 30.5, 31.8 fps: the runs' own spread; the screenshots 600 frames in differ as two runs of the same library do. Neither is
+the scene of the report: Quake III streams its vertices and indices, and Doom 3 draws with `glDrawRangeElements`, which never
+scanned them. Not run: the demos.
+**Test build for the port (2026-12-16):** commit `2ba5bb7` built as the library 1.4 (16.12.2026), the source still 1.3 (an installed
+1.3 would win over another 1.3): `ogles3-1.4-test-20261216.lha` (the library, `drawbench`, a ReadMe with what to measure) in
+`tests/a1200/out/testbuild/`, not in git. The next release's library must be newer than 1.4. Installed and run on the A1200 by its ReadMe;
+`m8-5`'s `m8_es31` 105 and `m8_draw` 303 checks passed with it. **Reboot before measuring:** after hours of tests every build was up to
+25% slower in `frame_mix_per_draw` (21 -> 25 to 27 us) and 1.4 seemed slower than 1.3; after a reboot both 21.1.
+**The port's results with the test build (2026-12-17, its report and probe log in `C:\- CPP\shay\`, not in git):** the same
+scripted race (5,196 frames), m68k time to replay a frame 16.9 ms mean (p95 23.3) with 1.1, **14.4 (20.0) with 1.4: 2.4 ms
+less (-14%)**, screenshots byte-identical. Its 5.9 us `glBindVertexArray` was its measuring: with a VNC client connected
+and/or after hours of uptime; fresh, 0.94 (1.1) / 0.27 (1.4), as ours (so a VNC client is one cause to rule out in our
+own drift above). Its drawbench, 1.1 / 1.4: `draw_static_meshes` 11.4 / 9.3, `scene_vao_per_draw` ~17 / 11.6, but
+`draw_same` 7.8 / **8.2** and `frame_mix` 519 / **504 fps** (our 2.5% and 1% slower, there 5% and 3%: to look at).
+With its game logic busy on the other ARM core every test 6-10% slower (the bus, not ours to change). Probe P over the
+race: 409 draws a frame, 8,766 us in them (21.4 us a draw, the probe's 9 clock reads included): 0 index scans; per draw
+uniforms 4.2 us (87 stream words), binning list 3.5, vertex data 3.3 (2.9 static buffers' arrays), checks 3.2, indices 1.9
+(131, copied and rebased into each job), textures 1.8, shaders 1.6, record 1.5. Also from the log: 3.3 jobs a frame
+(a 512x512 framebuffer object drawn between two parts of the default framebuffer's: "kept across a mid-frame flush"), each
+flush about 263 us of CPU (92 list, 121 cache clean, 50 after); "application window", not all of its screen, so each
+swap copies the picture (`ClipBlit`, 1,355 us a frame). Not retested: their freeze with many small index updates.
+**Written 2026-12-17, not yet run on the A1200 (amigentd not answering):** (1) and (2) below. (1)
+`indices_in_place` (`draw.c`) and `ogles2_buffer_index_gpu` (`buffer.c`): an element buffer's GPU form, its blocks
+changed since brought up to date at the next draw, the whole after `glBufferData` or another index size; while a job
+not yet rendered reads it, the draw copies as before. INDEX_BUFFER_SETUP gets the form's start, INDEXED_PRIM_LIST's
+index offset the indices' byte offset (Mesa's `v3dx_draw.c`); probe P counts the draws ("indices read where they
+lie"). (2) each GPU copy has a generation (`struct OGLES3CopyTag` at its start); an array keeps its copy while
+generation and data serial agree, marking it read by each job. `m8_draw`'s `test_in_place` (ten checks), and
+three broken builds to prove them (`ogles3.brkA` to `C` in `tests/a1200/out/`). **Found while at it:** `gpu_elements`
+passes the base vertex as INDEXED_PRIM_LIST's index offset, which is a byte offset into the index buffer (Mesa sends
+the base vertex in BASE_VERTEX_BASE_INSTANCE): GPU-written 32-bit indices with a base vertex other than 0 would be
+read from the wrong place. **Fixed 2026-12-21** (below, "The base vertex of GPU-written indices").
+**Run on the A1200 (2026-12-17):** `m8-5` **420 passed, none failed** (`test_in_place`'s twelve: the ten above, an
+element buffer changed between two draws of a frame and then drawn the next frame, and one written through a mapping).
+Broken builds (`ogles3.brkA` to `D` in `tests/a1200/out/`): 11 failed (A: arrays not moved back), 1 (B: dynamic and
+client arrays moved too: undetectable by drawing, the moved-back copy reads the same vertices; only the instanced check),
+6 (C: stale copy and form used), 4 (D: the form brought up to date while a job reads it; the mapping check cannot fail
+that way: unmapping marks the whole buffer changed). **drawbench, how to measure:** (a) placement alone moves tests by
+up to 8% (the committed source with 512 bytes of unexecuted padding in `draw.c`), so each build is measured at three
+paddings (0, 160, 320 bytes; `/tmp/padb.sh`-style copies) and averaged; (b) the station drifts slower over hours (the
+same build 15% apart in one afternoon), so a reboot first and the order HEAD, new, new, HEAD, HEAD, new; (c) a change's
+own cost from one binary run twice: probe letter **`I`** (`ENV:OGLES3/Probe`, `OGLES3_PROBE_NO_INPLACE`) copies the
+indices as before. The first comparisons' 12-19% on the state-change tests were (a) and (b): with `I` they moved
+under 1.5%. **Found with (c):** reading in place cost a repeated draw 10% and the draws after a mid-frame index change
+8% (a loop over the arrays and a call into `buffer.c` each draw, the failed tries repeated): now the arrays' test is
+`draw_arrays`' own attribute counters (`n_a_hit`, `n_a_stream`, `n_a_client` unmoved), the form's check inline (its
+address, serial, size and last job moved into `struct OGLES3BufferHead`; `glMap*` clears its serial), and a form found
+in use and stale is marked (`idx_busy`) so that job's later draws copy at once. With `I` against without, one binary:
+`draw_static_indexed` -1.7%, `scene_index_updates` -1.7%, `draw_static_meshes` **-8.4%**, `scene_vao_per_draw`
+**-10%**, the rest within 1.5%. **Against HEAD (`2ba5bb7`), rebooted, three paddings each:** `scene_vao_per_draw` 9.09
+-> 7.41 us (**-18.5%**), `draw_static_meshes` -6.5%, `scene_index_updates` -1.3%, but the draws that take neither new
+path about **+2%** (`draw_same` +1.9, `draw_client_arrays` +1.6, the state-change tests +0.6 to +2.3,
+`draw_texture_switched` +4.3, `frame_mix_per_draw` +1.9) and `draw_static_indexed` +3.3: `draw_arrays` spills more
+(738 -> 784 stack-frame references, 8 bytes more frame), from both changes (747 with every in-place line taken out
+again: the rest is `copy_array`'s tag check). Tried and dropped: the in-place tests moved out of `draw_arrays` (779
+references): at two of three paddings `frame_mix_per_draw` 25.1 us against 21.4 (placement). The station stopped
+answering twice today (once before any run of ours, once in a run of the committed code padded); not known why.
+**Test build 1.5 for the port (2026-12-17):** commit `03bccf8` built as the library 1.5 (17.12.2026) in an export
+(the source still 1.3): `ogles3-1.5-test-20261217.lha` in `tests/a1200/out/testbuild/`, not in git: the library,
+`drawbench` (unchanged since 1.4) and a ReadMe asking for the race 1.4 against 1.5 and with and without probe `I`, a
+probe P log (its "indices read where they lie"), `drawbench` and the freeze. Its library is `ogles3.nj`'s code (the
+measured build above). The next release's library must be newer than 1.5. Installed on the A1200 (`Version`: 1.5);
+the station then stopped answering during `m8-5` with it (the third time today, the first before any run of ours), and
+the copy in `LIBS:` was lost with it. After a power cycle, installed again: `m8-5` 420 PASS, 0 FAIL with the library
+1.5 (its log: "ogles3.library 1.5 init"; `results/ogles2-m8-5-20261217-201219`).
+**`draw_same` and `draw_static_indexed` (2026-12-17, evening; (a) committed 2026-12-18, (b) set aside):** probe P
+over both (1.5): per draw 1.26 us checks, 0.61 shaders, 0.92 textures, 0.83 uniforms, 1.12 vertex data, 0.79 record,
+0.40 / 0.26 indices, 0.96 binning list, the probe's own reads about 1.5 us of the 7.6; every stage made again for a
+draw the same as the last. Written: (a) a draw's time summed only with probe `W` (new) or `P` (`draw_clock_start`,
+`draw_clock_end`; the log's "us in them" says so without them); (b) the fragment shader's uniform stream reused
+(`fragment_uniforms`, out of line; v3dp.c's `fs_keyed`: constants, uniforms, state values, blend colour and TMU words
+only): while the variant, control list, context and constant buffer version are the same, its other words made
+again and compared with the stream itself; after a draw of the control list found it changed, none tried again in
+it (`fs_miss_gen`); probe `R` (new) writes it at each draw; probe P counts the reuses. `m8_draw`'s `test_reuse`
+(eight checks: the same draw three times, then a uniform, the texture, a texture parameter, its image, a sampler,
+the array or the viewport changed before a third draw): `m8-5` 428 passed with it; broken builds failed 4 (texture
+words not compared) and 6 (constant buffer version not compared). **Measured (rebooted, drawbench `ONLY=3`):** one
+binary with and without the letters: the clock reads cost 3-6% of a simple draw (`W`); the stream's reuse saved
+`draw_same` 8%, state-change draws 5-6%, others within 1% (`R`). **Against 1.5 (`ogles3.nj*`), three paddings, ABBA:
+`draw_same` -1.3%, `draw_static_indexed` -0.5%, but `scene_vao_per_draw` +3.6%, `scene_index_updates` +3.1%,
+`frame_mix` -1.3% fps:** the gains do not survive a build of their own; not for the port as it is. **Learnt on the
+way:** each word kept or compared costs on Emu68 (a key of 40 stores beside the stream: texture switches 6% slower);
+anything added to `draw_arrays` costs every draw (inlined, `fragment_uniforms` slowed the vertex stage 0.15 us);
+fields inserted into `OGLES3Context` moved later fields' alignment by 2 (the 68k ABI aligns longs to 2) and cost a
+few per cent: new fields go last; with `shader_record_body` in a third function GCC stopped inlining `attr_record`
+(three calls a draw). **Tried and dropped:** the shader record reused (`same_record` against the last record's own
+attribute records, only after both streams were reused): out of line its call cost what it saved (record stage 0.76
+us against 0.77-0.79). The station stopped answering twice more in these runs (once with the clock-only build).
+**The PC sampler on `scene_vao_per_draw` (2026-12-17, late; 1.5 `nj0` against the build above, A B B A, 4 s each,
+`tools/perf/libprof.py`, `cmpprof.py --per`), us a draw:** the clock reads saved 0.29 (`ogles2_clock_us` 0.29 -> 0.00);
+`fragment_uniforms` with `write_uniforms` 0.89 -> 0.89 in one build, 0.92 -> 1.07 in the next (the scene's streams
+never match: its tests and call); but unchanged functions moved as much: `arrays_ok` 1.06 -> 1.33 in one build and
+1.26 -> 1.04 in the next, `set_uniform` +0.20 / +0.05, `draw_arrays` -0.06 / +0.52, `glBindVertexArray` +0.05 /
++0.15 (the sampler counts at translated blocks' starts: where the code lies moves them). The library's time a draw
+19.84 -> 19.95 and 20.03 -> 21.02. So the scenes' 3% is not in the new code's work but in where everything lies; the
+changes' own worth, measured in one binary: the clock reads 0.29 us a draw, the stream's reuse 0.14 us a repeated
+draw and 0 to 0.15 us more a scene's draw. Also found: with the time's sum inline, GCC grew `draw_elements` (now
+`draw_clock_add`, out of line). **Decided (2026-12-18):** (a) committed alone (`ogles3.c0`: `m8-5` 428 PASS, 0 FAIL,
+`results/ogles2-m8-5-20261218-115205`; drawbench with `W` 2-8% slower a draw than without, its clock reads);
+`test_reuse` kept in `m8_draw`; (b) set aside as `tests/a1200/out/fragment-reuse-20261217.patch` (not in git; the
+whole change against `cef26f9`, (a) included), to be tried by the user.
+**The port's report on the test build 1.5 (2026-12-18; their A1200, PiStorm32, Pi 4, the game's logic on a second ARM
+core):** their scripted race (5196 frames, 428 draws a frame) 16.0 -> 14.9 ms of 68k time a frame (p95 21.9 -> 20.3),
+images byte-identical; with probe `I` back at 1.4's figures: the gain is the indices read in place (90 of 100 draws;
+the others likely their `GL_STREAM_DRAW` ring: 27 stream copies a 100 draws). Probe P, per draw (465 a frame, the
+probe's reads included): uniforms 4.1 us (87 words), binning list 3.3, checks 3.3, vertex data 3.2, textures 1.8,
+shaders 1.5, record 1.5, indices 0.4 (1.9 with 1.4). 21365 jobs for 6513 swaps: 3.3 jobs a frame, each flush about
+260 us of CPU (the framebuffer object, 512x512, not yet drawn before the default framebuffer's first draw). Their
+drawbench is about 35% slower than ours with the same library on every test (`draw_same` 8.3 against 5.9 us,
+`scene_vao_per_draw` 9.7 against 7.2, `frame_mix` 499 against 660 fps; ours rebooted, two runs,
+`results/ogles2-drawbench-20261218-*`): our station's Pi 4 runs a faster firmware (the user); their 1.4 -> 1.5 differences there
+(-16% to +7%, one run each) within placement's spread. The freeze with many small index updates not retried.
+**The fragment stream's reuse with the version 1.6 (2026-12-18):** built as a test (HEAD and the patch, `ogles3.t16`),
+`m8-5` 428 PASS; drawbench rebooted, 1.5 1.6 1.6 1.5: slower than 1.5 on every draw test (`draw_same` +3.6%,
+`scene_vao_per_draw` +7.6%, `draw_texture_switched` +6.7%), with `R` in the same binary only 2-4% back on repeated
+draws: not sent (the user). **Test build 1.6 for the port (2026-12-18; first built from `724d7a4`, not sent; then from
+`1985c46` with the library's init line giving the date and release name, `library.c`):**
+`tests/a1200/out/testbuild/ogles3-1.6-test-20261218.lha` (not in git; `OGLES3_LIB_REVISION` 6, date 18.12.2026,
+release "1.6 test" set only in the build's copy, the user's choice; drawbench the same binary as 1.5's), with a ReadMe
+(the race 1.5 against 1.6 in 1.5 1.6 1.6 1.5, the freeze, the framebuffer object tip: 3.3 jobs a frame) and
+`Summary.html` for the port (what 1.4, 1.5 and 1.6 changed and gave, what was tried and dropped, why little is left in
+the draw path: the GPU's own input, Emu68's cost a memory access, every draw pays for added checks, placement's spread
+above what is left; open: the uniform stream's cost a word; and what helps on their side). On our A1200: `m8-5` 428
+PASS (`results/ogles2-m8-5-20261218-130158`, "ogles3.library 1.6 init (18.12.2026, release 1.6 test)"); drawbench
+rebooted, 1.5 1.6 1.6 1.5: `glBufferSubData_960B` -31%, `glBufferData_960B` -24%, `draw_same` -4.0%,
+`draw_texture_switched` -2.9%, `scene_vao_per_draw` +2.6%, `scene_index_updates` +1.0%, `frame_mix` +2.0% fps. `LIBS:`
+on the station holds 1.6.
+**The port's report on the test build 1.6 (2026-12-18, `C:\- CPP\shay\3`):** the race, rebooted, 1.5 1.6 1.6 (the
+second 1.5 froze): 14.63, 14.66, 14.62 ms of 68k time a frame, images byte-identical: no difference (the race's
+uploads are few). Their drawbench, 1.5 / 1.6: `glBufferSubData_960B` -29%, `glBufferData_960B` -19% (ours -31%, -24%),
+the draw tests -3% to -8%, `draw_then_depth_clear` +6%, `frame_mix` +2%. **A freeze** of the whole A1200 (no ping, a
+manual reset) halfway through the race with 1.5, no probe; one the day before with 1.1 and probe P: not tied to a
+release, cause unknown, no log (ours in dEQP, above, are as unexplained). **The framebuffer object tip, with 1.1:** the
+screen's clear held back to its first draw and an off-screen target's clear skipped while it is clean: 19.00 / 18.66
+-> 17.65 / 17.56 ms (B A A B), about 1.2 ms a frame, where they expected 0.5 (two jobs at the 260 us we gave). **Why
+more:** the 260 us was the flush's CPU work alone; their 1.5 probe log has 1,163 us **waiting for the render** a job.
+In an application window a flush of the default framebuffer is never left running (`may_defer`: only a framebuffer
+object's job, an own screen's or a window that is all of its screen): their early screen clear was a job the 68k
+waited for (the screen's colour, depth and stencil stored), and the next one loaded them back. **What is left for
+them, no library change:** that window mode, which defers the default framebuffer's renders too (the GPU renders
+while the 68k builds the next frame) and drops the swap's copy (`ClipBlit`, 1,355 us a frame in their log).
+**The port's request of 2026-12-21 (`C:\- CPP\shay\4`; not released yet):** with beta2 and a kernel of their own (Emu68,
+RGB2RTG 0.92) their race takes 9.9 ms of 68k time a frame. For 60 fps they draw frame N into one of two framebuffer
+objects in one context and show frame N-1 from a second context of the same task sharing objects (`ChangeScreenBuffer`
+takes 25.4 ms on their "VideoCore 1.17 for RGB2RTG", so no screen buffers): drawing into an object cost about 1.9 ms a
+frame, the share group's semaphore 1.1 ms. Their patch (`o3_mod.patch`, froze their A1200, built with another GCC) was
+an illustration only. **(1) A complete object's check kept** (`fbo.c`): `ogles2_fb_ready` ran `ogles2_fb_update` and
+`status_of` at every draw into an object; now a change count (`fb_gen`: any framebuffer's attachments, draw buffers or
+default size, a renderbuffer's storage, an attachment released, the image of a texture attached anywhere, `fbo_refs` in
+`texture.c`), the object's `complete_gen` and the context's `fb_made` keep both while nothing changed; a rebinding
+redoes only `ogles2_fb_update`. **(2) `OGLES3_CCT_PISTORM_SHARE_ONE_TASK`** (BOOL, `aglCreateContext2`): a share group
+whose every member was created with TRUE by one task takes no semaphore (`share.c`'s `set_locks`); a member without it
+or another task's puts it back; a swap, `glFlush` or `glFinish` of such a member from another task is logged once and
+puts it back from then on (`ogles2_share_task_check`, about once a frame a context; not at each draw, below). Header,
+`ogles3.doc`. Tests:
+`m5_fbo` "kept" (an attached texture made LUMINANCE, a renderbuffer's storage changed, another object bound meanwhile:
+each next draw GL_INVALID_FRAMEBUFFER_OPERATION), `m6_share` twice (without, then with the tag), `m6_tasks` "promise"
+(a child task draws with a tagged group and flushes: logged, the group right after); drawbench `fbo_draw_same`,
+`fbo_scene_vao_per_draw`, `share_draw_same`, `share1_draw_same`. On the A1200, a fresh library each run (the log's
+init line its first), the final build: `m5-1` 293 PASS with both log lines ("no semaphore", "not the one ... named"),
+`m8-5` 428 PASS, dEQP `fbo` GLES2 705 (4 quality warnings), GLES3 2,025 and 44 not supported (6 warnings), GLES31 110
+and 8 not supported, none failed (`results/ogles2-*-20261221-2020*` to `-2040*`). Drawbench rebooted, HEAD (`h0`)
+against it (`k0`), A B B A: `fbo_draw_same` 8.95 -> 5.94 us (-34%), `fbo_scene_vao_per_draw` 9.64 -> 6.93 (-28%), as a
+draw into the default framebuffer now; `share_draw_same` 6.16 against `share1_draw_same` 5.59 us (the semaphore about
+0.5 us a call, the tag leaves none); the other draw tests -2.9% to +3.5%, both ways (about +1%, single runs' outliers).
+**Why the first build's draws were 1-4% slower (found 2026-12-21):** the task check was then at each draw, in
+`draw_instances` and `draw_elements`: two instructions, but `draw_elements` grew past GCC's inlining limit, so
+`glDrawElements` became a 72-byte stub calling it (3,906 bytes with it inlined; `gs_stage`, `indirect_packets` and
+`indices_in_place` inlined otherwise too). Shown with 14 rebooted runs: HEAD and that build each with 0, 160 and 320
+bytes before `draw.c`'s code (`padb.sh`): HEAD's spread under 2%, the build +1.1% to +3.6% at every padding; without the
+two lines it was 1.4-2.8% faster than HEAD, its `draw.o` HEAD's to the function. Now `draw.c` is HEAD's (`nm`: every
+function the same size). **Lesson:** a line added to the draw path can cost a call a draw through inlining; compare
+`draw.c`'s functions with HEAD's before measuring (`tools/perf/funcsizes.sh`). **Test build 1.7 for the port (2026-12-21, first from `2f97b56`; rebuilt from `778ab4f` with the faster
+float uniforms and the base vertex fix, the ReadMe with both: `m5-1` 293 PASS, `m8-5` 431 PASS with it in `LIBS:`,
+`results/ogles2-m8-5-20261221-235327`; the figures below are the first build's):**
+`tests/a1200/out/testbuild/ogles3-1.7-test-20261221.lha` (not in git; `OGLES3_LIB_REVISION` 7, date 21.12.2026,
+release "1.7 test" only in the build's copy), with `bin/drawbench`, `include/libraries/ogles3.h` (the tag) and a ReadMe:
+the two changes, the tag's value (0xCF4C1009), their table again (beta2 1.7 1.7 beta2), the whole frame's time from the
+log, and an order to try: the game context's frame N drawn but not flushed, then the other context's frame N-1 and swap,
+then `glFlush` (`take_gpu` finishes another context's render left running before a submission: their order makes the
+swap wait for frame N). On our A1200, installed in `LIBS:`: `m5-1` 293 PASS (the tag's log lines), `m8-5` 428 PASS
+("1.7 init (21.12.2026, release 1.7 test)"), drawbench `fbo_draw_same` 5.90, `share1_draw_same` 5.60 us. `LIBS:` on the
+station holds 1.7. **Trap:** a dEQP run
+broken off on the Amiga left the library open: the next runs used the old one in memory (its log's numbering did not
+start at 1; "tag ... not supported yet"); a reboot before checking a build.
+**The port's report on the test build 1.7 (2026-12-22, `C:\- CPP\shay\5`; the rebuilt one: its drawbench has
+`draw_lit_matrix`):** the race's short stretch (2,200 frames, about 294 draws each), rebooted, two framebuffer objects and the
+second context, beta2 1.7 1.7 beta2, both contexts with the tag in 1.7: the frame's commands 11.05 / 11.21 -> 7.82 / 7.87 ms of
+68k time (-3.3 ms, -30%), with the swap 13.96 / 14.14 -> 10.98 / 11.12 ms (-21%), the whole frame 15.15 / 15.32 -> 13.29 /
+13.46 ms (-12%), frames over 16.7 ms 27 / 33 -> 5 / 5. The commands cost what they do in the window with one context (7.83): both
+costs of the request are gone. 1.7's other modes, with the swap: window 14.75 ms (163 frames over), a second context unused 14.81
+(175), one object and `glFinish` 14.53 (129). Screenshots the same in every bit, beta2 and 1.7, each mode; "no semaphore" in the
+log; no freeze reported. The whole race at 60 fps with sound (10,800 frames, about 456 draws): 11.99 ms with the swap, 95% within
+16.19, 347 frames over 16.7 ms (3.2%), 16,971 us a swap (58.9 fps); beta2's 2,989 over was without the two objects, so not the
+library alone. Their drawbench is within -10% and +10% of ours (`glUniformMatrix4fv` 470 ns, `share1_draw_same` 5.99 us). They
+have the frame N-1 first, `glFlush` of N last order already. **Left, by their account:** their game logic on the other ARM core.
+On our side about 3.2 ms a frame outside the commands, 1.2 of it the swap's copy into the window (`ClipBlit`); not asked for. **What
+they wait for:** a release with 1.7's changes; beta2 is back in their `LIBS:` until then. **The next
+release's numbers (the user's decision, 2026-12-22): release 1.1, library 1.3**, one 0.1 step over `gles3`'s release 1.0 for all of
+`es32`'s work, whatever numbers the test builds (1.4 to 1.8) and betas had; this replaces "must be newer than" 1.4 and 1.5 above. The library's
+1.3 is one over the stable 1.0.3's 1.2 (1.1 would lose to an installed 1.2, and `OGLES3OpenVersion(1, 2)` would refuse it).
+Known and accepted: an installed beta's 1.3 wins over a game's own 1.3 (`OGLES3Open`) and does not know the tag;
+an installed test build (1.4 to 1.8) wins too; `Install-ogles3` replaces either (it deletes the installed one first).
+**The port's request on new textures (2026-12-22, `C:\- CPP\shay\5\ogles3_request_texprep.md`; built, goes into
+release 1.1 by the user's decision, not released yet):** two to four times a race a model with new textures appears, loaded about 8 s before; the first draws with them cost 23.5 ms
+(31 draws, 0.76 ms each) and 16.5 ms (28), a large texture about 2 ms, in frames of 35-43 ms; a new VAO's first draw 0.04 ms (7-9 ms
+for 200). BC1-BC3 and RGBA8, 2D and cube, all levels. They ask for the GPU copy before the first draw: a call of their own for each
+texture (preferred), or an option to make it at the upload. **Their reading is right:** `set_level` leaves the GPU copy to the first
+use (`texture_state_build` -> `upload_all`; on purpose: made at each level, Quake III's load took twice as long). **Measured** with
+`tests/perf/texfirst.c` (package `texfirst`; us a texture with all its levels: load, copy made early, first and second draw):
+what made the copy dear was (a) three `AllocMem`s and a `FreeMem` a texture (level 0 alone, the whole chain, the records), level 0 and the
+chain both cleared and level 0's zeros copied, and (b) BC's 8 and 16 byte blocks on the general tiling path. **With the system's
+free list in 10,000 pieces each texture cost 2.7 ms more, whatever its size** (exec walks the whole list for a block from the
+top, MEMF_REVERSE). **Now** `upload_all` lays out first (`v3d_texture_layout_blocks_wh`) and takes one block (`copy_memory`), the records
+at its end, cleared only when a level is not stored; `v3d_store_uif_blocks_wide` stores 8 and 16 byte blocks a UIF block
+at a time (checked against the general path at the first store, as the 2 and 4 byte ones). First draw, 1.7 / now, rebooted, one run
+each (a first pair without a reboot between agreed within 17%):
+
+| us | 128 | 256 | 512 | 1024 | 128 in 10,000 pieces |
+|---|---|---|---|---|---|
+| BC1 | 96 / 62 | 184 / 90 | 1,120 / 237 | 4,393 / 835 | 2,842 / 1,016 |
+| BC3 | 113 / 57 | 326 / 146 | 2,376 / 472 | 8,375 / 1,383 | 2,890 / 1,084 |
+| RGBA8 | 363 / 152 | 1,400 / 570 | 4,129 / 1,091 | 12,423 / 2,674 | 3,209 / 1,118 |
+
+**`OGLES3_CCT_PISTORM_PREPARE_TEXTURE`** (ULONG, a texture's name; `aglSetParams2` only; 0xCF4C100A; the user's yes): the copy made now
+(`ogles2_texture_prepare`): the first draw then 8 to 17 us, a later one 5 to 12. No new library entry; 1.7 and earlier ignore it (a
+line in the log each, run with 1.7). The log at a context's end counts the copies made at a draw and before it. Header, `ogles3.doc`.
+**Their own try** (level 0's first block given again after the load, which made their frame 525 ms) works here: 15 to 27 us with
+1.7, 9 to 17 now. Why it was slower for them is not known; a guess is a free list in many more pieces than ours (their 227 ms
+for 31 draws would be such walks). If so the tag's time moves to the quiet frames but does not vanish: one walk is left, a third of the time.
+VAOs, not changed: a new mesh's first draw scans the indices for their range (22-25 ns each); `glDrawRangeElements` with the real range
+skips it.
+**Tested on the A1200 (2026-12-22):** `m8_draw`'s `test_prepare` (BC1 to BC3 and RGBA8, every block of three levels, made at the
+draw and prepared; changed after the preparing; a base level view; bad names): `m8-5` 441 PASS (`-174439`), `m7-2` (S3TC pictures) 66 PASS. dEQP with
+the final library, none newly failed: GLES31 `texture` 2,048 and 521 not supported, GLES2 `texture` 783 with its 24 known failures (the
+same cases as on 19 November), GLES3 `fbo` 2,025, 44 not supported, 6 quality warnings, GLES3 `texture` 5,831 and 64 not supported,
+GLES31 `copy_image` whole (12,395 cases in five lists, 3 h 35 min): 11,219 and 1,176 not supported, as in November
+(`results/ogles2-m8-3c-20261222-195302` to `-225459`). **Draws cost what they did:** the first pair against 1.7 (A B B A) had the draws +1% (up to +3.5%)
+and `glBindTexture` +5.8%; at six placements (0 to 400 bytes before `draw.c`'s code), rebooted, one run each, the 19 draw tests are
+-0.3% on average (-1.9% to +1.3%), `glBindTexture` -2.9%, `scene_vao_per_draw` 6.84 / 6.76 us. HEAD alone moves by up to 8% between
+placements in a draw test, 14% in `glBindTexture`. **Trap:** three placements were too few: `scene_vao_per_draw` was
+slower at all three (+1.7%) and faster over six. Restoring the texture structure's old field offsets (three words of padding) gained nothing: not
+done.
+The control: HEAD with unused filler of the change's size at the end of the same six files (the code behind them at the same addresses as
+the change's): -0.2% on average, and `scene_vao_per_draw` +2.9% at the same three placements. So it was placement. Padding before `draw.c` alone does
+not show this: it moves all the code behind it together.
+**Test build 1.8 for the port (2026-12-22, from `32282d7`):** `tests/a1200/out/testbuild/ogles3-1.8-test-20261222.lha` (not in git;
+`OGLES3_LIB_REVISION` 8, date 22.12.2026, release "1.8 test" only in the build's copy; the release stays 1.1, library 1.3), with
+`bin/texfirst`, the header and a ReadMe: the tag and when to give it, the first draws 1.7 / 1.8, a guess at their 525 ms,
+`glDrawRangeElements` for new meshes, and what to measure (their frames 6097 and 5956 with 1.7, with 1.8 and the game unchanged, with
+the tag; how long the tags take; the log's count; screenshots). On our A1200 in `LIBS:`: `m5-1` 293 PASS, `m8-5` 441 PASS
+(`results/ogles2-m8-5-20261222-192252`, "1.8 init"). `LIBS:` on the station holds the 1.3 of `32282d7` again (for `copy_image`).
+**The port's report on the test build 1.8 (2026-12-23, `C:\- CPP\shay\6`; a whole race a run, 10,800 frames, one run each: a = 1.7,
+b = 1.8 with the game unchanged, c = 1.8 with the tag on every texture):** the worst frames, whole, a / b / c: 6097 51.0 / 43.2 / 36.0 ms,
+10084 49.9 / 37.3 / 33.1, 5956 43.1 / 38.1 / 33.9, 9905 58.7 / 52.2 / 46.9 (their timer adds 2 to 5 ms to each, the same in all three).
+Averages the same; frames over 16.7 ms 669 / 712 / 597 and 1,360 / 1,410 / 1,325 (one run: no more than a hint). The tag: 1,120 and 1,349
+textures, 116 and 95 us on average (20 of it their timer), 15 and 9 of 1 ms or more, the longest 2.96 ms; 2 copies left to a draw. So
+their free list is not in many pieces as a rule: **the guess about their 525 ms is not confirmed**, nothing more to do there. Screenshots the same in every
+bit, no GL error; their `texfirst` as ours (BC3 1024x1024 6,948 -> 1,290 us). **Memory:** 76.9 MB of GPU memory in a, 86.1 in c:
+about 400 loaded textures are never drawn and get a copy too. On a Pi limited to 1 GB (10 to 16 MB free in the race) the tag on every texture runs
+out of memory (1,731 frames dropped, a file not loaded); without it 1.8 runs normally. They leave it off there. `glDrawRangeElements` gave them 0.2
+to 0.4 ms in the frames with the most new meshes: not needed. The library from before 1.7 is back in their `LIBS:` until the release.
+**Left in c: 0.2 to 0.5 ms a first draw (6 to 13 ms in those frames)** though its texture is prepared; `texfirst`'s takes 8 to 17 us. Those draws
+have new vertex and index buffers too, and that is it (`tests/perf/meshfirst.c`, 2026-12-23): a static buffer's GPU copy was made at its first
+draw as a texture's: `ogles2_buffer_copy` converts the whole buffer once for each array (about 3 a draw in their logs),
+`index_gpu_now` the indices.
+**Fixed (2026-12-23, for release 1.1):** the copies are not cleared before they are written (`v3d_mem_alloc_dirty`), nor
+`glBufferData`'s shadow when data are given; 16-bit indices are swapped eight at a time (movem). **And
+`OGLES3_CCT_PISTORM_PREPARE_VERTEX_ARRAY`** (0xCF4C100B; `aglSetParams2` only; the user's wish; value: the index type, 0 without indices): the
+bound vertex array object's copies made now (`ogles2_arrays_prepare`, `draw.c`; `ogles2_buffer_prepare` and `_prepare_index`,
+`buffer.c`). The bound object and not a name, as the indices' form depends on the type they are drawn with. The indices' form is made only when every enabled
+array is static (`d->ip`'s condition). **Trap:** a copy that is there keeps its `used_job`: marked with the serial of a job not begun it
+would count as unused while an earlier job still reads it. us a mesh (three float arrays, 32 bytes a vertex, 16-bit indices, 300 drawn), before / now:
+
+| vertices | load | first draw | three shorts, 3, 2 instead | prepared: the tag, first draw | a later draw |
+|---|---|---|---|---|---|
+| 128 | 13 / 8 | 52 / 47 | 59 / 51 | 40, 16 | 11 |
+| 1,000 | 61 / 20 | 109 / 67 | 153 / 64 | 52, 17 | 12 |
+| 4,000 | 224 / 59 | 351 / 149 | 499 / 159 | 148, 26 | 19 |
+| 16,000 | 891 / 214 | 1,148 / 524 | 1,757 / 434 | 402, 44 | 34 |
+
+With the free list in 10,000 pieces a first draw costs 3.4 ms more (a block an array and one for the indices): not changed, the port's list is not so. The log's
+line at a context's end counts these copies too ("static buffers: ..."). `n_tex_drawn` no longer counts failed copies (each
+draw tried again: the port's 1,443 with no memory left). `m8_draw`'s `test_prepare_mesh`: three layouts and a dynamic one, each index
+type and none, made at the draw and prepared, with changes before the first draw, in the job, after a flush, given anew: `m8-5` 450 PASS
+(`results/ogles2-m8-5-20261223-125315`).
+**The conversions of vertex arrays (2026-12-23, for release 1.1; `ogles3/convert.c`, a file of its own now):** 16-bit elements were swapped by
+plain C, a component at a time, bytes copied one by one. Now each element is read and written whole with `movem` and swapped in registers
+(`ror.w #8; swap; ror.w #8; swap` for two halves), in hand-written loops of eight elements a pass, then four, then one; half floats become floats with integer
+instructions. `tests/perf/convbench.c` (it includes `convert.c`) compares 19,200 conversions of 20 types, strides, odd addresses and 0 to 39 elements
+with the loops of `309ba64`, and all 65,536 half floats: the same. ns an element, 32 bytes apart, 1,000 of them, before / now:
+two shorts 23.4 / 2.2, three 23.1 / 3.2, four (or half floats) 25.1 / 3.3, one to three bytes 64-77 / 1.7-1.9, three half floats 78.5 / 32.8, one float
+19.2 / 1.9, three floats 3.6 / 3.2; four colour bytes packed, 4 vertices: 216 / 109 a call (`memcpy`'s call). Packed floats as before.
+The draws (`309ba64` against this): six layouts of each, one rebooted run each: +0.26% on average over 30 tests, `scene_vao_per_draw` +3.7% and
+`scene_index_updates` +2.5%; these again in 24 short runs each (the same layouts in turn, no reboot): -0.9% and -0.8%, `draw_client_arrays` -1.3%,
+`draw_static_meshes` +0.6%, each to about 1.2%: no difference shown.
+**Lessons:** (1) with these loops in `draw.c`, GCC inlined less there (it counts an asm's lines as instructions): `glDrawElements` was a
+72-byte stub again. In a file of their own the other 74 functions of `draw.c` are HEAD's, instruction for instruction. (2) `nm -S` gives no
+sizes for these objects, and some local symbols have a wrong address: compare GCC's assembler text, `tools/perf/funcsizes.sh [draw buffer ...]` (seconds). (3) One build
+against another says little below 4%: the same code in six layouts (the same random filler after nine files of both versions) spreads by 1.5 to 5%, and
+even six rebooted runs of each showed 3.7% that is not there. Better: `drawbench MS=400 TEST=name` with the layouts of both in turn, copied to `LIBS:`
+after `Avail FLUSH`, without a reboot: 48 runs of four tests in 5 minutes.
+(4) `make` did not know the library's headers but `ogles3_internal.h` (an old `draw.o` stayed after a change in another one): it depends on all of them now.
+**Test build 1.9 for the port (2026-12-23, from the working tree on `309ba64`):** `tests/a1200/out/testbuild/ogles3-1.9-test-20261223.lha` (not in
+git; `OGLES3_LIB_REVISION` 9, release "1.9 test" only in the build's copy), with `bin/meshfirst`, `include/libraries/ogles3.h` (the tag) and a
+ReadMe: the tables above, the tag, and what to measure (their four frames with 1.8 and the texture tag, with 1.9, with the mesh tag; how long the tags take; the
+log's counts; screenshots; their vertex formats). On our A1200 in `LIBS:`: `m5-1` 293 PASS, `m8-5` 450 PASS (`results/ogles2-m8-5-20261223-134415`);
+dEQP-GLES3 `buffer` 695, `draw` 323, `vertex_arrays` 1,005, `vertex_array_objects` 10, `instanced` 45, `primitive_restart` 504, dEQP-GLES31
+`draw_base_vertex` 114, `draw_indirect` 203 (18 not supported), `vertex_attribute_binding` 31, dEQP-GLES2 `buffer` 49, `draw` 101, `vertex_arrays` 571:
+none failed. `LIBS:` on the station holds the 1.3 of `32282d7` again.
+**The port's report on 1.9 (2026-12-24; Emu68 C3 0.6-55be170, 2 GB, one race a run):** game unchanged, their four slow frames 1.7 to 3.6 ms shorter than with 1.8 (31.8 / 29.4 / 30.4 / 40.5 ->
+30.1 / 27.7 / 26.8 / 38.8 ms). With the mesh tag no buffer is converted at a draw (1,772 and 1,658 before it) and the GL calls lose another 5 to 12 ms, but 3 to 9 of them come back as loading: the game loads
+a model and draws it in the same frame (27.4 / 28.7 / 27.1 / 35.7); without any loading in them these frames would be 18 to 19 ms. Theirs to do: send models some frames ahead, as their textures. Race
+averages unchanged, screenshots identical, no GL errors, no frames dropped. Nothing asked of us.
+- *Clearing memory costs them 0.28 to 0.31 ns a byte, us 1.3* (`meshfirst`, loading, 1.8 less 1.9): exec or the firmware differs, so not clearing gains them a quarter of what our table shows; their "no gain" at
+  4,000 vertices (231 -> 236, once) is noise, the range lines show the 37 us expected.
+- *Their layouts:* floats (3, 2, few of 1 and 4), 24 to 52 bytes a vertex, mostly 32; four normalized colour bytes in 4 to 6% of the arrays; no shorts or halves.
+- *Models share large buffers, the first one drawn or prepared pays for the whole:* the longest tags 2.14 ms (42,774 vertices of 32 bytes) and 5.47 ms (85,857 of 36), 50 and 63 ns a vertex, against 25 to 29 in
+  `meshfirst`'s 512 KB. `ogles2_buffer_copy` went through the buffer once for each array, each time from memory.
+**Large static buffers' copies made together (2026-12-26, `buffer.c`, not released):** a buffer over 128 KB gets the copies of all arrays the draw reads (the tag: all enabled ones) in one go, in strips of 128 KB
+of its data, each array's part in turn, so that only the first reads the strip from memory (`copies_together`, `convert_copies`). The copies are what they were: nothing changes for the draws (`funcsizes.sh`:
+of `draw.c` only the tag's function compiles otherwise). `tests/perf/convgroup.c` (new) measured the ways, ns a vertex, 42,774 of 32 bytes and 85,857 of 36: a pass an array 36 and 41, strips of 16 to 128 KB 20 to 24, one pass
+into separate copies 32 to 34 (four streams written), one pass with the layout kept 21 and 18: hardly better than strips, and every draw would read other strides. `meshfirst` (its two new sizes, three arrays of 32 bytes), old and new
+in three code layouts each, three runs: first draw 1,873 -> 1,244 us and 3,277 -> 2,039, the tag 1,775 -> 1,132 and 3,166 -> 1,933; to 16,000 vertices level (-1 to +3%, within the spread). Not more than the buffer's 8 copies at a time; a program
+pipeline's draw still makes them one at a time.
+Test: `m8_updates TEST=mesh` (new): five layouts of 11,003 vertices (22 to 52 bytes, odd places, one array after the other), drawn and prepared, changed across a strip's end, more layouts than copies; transform feedback gives every
+vertex back, compared to the bit. The library before passes it too; one with a vertex left out at each strip's end fails all 11. `m8-5` 469 PASS (`results/ogles2-m8-5-20261226-124339`), `m5-1` 293.
+**Test build 1.10 for the port (2026-12-26, from `ccfd60d`):** `tests/a1200/out/testbuild/ogles3-1.10-test-20261226.lha` (not in git; `OGLES3_LIB_REVISION` 10, release "1.10 test" only in the build's copy; the release
+stays 1.1, library 1.3), with the header (as in 1.9) and a ReadMe: the large buffers, `c90974b`'s faster calls, one tag for a shared buffer prepares it for all its models. The port is not asked to measure anything (the
+user's wish). `tests/perf/meshfirst.c`, 1.9 -> 1.10, medians of 24 runs at twelve places in memory, first draw / tag, us: 16,000 vertices 538 -> 508 / 494 -> 459,
+42,774 1,649 -> 1,134 / 1,552 -> 1,053, 85,857 3,096 -> 1,886 / 2,942 -> 1,821; to 4,000 level. (Two rebooted runs had shown 502 -> 637 at 16,000: a reboot gives the same addresses every time, so runs after reboots do not average
+that out.) On our A1200 in `LIBS:`: `m5-1` 293 PASS, `m8-5` 469 (`results/ogles2-m8-5-20261226-144503`), dEQP-GLES3 `buffer` 695, `draw` 323, `vertex_arrays` 1,005, `vertex_array_objects` 10, `primitive_restart` 504, dEQP-GLES31
+`vertex_attribute_binding` 31: none failed; its code is that of `d1` (all groups below).
+**Trap:** a library copied to `LIBS:` and the Amiga rebooted at once: the old one is back (the file system had not written it yet; 6 s are enough). Test scripts reboot first and copy then, or wait.
+**The port's display driver and triple buffering (2026-12-26, from sources, nothing run):** the port has "VideoCore 1.17 for RGB2RTG" (RGB2RTG 0.92, `astair86.itch.io/rgb2rtg-amiga1200`; a fork of
+`VideoCore.card` at `e49193a`, just before flype's vertical blank interrupt), so each `ChangeScreenBuffer` polls (25.4 ms there). RGB2RTG 0.93-1 has card 1.20 (24.12.2026), source in its package, with an interrupt of its own
+(`src/vblank.c`: pixel valve 2 through gic400.library 1.3 or later, as 1.17's DMA already needs) that also sends the safe message at the first blank, as our patch in ogles2pi3 `dev/videocore-card` does and 2.0 does not.
+Its `SetPanning` writes the pointer where `hvs_shows` looks (words 5 and 6). So `OGLES3_CCT_PISTORM_BUFFERS` 3 should work with it. `Buffers auto` wanted
+"VideoCore 2" or higher and kept one buffer with 1.20: **fixed** (`display.c`, `card_has_blank_irq`: 2.0 and later, or 1.20 and later "for RGB2RTG"; 19 version strings checked on the PC).
+**What else was slow, and what was done (2026-12-23; on `es32`, the commit after `ea2e2dd`, not released):** `tests/perf/apibench.c` (new) times the calls
+drawbench leaves out: uploads in 33 formats, whole, aligned and odd boxes, mipmaps, 31 kinds of draw, buffers changed between draws, framebuffer
+objects at 640x480, jobs, state calls, memory. `apibench [MS=60] [TEST=part of a name]`. Nine things stood out; all nine are done, here with the times on our
+A1200 before and after:
+1. *Memory was cleared by exec, 1.10 ns a byte*; now by the library's `memset` (`movem`, `ogles2_alloc_clear`, `v3d_mem_allocvec.c`).
+2. *`memmove` and `memcpy` between addresses of different phase went byte by byte* (`runtime.c`): `glCopyBufferSubData` 64 KB 61.6 -> 16.3 us.
+3. *A uniform buffer changed while the open job reads it* was copied whole again. The GPU's words of a buffer a job still
+   reads now stay as they are, the bytes they are behind by noted (`words_pend`), and the bound range alone is copied into the job's state buffer (`ogles2_buffer_uniform_ready`), until such
+   ranges add up to what the words would take. A 64 KB ring, 256 new bytes a draw, 110.9 -> 9.9 us a
+   draw; a 4 KB buffer 23.5 -> 9.6. That ring also took 64 KB of GPU memory a draw until the job ended.
+4. *A static buffer changed while the open job reads it* lost its copies, and the next draw converted all of it. After a few such changes it acts as a dynamic one
+   (`acting`, until it is left alone, `ogles2_buffers_quiet`): 128 bytes of 96 KB 53 -> 8.6 us a draw, a 64 KB ring 42.6 -> 8.2.
+5. *A texture changed after a draw used it* got a new GPU copy, stored whole. A texture changed so again and again keeps its retired copies (`struct tex_spare`: two,
+   more for small ones, dropped when it is left alone) with the box each is behind by; the next change takes one whose job is done and stores that
+   box (`rename_copy`). A 16x16 box of a 512x512 atlas between draws 708 -> 454 us, RGB565 471 -> 200, with mip levels 1,202 -> 922, a box a frame 1,630 -> 1,130 with
+   its flush. Most of what is left is waiting for the GPU.
+6. *`glBlitFramebuffer` was all on the 68k*, in floats. Colour is now drawn by the GPU (`blit.c`, `blit_gpu`; the 4x resolve by the linear filter between each 2x2
+   samples), depth and stencil copied as they lie (`ogles2_fbo_blit_zs`): 640x480 104 -> 2.8 ms, linear 144 -> 2.8, **the 4x resolve 231 -> 3.7**, depth 40 ->
+   3.4. The CPU keeps integers, 32-bit floats, cube faces and layers as the source, an image into itself, and probe `K`.
+7. *Texels one at a time* where a box is not whole UIF blocks, and in every read-back: `v3d_hw.c`'s `v3d_move_blocks` takes any box both ways, a part of a block a
+   utile at a time; checked against the general path when the device opens (`v3d_uif_fast_check`, which keeps the general path if they differ). A 61x61 `glTexSubImage2D` of RGBA8 50 ->
+   9.5 ns a texel, RGB565 40 -> 8.2.
+8. *`glTexSubImage2D` read back the levels* the GPU had made: the box goes straight into the GPU's copy, the level stays marked (`before_box`). 4x4
+   texels and `glGenerateMipmap` on 256x256 1,096 -> 213 us, rgba16f 4,266 -> 331.
+9. *Float, integer and 10-bit formats were converted a call a texel into a RAM copy of 16 bytes a texel*. The loops are rows now, one a format, on the values' bits
+   (`ogles3/texels.c`), and every level given in its own encoding keeps those texels, its RAM copy made only when something reads it, as the 16-bit
+   packings since 2026-11-19 (`own_encoding`, `raw_fmt`, RGB10_A2 added). Aligned box, ns a texel: rgba16f 133 -> 8.3, rg16f 89 -> 5.1, rgb10_a2 167 -> 4.9, r11g11b10f 180 -> 5.3,
+   rgb9_e5 54 -> 5.1, rgba8_snorm 66 -> 5.0, rgba32f 123 -> 23, rgba8ui 128 -> 26, r32f 95 -> 25, depth 22 to 28 -> 12 to 17; r11f given as halves 259 -> 119. `glReadPixels` 640x480 11.9 -> 3.1 ms,
+   as floats 172 -> 37 ns a pixel.
+Slightly slower: odd boxes of luminance, alpha and R8, 0 to 7%. Left as they are: `glCopyTexSubImage3D` and copies into LUMINANCE levels (128x128 1.0 to 1.2 ms, on the CPU).
+Looked at, nothing to gain: getters 0.3 to 0.5 us, state changes 1 to 3 us a draw, buffers mapped, filled and orphaned, compressed uploads 1.2 to 2.9 ns a texel, the other
+draws, the client arrays, `glDispatchCompute` 71 us, queries, fences. A program linked from the cache 1.9 ms: 94% outside the library
+(AmigaDOS reads the file). A flush 265 to 275 us: known, mostly the GPU's start and end; the whole data cache cleaned 34 us of it, and refilled after.
+**What it gives:** little to the port's race (its 1.5 probe log): after loading no texture renamed, buffers 0.13 to 0.18 ms a frame and textures next to
+nothing, against 8 to 16 ms in its draws, which these do not touch. They matter to
+programs that use ES 3.0 as it is meant (uniform buffer rings, multisampling, post-processing), text and lightmap atlases, render targets made anew.
+**How it was checked:** four new programs, each comparing with a model or with the old code. `tests/perf/memcheck.c`: `runtime.c`'s copies at every phase, length and overlap (36,600 checks).
+`tests/perf/texelcheck.c`: `texels.c`'s rows against the per-texel code they replaced (`texels_ref.h`), special values too (3,528 checks; compile it with the library's
+flags, without their `-fbbb` GCC drops truncations). `tests/m8_updates` (package `m8-5`): buffers and textures of 11 formats changed at random between draws, every draw and read-back
+against a model, guard bytes round the read-backs. `tests/m8_blit` (`m8-5`): random blits by the GPU and by the CPU. Broken on purpose, one piece at a time, the library failed them
+(the retired copies' boxes, the GPU-made levels not copied, the exact texels not kept current, a store without a new copy, a strip off by a row, a blit off by half a texel, the RAM copy
+left behind its exact texels: this one only once a masked clear beside a 32-bit float target was among the changes, about the only thing that reads that copy).
+**A use after free it brought, found and fixed the same day:** `m8_blit` restarted the A1200 twice. A blit into two draw buffers attaches a renderbuffer's own texture to
+the library's copy framebuffer (`copy_fb`); the renderbuffer deleted, its texture was freed, and the next blit's detach wrote into it. Now the copy framebuffer
+lets go first (`copy_fb_forget`), and a job that still samples the deleted renderbuffer keeps its memory (`ogles2_texture_hidden_free`). Looked for more of the kind with a debug build whose
+`AllocVec` and `FreeVec` keep 128 marked bytes behind each block and freed blocks for up to 300 MB, filled and checked again later: it reports that error in every
+run with the fix taken out, and none with it.
+**Screen buffers on `auto`:** frames of only a blit now stay on one buffer: the GPU's blit is a short render like any other, where the CPU wrote into the picture on
+display; the blits left to the CPU still bring three (`m8_draw` checks both).
+**An older fault it showed, fixed 2026-12-26 (not released yet): a sized format was stored by the type its texels were given in.** `GL_RGBA16F` given as `GL_FLOAT` was kept as RGBA32F: no linear
+filter, `glGenerateMipmap` refused (`GL_INVALID_OPERATION`), wrong bits reported for a framebuffer; and levels or cube faces of one format given in two types made the texture incomplete (black). The same for
+RGB16F, RG16F, R16F, R11F_G11F_B10F, RGB9_E5, RGB565, RGBA4, RGB5_A1 and DEPTH_COMPONENT16: every one ES 3.0's table 3.2 lets a program give in more than one type. `glTexStorage*` was right.
+Now an ES 3 context keeps such a level in the format's own type, as `glTexStorage*` does (`texture.c`: `stored_type`), and converts what is given in another (`convert_as`). Also right now: RGB5_A1 given as
+`GL_UNSIGNED_INT_2_10_10_10_REV` (was refused), `glTexSubImage*` in any type the format allows (`level_takes`; RGB5_A1 as 2_10_10_10 and DEPTH_COMPONENT16 as 32-bit integers were refused, on `glTexStorage*`
+textures too), and `glCopyTexImage2D` keeps the sized format it is asked for, so its levels go with `glTexImage2D`'s. GLES2 contexts are as they were: GLES 2.0 wants one type for all levels, and
+`OES_required_internalformat` lets the library store more.
+*What a program sees:* in an ES 3 context RGB565, RGBA4 and RGB5_A1 given as bytes are really 16 bits a texel (they were kept as RGBA8, finer than asked for), and DEPTH_COMPONENT16 given as 32-bit integers is
+16-bit; RGBA16F given as floats takes half the memory, is filtered and has mipmaps.
+*Cost* (`apibench`, 256x256, ns a texel before / after): bytes into RGB565, RGBA4, RGB5_A1, whole images 5.3 to 5.9 / 16 to 19, 64x64 boxes 6 / 14 to 17; floats into RGBA16F, whole 50 / 56, boxes 23 / 50; into
+R16F 28 / 27, boxes 22 / 28; 32-bit depth into DEPTH_COMPONENT16 8.4 / 18.4; texels given in the format's own type as before. `draw.c`'s code is the same to the instruction. (`apibench`'s float rows read random bits
+until now, mostly numbers below a half float's normal ones, which convert several times slower: they have a picture's values now.)
+*Checked* (`f1`): `m8_updates`' new `fmt`: the ten formats, their levels and faces in every pair of types, 2D, cube, array and 3D, given as images, last level first, as boxes into empty images and into `glTexStorage*`,
+read texel by texel, filtered, attached and mipmapped, against a model: 13 checks, 10 of them fail on the library before (`e3`). `m8-5` 480 PASS, `m6-10` 270, `m5-1` 293, no FAIL. dEQP-GLES3 `texture` 5,831 (64 not
+supported), `fbo` 2,025 (44; 6 quality warnings), `fragment_out` 940, `shaders-texture_functions` 586, `state_query` 952, `negative_api` 314, `pbo` 54, `read_pixels` 48, `samplers` 42; dEQP-GLES31 `texture` 2,048 (521),
+`copy_image` 1,466 (84; every 8th case), `state_query` 1,095 (236), `image_load_store` 747, `fbo` 110 (8), `stencil_texturing` 14, `srgb_texture_decode` 7 (14); dEQP-GLES2 `fbo` 705 and 4 quality warnings, `negative_api` 246:
+none failed; dEQP-GLES2 `texture` 783 and the 24 known failures. Games, `e3` / `f1` in turn, one boot: Quake III 112.1, 111.8 / 112.5, 111.4, 111.3 fps, with 4x MSAA 109.3, 109.3 /
+109.2, 109.0, Doom 3 32.6 / 32.5, 32.5: no difference beyond the runs' own.
+**Another older fault, found and fixed 2026-12-26 (not released yet): a frame of the 4x MSAA default framebuffer rendered in two parts lost its samples' colours.** Depth and stencil were kept for all four samples across a mid-frame
+flush (`job.c`'s `zs_save`), the colour only resolved, in the bitmap, and loaded back from there the same for all four: what was drawn later over partly covered pixels left some of the old colour there. Any mid-frame flush did it:
+`glReadPixels`, `glFlush`, `glFinish`, a framebuffer object drawn between two parts of the screen's frame, 1,016 deleted blocks (`V3D_RETIRE_MAX` less 8: how dEQP-GLES31 `multisample` showed it, with a 4x context, never run before).
+Now a job that drew and ends before its frame stores the four samples too, beside the resolved picture (`ms_get`: 16 bytes a pixel, taken at the first such flush), and the frame's next job loads them (`ms_load`), unless the
+bitmap is newer: another context rendered into it (`bitmap_rendered`, a list of 16 in the library base), or a blit by the CPU wrote it (`ogles2_fbo_write`). What a program draws into its own bitmap between two such parts is lost
+(between frames it stays): the header says so.
+*A second fault behind it:* 16-bit depth of a multisampled framebuffer lost single samples when loaded back, on triangles' edges (28 of 60 random scenes, 96 pixels at 256x128), on the screen and in framebuffer objects. The stored
+depth is right; it is erratum GFXH-1918: early Z can load wrong depth for an odd size, which the library knew, and for 16-bit multisampled depth, which it did not. Early Z is off now for a job that loads such depth
+(`emit_state_all`, from its first draw, so in the draws and the render list alike, as Mesa's `v3d_update_job_ez`; for odd sizes too, where only the render list had it off).
+*Checked:* `m6_msaa`'s new `samples` draws random scenes whole and in parts (four kinds of flush, depth 24, 16, 32 and 0, four sizes, framebuffer objects too) and compares to the bit; `outside` checks what others write into the bitmap.
+Without the first fix up to 231,609 pixels differ, without the second up to 50, now 0.
+*Cost* (`e2` against `d1`, us a frame): a frame in one part, and any without MSAA, as before (1280x720 with 4x: 6.0 ms); a 4x frame's every further part about 1.2 ms more at 640x480, 3.6 to 4 at 1280x720, 8 to 9 at 1920x1080.
+**Results so far (2026-12-23, this commit's library, `c4`):** `m5-1` 293 PASS, `m8-5` 458 PASS (`results/ogles2-m8-5-20261223-190112`). dEQP-GLES3 `pbo` 54, `read_pixels` 48, `samplers` 42,
+`color_clear` 19, `depth_stencil_clear` 11, `multisample` 32 (32 not supported), `lifetime` 58, `fragment_out` 940, `ubo` 2,357, `buffer` 695, `draw` 323, `transform_feedback` 987 (333), `negative_api` 314;
+with the guarded build `fbo` 2,025 (44; 6 quality warnings), `texture` 5,831 (64), dEQP-GLES31 `fbo` 110 (8), `srgb_texture_decode` 7 (14): none failed, no guard report.
+On `c4` also (2026-12-23): dEQP-GLES2 `fbo` 709 (4 quality warnings), `buffer` 49, `draw` 101, `vertex_arrays` 571, `read_pixels` 8, dEQP-GLES3 `vertex_arrays` 1,005, `shaders-texture_functions` 586: none failed;
+dEQP-GLES2 `texture` 783 and the 24 known failures, the same as on 2026-12-22.
+On the next library, `d1` (with the large buffers' copies above; 2026-12-26, one boot, `results/ogles2-m8-2c-20261226-125001` to `ogles2-m8-3c-20261226-133200`), every listed case run, in brackets the unsupported: dEQP-GLES31
+`texture` 2,048 (521), `stencil_texturing` 14, `copy_image` 1,466 (84; a sample, every 8th case), `ubo` 836, `draw_indirect` 203 (18), `compute` 195, `image_load_store` 747, `ssbo` 2,061, `fbo` 110 (8),
+`vertex_attribute_binding` 31; dEQP-GLES3 `vertex_arrays` 1,005, `buffer` 695, `draw` 323, `transform_feedback` 987 (333), `instanced` 45; dEQP-GLES2 `vertex_arrays` 571, `draw` 101: none failed.
+With `MSAA=1`: dEQP-GLES3 `multisample` 48 (16), dEQP-GLES31 `multisample` 3 of 8: the 4x MSAA fault above, the same five on `c4` and on the published 1.0.4-beta2.
+On the next library, `e2` (the 4x MSAA fixes; 2026-12-26, one boot, `results/ogles2-m8-2c-20261226-154528` to `ogles2-m8-3c-20261226-163212`), none failed. With `MSAA=1`: dEQP-GLES31 `multisample` 8 of 8, `sample_shading` 20 (8),
+`shaders-sample_variables` 143 (64), `shaders-multisample_interpolation` 127 (42); dEQP-GLES3 `multisample` 48 (16), `color_clear` 19, `depth_stencil_clear` 11, `fragment_ops` 3,171 (3), `read_pixels` 48, `occlusion_query` 62,
+`polygon_offset` 20, `dither` 20, `rasterization` 108 (2 quality warnings: lines in single-sampled framebuffer objects, the same two on `d1`), `rasterizer_discard` 51, `primitive_restart` 504, `shaders-discard` 25, `shaders-fragdepth` 18, `clipping` 602. Without: dEQP-GLES3 `fbo` 2,025 (44; 6 quality
+warnings), `fragment_ops` 3,174, `draw` 323, `multisample` 32 (32), `depth_stencil_clear` 11, `read_pixels` 48, dEQP-GLES31 `fbo` 110 (8). `m6-10` 270, `m5-1` 293, `m8-5` 469 PASS, no FAIL.
+*Games, `d1` against `e2`* (`Buffers` 1): Quake III 113.3 and 113.3 fps before, 113.3 and 113.0 now; with `MSAA=1` 110.4 before (the first run, 78.1, had one frame of 3 s), 110.1 and 110.3 now, its samples kept; Doom 3 32.5 and 32.6.
+*Games, `c4` against `d1`* (`Buffers` 1, twice each): Quake III 111.9 and 111.7 fps on both; Doom 3 32.6 and 32.5 before, 32.4 and 32.5 now.
+*Speed, `ea2e2dd` against `c4`:* `drawbench MS=100`, six layouts of each, five boots, 29 tests: -0.6% on average (faster), every one within its spread but `glUseProgram` (-2.8%) and `glBufferData_960B`
+(+1.3% +-0.5, 7 ns: the usage it now keeps; left so). The 2 to 5% that single builds showed for `draw_client_arrays` and `glBufferSubData_960B` were code placement (+0.1%, +0.7%). Quake III `four` (`m6-5`,
+640x480, 1260 frames, twice each) 113.7 and 113.4 fps before, 113.7 and 113.6 now; Doom 3 `demo1` (1280x720, 2148 frames) 32.3 and 32.4 before, 32.4 and 32.5 now. Games that do none of the changed calls keep their speed.
+The station has `ENVARC:OGLES3/buffers` 3 (since 2026-12-21): flips at the refresh, so every timedemo shows 60 fps; `SetEnv OGLES3/Buffers 1` before benchmarks (RAM only).
+**Different builds of the library loaded one after another in one boot crash the A1200: Emu68 1.1.0-beta.1's (2026-12-21) JIT, not the library.** `Avail FLUSH`, another build copied to `LIBS:`, `drawbench MS=100`, six builds in turn:
+a crash within a dozen runs in nearly every boot (`SysBase` read as 0 in `ogles2_log`; exec's free lists with nearly all memory allocated). The builds load at the same address, and the flush LoadSeg asks for leaves translations of the
+one before in use. With `EmuControl NOCACHE SILENT` and `EmuControl CACHE SILENT` after each copy, which empty the JIT cache (52,568 units -> 1,939), 24 runs in two boots and no damage; with `CACHE` twice instead, the crash as before.
+A soft flush switched off (JITCTRL bit 0) does not help. For tests: empty the cache so after every change of library, or reboot; one build alone is safe (150 loads).
+**The base vertex of GPU-written indices (fixed 2026-12-21; not released yet):** `gpu_elements` (32-bit indices a
+compute shader or transform feedback wrote, read where they lie) put the base vertex into INDEXED_PRIM_LIST's index
+offset, which on V3D 4.2 is a byte offset into the index buffer (Mesa's `v3dx_draw.c`: `index_offset = start *
+index_size`; the base vertex in packet 43, BASE_VERTEX_BASE_INSTANCE, "for the next draw call only"): a draw with
+base vertex 4 read the indices 4 bytes on. Now its index offset is 0 (its address the indices' own) and `draw_arrays`
+writes packet 43 before the draw (`base_vertex_packet`, out of line; `draw.o`'s inlining unchanged, `nm`). The other
+paths were right: CPU copies are rebased, indices read in place fold the base vertex into the arrays' addresses,
+the indirect draws take it from the GPU's command. `m8_draw`'s `test_gpu_written`: `glDrawElementsBaseVertexOES` of
+the compute shader's indices 3-5 with base vertex 4, the same instanced twice, then without it (nothing drawn: one
+draw's only). On the A1200: with 2f97b56's library the first two FAIL (`results/ogles2-m8-5-20261221-211644`), with
+the fix `m8-5` 431 PASS (`-212031`); dEQP-GLES31 `draw_base_vertex` 114, `draw_indirect` 203 and 18 not supported,
+dEQP-GLES3 `draw` 323, none failed; drawbench rebooted, 2f97b56 against the fix, A B B A: every test within -2.5% to
++5.2% both ways (`glBufferSubData_960B` +5.2%, its code untouched: placement), `draw_same` +0.8%.
+**(4) and (2b) looked into (2026-12-21; drawbench rebooted before each run, three paddings a build, two runs each):**
+*(4), uniforms.* The stream is not the cost: new test `draw_lit_matrix` (a matrix, a normal matrix, four lights; both
+vertex streams, about 105 words, written again each draw) under the PC sampler: about 7 ns a word (estimated from the
+samples), not the 48 of the port's probe P log. Tried and dropped: the constants from a template and the constant buffer
+words in runs (`draw_lit_matrix` +1.3%). The cost was the upload: `set_uniform` called `ogles2_cbuf_set` for each word.
+Now floats are written directly, a stage's version moved once a call (`program.c`): `glUniformMatrix4fv` 682 -> 527 ns
+(-23%), `glUniform4f` -7.5%, `draw_lit_matrix` -2.9%, `draw_matrix_pointers` -2.6%, the rest within noise. The new loop
+against the old on the PC: 300,000 random uniforms, no difference. On the A1200 with it: `m5-1` 293 PASS, `m8-5`
+431 PASS, dEQP-GLES3 `uniform_api` 2,181 of 2,181 (`results/ogles2-m5-1-20261221-234227`, `ogles2-m8-5-20261221-234327`,
+`ogles2-m8-2c-20261221-234843`). The station went off the network at 23:14 during a benchmark's reboot (a power cycle; not known why).
+*(2b), the static buffers' cost to other draws: real, left.* Without that work draws from other buffers are about 2.5%
+faster (`draw_same` -2.4%, client arrays -2.6%), static ones 8-21% slower. It is the in-place index decision (without it
+`draw_same` -2.2%, the scene tests +14%), not the kept copies' check (without it `draw_same` +0.3%, the scenes +6%).
+Tried and dropped: `copy_array`'s static branch out of line (static draws 5-7% slower, the others no faster); the
+decision behind one test and out of line (`draw_same` +5.6%, `draw_static_indexed` +5.7%; 8 of 12 runs).
+**Uploads timed only with a probe (2026-12-18):** `glBufferData`, `glBufferSubData`,
+`glTexImage2D` and `glTexSubImage2D` read the timer twice at every call, for the log's upload totals, as the draws
+did; now only with `W` or `P` (`ogles2_upload_timed`), and without them the log's closing line gives the draws'
+count alone. The other reads stay: about 8 a job (job.c) and 4 a swap (frame.c, display.c), a few us a frame, and
+the lines printed without a probe need them. On our A1200 (`ogles3.b0` against `c0`, rebooted, A B B A):
+`glBufferSubData_960B` 0.56 -> 0.39 us (-30%), `glBufferData_960B` 0.65 -> 0.50 (-23%), `frame_mix` +2.4% fps,
+the draw tests -2.3% to +3% (their code unchanged: placement); in one binary `W` puts back 0.17-0.19 us a call.
+`m8-5` 428 PASS (`results/ogles2-m8-5-20261218-123233`). Doom 3 (dhewm3, `demo1` timedemo, one run each, `c0` then
+`b0`): 2148 frames in 67.1 s, 32.0 fps both; 28109 against 28103 us between swaps (its uploads 604 us a frame): no
+difference a run shows.
+**Next here:** (1) and (2) are done (above, commit `03bccf8` on `es32`): a test build for the port, whose frames are
+mostly static meshes; (2b) the ~2% they cost the other draws (`draw_arrays`' spills; looked into 2026-12-21, left, below); (2c) `gpu_elements`' base vertex
+(above; fixed 2026-12-21); (3) `draw_same`'s 5%: the clock reads only with a probe (above, committed); the fragment stream's reuse set aside, no
+gain against 1.5 measurable (the sampler: placement, not the work); (4) the uniform stream's cost a word (~48 ns; 2026-12-21: about 7, below). For the port, no library change:
+a window that is all of a screen of its own (no copy, `window_is_screen`), and its framebuffer object drawn before the
+default framebuffer's first draw (two jobs a frame, not three).
+
+**Release 1.1 (2026-12-26, the user's request; tag `v1.1` on `es32` and a GitHub release with the six archives and `SHA256SUMS`, the latest one now; on 2026-12-27 `es32` was renamed `main` and made the default branch in place of `gles3`, see §1):** the library 1.3 (26.12.2026), all of `es32`'s work since 1.0.3; the compiler unchanged (1.1, its binary and every shipped shader
+the same files as beta2's). `release/ReadMe` section 1 is one "New in 1.1" for a user of 1.0.3 (the two betas' lists in it), with the one change to know (RGB565, RGBA4 and RGB5_A1 given as bytes are 16-bit in ES 3 contexts);
+`README.md`, the guide (texels in the format's own type, the prepare tags) and the autodoc (texture formats, `OGLES3OpenVersion(1, 3)`, conformance, what brings `auto` to three buffers: the blits left to the CPU) follow.
+`build_release.sh dist sdl`: the six archives in `release/dist/`, beta2's gone from there.
+**Tested on the A1200 from the archives** (`tests/a1200/out/rel11/`, not in git): the demos zip with no ogles3.library in `LIBS:` (the one in its `libs/`): five demos, 0 frames dropped. The user archive unpacked with its LhA, `Execute
+Install-ogles3 ALL`, the installed file compared with the archive's; the nine examples: every context freed to 0 bytes of GPU memory, 0 dropped. Frames a second, FRAMES=600, beta2 and 1.1 in turn, three runs each: boing2026-ogles3
+34.1 / 33.9, boing2026 57.7 / 56.8, boingocean-ogles3 49.6 / 49.2, boingocean 54.6 / 54.6, juggler 85.7 / 84.7, Boing Fluid Storm 41.5 / 41.6, Boing Swarm 100.2 / 97.7: the last looked like 2% lost, but beta2 itself
+gave 97.2 to 100.4 from one load to the next (six other builds in turn: 96.9 to 100.2). The SDL archive's `sdl2_sprites` 59.0 and `sdl3_gles2` 59.5 fps.
+Packages with the installed 1.1 (its line in each log): `m5-1` 293 PASS, `m6-6` 391, `m6-8` 121, `m6-10` 270, `m7-2` 66, `m7-3` 105, `m7-4` 129, `m8-5` 480, `m8-7` 10, no FAIL; `m8-6` as before; `m8-4` 14 and its 2 known failures;
+`m9-1` 3 and `m8-1` 1,234 with its 7 known failures (both rebuilt; the older `m8-1`'s `m8_draw` still wanted three buffers for frames of only a blit, 3 failures more). Games, beta2 / 1.1: Quake III 111.4, 111.5 / 112.5, 112.8, 112.8 fps,
+with 4x MSAA 109.5, 109.0 / 110.3, 110.1; Doom 3 32.0 / 32.5, 32.4.
+Stopped with Ctrl-C, `juggler-ogles3` and `boingswarm-ogles3` still do not free their contexts (as in 1.0.3; the other three demos do): in both ReadMes now, not fixed.
+*Traps:* a comparison that ends on the old library leaves it in `LIBS:` (a whole round of packages ran on beta2 and was thrown away: the script now compares the installed file first); `m9-1` opens its own `libs/` on purpose, so its package
+must be built with the library under test; the first program to start the compiler in a boot fails "destroy returns the memory" by the compiler's 27.9 MB. Not run: the whole dEQP lists on 1.1 (the last whole ones: 2026-12-12).
+**Release 1.0.4-beta2 (2026-12-18, the user's request; tag `v1.0.4-beta2` on `b5915fc` and a GitHub pre-release with the six archives and `SHA256SUMS`, 1.0.3 still the latest):** the library 1.3 (18.12.2026;
+the number kept, the user's choice: an installed beta1 1.3 wins over a program's own beta2 1.3, `OGLES3Open`; the
+installer replaces it whatever its version) with the draw path's work since beta1 (`2ba5bb7`, `03bccf8`, `724d7a4`,
+`1985c46`, `b661060`: index ranges kept by block, a VAO bind without a copy, static indices read where they lie, static
+arrays' copies kept, no timer reads in draws and uploads, the init line's date and release); the compiler unchanged
+(1.1). `release/ReadMe` section 1, `README.md` and the release texts renamed. `build_release.sh dist sdl`: the
+archives in `release/dist/`. Tested before the build: dEQP-GLES3/31 buffer, draw and vertex array groups with
+`2ba5bb7` only; `m8-5` with each later change; Quake III and Doom 3 with `2ba5bb7`, Doom 3 with `1985c46`. **Run on
+the A1200 from the user archive** (2026-12-18, 1.5 in `LIBS:`; `tests/a1200/out/beta2/`, not in git): unpacked with its
+LhA (311 files OK), `Execute Install-ogles3 ALL` (`ogles3.library 1.3 (18.12.2026)`, `v3dglslc3 1.1`), the nine
+examples from its drawer (FRAMES=300; `triangle` and `cube` ended by Ctrl-C): boing2026-ogles3 34.2 fps, boing2026
+58.1, boingocean-ogles3 49.9, boingocean 55.2, boingswarm-ogles3 102.4, juggler-ogles3 86.5, BoingFluidStorm 49.2;
+the log's one init line "1.3 init (18.12.2026, release 1.0.4-beta2)", nine contexts each freed to 0 bytes of GPU
+memory, no frame dropped (two `aglCreateContext2` failures: boingswarm's 16-bit modes tried first, as it should); then
+`m9-1` 3 PASS (`results/ogles2-m9-1-20261218-163224`) and `m8-5` 428 PASS (`-163251`) with the installed library.
+Then dEQP (`m8-2c`, `m8-3c`, the bridge compiling; the installed beta2 in each log), the groups of 2026-12-16 again:
+GLES3 `vertex_array_objects` 10, `default_vertex_array_object` 1, `buffer` 695, `draw` 323, `instanced` 45,
+`primitive_restart` 504, `lifetime` 58, `vertex_arrays` 1,005; GLES31 `vertex_attribute_binding` 31, `draw_base_vertex`
+114, `draw_indirect` 203 and 18 not supported: 2,989 passed, none failed, as with `2ba5bb7`
+(`results/ogles2-m8-2c-20261218-165110` to `ogles2-m8-3c-20261218-170404`).
+**Release 1.0.4-beta1 (2026-12-10, the developer's request; tag `v1.0.4-beta1` and a GitHub pre-release):** the library
+1.3 (10.12.2026) with the fix below, `auto` without the loading frames and `OGLES3Open`'s newer library; the
+compiler unchanged (1.1). Install-ogles3 checks for 1.3. `build_release.sh dist sdl`: the archives in `release/dist/`.
+Run on the A1200 from the user archive, 1.0.3 in `LIBS:`: `m9_tilestate` PASS, all nine examples, every program from
+`shaders/`, no reset, no dropped frame; they take their own 1.3, but for the prebuilt Boing Fluid Storm, linked with the older SDK
+(the installed 1.2). **Found, not new:** `juggler-ogles3` stopped by Ctrl-C does not close its context (20.8 MB of GPU memory and the
+library stay until a reboot), the same with 1.0.3; `boingswarm-ogles3` seemingly too (36.5 MB). Ended by FRAMES they return all. Not run: the demos, SDK and
+SDL archives.
+**README.md's front (2026-12-27, the user's request):** begins with OpenGL ES 3.2's features (a table by feature, what 1.0 had
+already, what is not there, a geometry shader), since this is the first release on `main` that has them; they came in 1.0.1, which
+the text says. Its counts taken anew from the sources: 314 functions of ES 3.1 (`gl31.h`, none missing, no stubs) and 112 more (the "366" was wrong),
+83 extensions in a 3.1 context (57 in 1.0), 53 in a 2.0 one. The shader and the calls it shows compile (`v3dglslc`, the 1.1 SDK).
+**The 1.1 archives made again with corrected texts (2026-12-27, the user's request: "update all that needs updating"):** the guide
+said there were no geometry shaders (twice), that shaders are GLSL ES 1.00 only, that ETC1 is decoded at upload and framebuffer objects
+have no MSAA; it named `libs/v3dglslc` and a cache with no drawers. It now has OpenGL ES 3.2's features (section 2, and the rules for an
+assistant) and collects a program's binaries from `T:` with the `OGLES3Cache:` assign away (flat there, `compiler.c`; from the code, not run: the
+A1200 was off). `ogles3.doc`: `GL_VERSION`'s 1.3, what of ES 3.2 is missing, the hash with a geometry shader, float targets and their
+`glReadPixels` in 3.x contexts. `release/ReadMe`, `ReadMe-SDL`, `docs/SDL.md` (full screen has no copy; ES 3.x goes to ogles3), the bug report form
+(it asked for ogles2's log), `CONTRIBUTING.md` and `CLAUDE.md` (ogles2's names; the repositories are public). Compared file by
+file with `v1.1`'s: only these texts differ, the library, the compiler, the programs and the headers are the same files; the demos zip has no change and
+was kept. The five archives and `SHA256SUMS` replaced in the GitHub release; the tag `v1.1` stays on `b73c141`.
+
+**The binner's tile state address (`ogles2`'s GitHub issue 7; fixed 2026-12-10,
+released in 1.0.4-beta1).** `V3D_T0QTS_ENABLE` was byte-swapped twice, so the GPU never took our tile state buffer:
+it kept the last address another program had enabled (and wrote over that program's memory), or used
+physical address 0. Now it is bit 1, and after each binning `v3d_wait_binning_timeout` parks the binner at
+address 0 with a binning without draws (about 1 us; 12 KB a context), so that a program whose driver still
+has the fault (MiniGL 29.1, older releases of ours) does not write into our memory after it is freed. The
+same change as in ogles2pi3, whose `docs/DEVELOPMENT_PLAN.md` §13 ("`ogles2` GitHub issue 7") has the
+measurements, the choice and the runs. It matters more here: without the fix a frame of more than 43,008 tiles
+(layered or attachment-less framebuffers) reaches, from address 0, Emu68's copy of the Kickstart (read from
+the sizes, not measured). Run on the A1200: `tests/m9_tilestate` (package `m9-1`, results
+`ogles2-m9-1-20261210-142003`) PASS, and with the library built as 1.99 dEQP-GLES31 `fbo` 110, `geometry_shading`
+198 and dEQP-GLES3 `multisample` 32, `fbo` 2,025 passed (6 quality warnings), as in their last runs.
+**The rest of dEQP-GLES3 and -GLES31 with the library 1.3 (2026-12-10 to 12-12, the developer's request; paused twice by
+the developer):** packages `m8-2c` and `m8-3c` built from `bc741cf`, every program compiled on the PC through the bridge,
+the 1.3 in the packages winning over the installed 1.2 (each log: "ogles3.library 1.3 init"), every must-pass group but
+the five above, `copy_image` in parts (a line a group, the failure's log, the freeze's and the reruns' in
+`tests/a1200/results/deqp-rest-20261210/`; the lists and the driver in `tests/a1200/out/deqp-rest-20261210/`, not in git). No GPU reset, no dropped frame. With the five groups above: **dEQP-GLES3 whole 44,281 passed, 1 failed, 473 not
+supported, 11 quality and 2 compatibility warnings; dEQP-GLES31 whole 30,334 passed, 7,468 not supported, none failed.**
+Every group as in November's runs (2026-11-17 to 11-19) but for:
+- the 93 sample shading cases fixed on 2026-11-19 (`shaders-sample_variables` 143 and `shaders-multisample_interpolation`
+  129 passed now, none failed), first run whole here;
+- `texture.format.unsized.luminance_alpha_cube_pot` (`ogles2-m8-2c-20261211-193417`): one face wrong by up to 193, the
+  others right, 2 hours into the run: the intermittent failure of 2026-10-30 (below, "Intermittent, not reproduced"), the
+  same case and the same difference, seen then with the old library. The 150 cube format cases alone three times after
+  the run: 146 passed, 4 not supported, each time. So not the fix's, and ogles2pi3's `la88_cube_pot` of 2026-12-10 is
+  most likely the same fault.
+
+One freeze of the whole A1200 (18:59 on 12-11, off the network too, back 15 minutes later after a reset) in `shaders-random` at case
+1,468 of 1,829, the log ending inside a compile (the shader compiled, the program not), as the 2026-11-18 freezes did with
+the old library; the group again: 1,829 passed. After that reset `core3.library`'s service was not running ("Core 3: off,
+no Core 3 service"): dEQP-GLES31's `shaders-builtin_functions` checked its values on the m68k, 52 minutes against 13,
+with the same counts. Not run: the demos and games with this library.
+
+**Screen buffers from ogles2pi3, for release 1.0.3 (planned 2026-12-07, approved by the
+developer; steps 1 to 5 done the same day; released as `v1.0.3`).** Optional double
+and triple buffering on the library's own screen and in a window that is all of its private screen (SDL2's full screen), without tearing and at nearly one
+buffer's speed: `OGLES3_CCT_PISTORM_BUFFERS` 2 or 3, `ENV:OGLES3/Buffers` 1, 2, 3 or `auto` (one
+buffer, three once the renders are long). The plan, with the differences to ogles2 (above all
+`glBlitFramebuffer` into the screen, a CPU write outside any job, and `ogles2_log_hold`), the five
+steps and the tests, is in ogles2pi3 (branch `ogles2pi3-beta`), `docs/DEVELOPMENT_PLAN.md` §13,
+"Plan: the same for ogles3"; how it works and what was measured in its §7.2, from "Page flipping
+revisited" on. The code to port is ogles2pi3's `bb31837`. Decided: one buffer stays the default
+(`auto` as the default later, in both libraries together); release 1.0.3 with `v3dglslc3` unchanged, as
+1.0.2, and the library 1.2 (first planned as still 1.1; changed the same day, "The library is 1.2" below); test builds may go into the A1200's `LIBS:`, the installed
+library kept beside them.
+**Step 1, two and three buffers (2026-12-07, built and run on the A1200):** ogles2pi3's
+`bb31837` without `auto` (step 3) and without its backends: `display.c` (the buffers, the flip task,
+`flip_shown`, the lock spared during a flip), `job.c` (`ogles2_display_ready` before the submission
+lock, `sb_drawn`, `ogles2_job_render_done`), `frame.c` (the swap; `set_window` takes the buffers
+down and makes them again), `context.c` (the tag; another value than 1, 2 or 3 is `BAD_TAGS`),
+`copy.c`, `<libraries/ogles3.h>`. `ENV:OGLES3/Buffers` takes 1, 2 or 3 (`auto`:
+step 3). `probe_bitmap` now keeps `d->bprow`, which `open_buffers` compares with. Taken from
+step 2 already, because the test package `m6-9` is a sync build: `flip_call` holds the log's file
+(`ogles2_log_hold`) while it locks the next buffer and while `ChangeScreenBuffer` runs, and releases
+it under `Forbid`, so that the flip task writes no file; a spared lock neither holds nor releases.
+`m6_vsync` has ways 9 (three buffers) and 10 (two), a preserved colour read back through three
+buffers, and `BUFFERS 4` refused. Both builds without new warnings, 777,364 bytes (sync 777,504).
+**On the A1200** (Pi 4, stock VideoCore.card 2.0 `99455de`, 640x480 at 60 Hz; the test libraries in
+`LIBS:`, the installed one put back after and compared, its copy `LIBS:ogles3.library.kept-20261207`
+left for the next steps): `m6-9` with the sync build (`ogles2-m6-9-20261207-141520`) and the normal
+one (`-141608`): ways 9 and 10 60 fps, both checks PASS, no flip refused, the HVS saw every flip it
+was asked about, in way 9 415 of 422 locks spared. `m8-5` without the setting, sync build: 351/0
+(`ogles2-m8-5-20261207-141745`), as 1.0.2. A
+window that is all of its screen (SDL2's full screen) and `set_window` with buffers: step 5.
+**Open, one buffer a little slower with vsync off:** way 5 2,298-2,329 fps against 1.0.2's
+2,403-2,408 (`-141655` and repeats in turn), 4 %, 19 us a frame; ways 6 and 8 60 fps in both. By the
+log (`-141608`, `-141655`) 16 us of it are CPU work before the flush, code this step did not change.
+Tried in scratch builds, not kept: `OGLES3Display` padded so that the context's later fields keep
+their places in the cache lines, 2,360-2,368; the display at the context's end and every other field
+at 1.0.2's offset, 2,332-2,340. So the fields' places are part of it at most; the cause is not
+found. With step 2's library one run each, 2,363 against 2,394 (1 %); step 3's 2,372 (one run). To be judged by Quake III and
+the demos with one buffer against 1.0.2 (step 4).
+**Step 2, the CPU's paths (2026-12-07, built and run on the A1200):** `ogles2_display_write`
+(`glBlitFramebuffer` into the screen) waits for its buffer (`ogles2_display_ready`, with the shown
+picture for a preserved colour) and sets `sb_drawn`, so a frame of only a blit is flipped. What the
+CPU wrote there (the blit, the preserved colour's copy) is marked (`cpu_dirty`); a job's cache clean
+clears the mark, else `ogles2_display_clean` cleans before the swap shows it and before
+`ogles2_display_read` invalidates the lines; one buffer's blits too. The log's hold was done in step
+1. `m8_draw`'s new `test_screen` (in `m8-5`; about a minute on a 640x480 screen; `ENV:M8_SKIP
+screen`): one, two and three buffers, the colour preserved and destroyed, 30 checks, most of them
+of the bitmap on display: frames of only a blit; a blit, read back, and a draw over it; a job with
+storage buffers; preserved also a scissored blit, and `glReadPixels`, a blit and
+`glCopyTexSubImage2D` right after a swap. **`m8-5`, sync build: 381/0**
+(`ogles2-m8-5-20261207-143945`); the control, step 1's library, fails the blit-only and scissored
+blits with 2 and 3 buffers (`-143702`). `m6-9`, normal build: ways 9 and 10 60 fps, both checks PASS
+(`ogles2-m6-9-20261207-144235`; 1.0.2 beside it `-144321`). **The developer watching ways 9 and 10
+in turn (2026-12-07, this library, 60 fps in every run): no tearing in either; 10 (two buffers) a bit
+better than 9 (three), but difficult to see.** Why is not looked into; three and two to be compared
+again in step 4, with renders that take longer.
+**Found by step 2's checks, a bug of the releases up to 1.0.2, fixed:** a fragment shader's writes to storage
+buffers, atomic counters (and images, by the same flag) were lost in a frame that followed a render
+left running: finishing that render (`job.c`, `after_render`) cleared `job_storage`, by then the open
+job's, which was then left running too and its caches never cleaned. Now cleared only with the
+submission lock held, by the storing job's own render. 1.0.2 loses the first of four frames' 4,096
+counts, with one buffer (`ogles2-m8-5-20261207-144110`, 378/3; `-143537` this library before the
+fix). For 1.0.3's "New in".
+**Step 3, `ENV:OGLES3/Buffers auto` (2026-12-07, built and run on the A1200):** as in ogles2pi3: one
+buffer; at every fourth swap the flip task looks once, 3/4 of a refresh after the render's start,
+whether it is still running; when four of the last eight looks found it so, `aglSwapBuffers` finishes
+the frame and makes three buffers, kept until the context goes or its window changes. One buffer
+stays, with the reason in the log, without VideoCore.card 2.0 and an open gic400.library 1.3 (or
+later ones), or without the task. One rule more than there: a frame with a `glBlitFramebuffer` into the screen
+(`au_blit`, set by `ogles2_display_write`) counts as a look that found the render running, since the
+CPU wrote into the picture on display. The tag has no value for `auto`. Normal build 781,060 bytes
+(sync 781,200), no new warnings. **`m6-9`, normal build** (`ogles2-m6-9-20261207-150406`), all 4
+checks PASS: `m6_vsync`'s new way 11, vsync off, light frames 2,159 fps on one buffer, heavy ones of
+49 ms bring three, light ones then 61 fps, 64 squares of a preserved colour kept through the switch;
+the switch took 16 ms (25 ms in `m8-5`). **`m8-5`, sync build: 384/0** (`ogles2-m8-5-20261207-150506`),
+with `m8_draw`'s new `test_screen_auto`: light frames keep the one bitmap, frames of only a blit have
+another on display from the 18th on, all 40 blits kept. The control, step 2's library, fails the
+blits' switch alone (`-150640`, 383/1). Not run: the cases where `auto` keeps one buffer for want of
+the card, gic400 or the task.
+**Step 4, regression and speed (2026-12-07, done: no check lost, three buffers within 3 % of one under
+60 fps, no tearing seen; stock VideoCore.card 2.0 `99455de`; Quake III with step 3's library, the rest
+with the rule added below):**
+- **Quake III** (`m6-5`, 1920x1080, the whole timedemo `four`, 1,260 frames; `Run-M1` now also finds
+  the game in `Stuff:Quake3-GLES3`), two runs each in turn: 1.0.2 47.8 fps, one buffer 47.7 and 47.8,
+  three 44.9, `auto` 44.7 (it switched at its first four looks; the switch 106 ms, once); with 4x
+  antialiasing one 43.1 (one run; the other, 37.1, has a single frame of 3.5 s, its cause not looked
+  into), three 41.6, `auto` 41.4. So one buffer is as fast as 1.0.2 in a game, whatever `m6_vsync`
+  shows with vsync off (step 1's open point).
+- **Three buffers' 6 % are the refresh's limit:** frame by frame (`SPEEDS=1`,
+  `ogles2-m6-5-20261207-155044`, `-155259` one, `-155151`, `-155406` three), in groups of ten, 89 % of
+  the added time is in the 520 frames that one buffer draws faster than 60 fps (13.5 ms, three 16.4).
+  In the other 740 three are **1.0 % slower**, within the 3 %. A perfect queue of three buffers fed
+  with one buffer's times gives +6.9 % in all, measured +6.7 %.
+- **The developer watching Boing 2026 full screen at 1280x720 (2026-12-07), 30 s each, one and three
+  in turn, twice: tearing with one buffer both times, none with three**; 36.2 fps against 35.9. Boing
+  Ocean 21.0 against 20.9.
+- **The demos against 1.0.2**, 300 frames, two runs each (`ogles2-demos-20261207-163949-fullscreen`),
+  fps with 1.0.2, one buffer, three, `auto`: Boing 2026 at 1280x720 35.9, 35.9, 35.6, 35.5; at 640x480
+  35.9, 35.8, 35.6, 35.5; Boing Ocean 21.0, 21.0, 20.9, 20.8; at 640x480 53.2, 53.1, 52.7, 52.4. Three
+  cost 1 % at most, `auto` 1.4 % with its switch.
+- **The GLES2 regression set and `m8-5`**, with `ENV:OGLES3/Buffers` 1 and 3 (`-163345` to `-163810`):
+  `m5-1` 257, `m6-6` 391, `m6-8` 121, `m6-10` 210, `m7-2` 66, `m7-3` 105, `m7-4` 129, the corpus `m2-5`
+  0 failed, `m8-5` 386. Only `m8-5` has screens of its own; the others' windows and bitmaps ignore the
+  setting. In the first pass `m5-1` and `m6-6` failed "destroy returns the memory" (27.9 MB): with the
+  test shaders not yet in `T:` the compiler starts inside the check and stays loaded. 1.0.2 fails it
+  the same way, and both libraries pass with the shaders there.
+- **dEQP-GLES3 `fbo` full screen**, 2,075 cases, three buffers (`ogles2-m8-2-20261207-164800`) and one
+  (`-165535`): 2,025 passed, 6 quality warnings, 44 not supported, none failed, every case the same in
+  both.
+- **`auto` missed the demos, one rule more (2026-12-07, the developer's decision; ogles2pi3 has the
+  same gap, not changed there):** it timed only the render of the screen, and Boing 2026 and Boing
+  Ocean draw their long passes into textures and end with a short one, so it kept one buffer ("0 of 75
+  frames looked at") though that tears. Now, without vsync, a frame longer than a refresh counts as a
+  look that found the render running (`ogles2_display_auto_look`, `frame_us`); faster ones keep one
+  buffer, and with vsync the screen's render starts at the refresh, so the old rule stays. Normal build
+  781,168 bytes (sync 781,308). `m8-5` **386/0** (`ogles2-m8-5-20261207-162514`; `test_screen_auto` now
+  with vsync, and without it two new checks), `m6-9` 4/0 (`-162411`: light frames 2,117 fps still on one
+  buffer). Both demos switch at their first four looks, in 45 ms. **The developer watching Boing 2026
+  at 1280x720, 30 s each: `auto` (35.7 fps) no tearing, twice; one buffer (36.1) tears; `auto` with
+  vsync (one buffer kept, 30.0) no tearing.**
+- **A program that leaves `ogles3.library` open keeps the old build in memory**, whatever is put into
+  `LIBS:` (FBNeo, played during a first regression batch, left it open once a game, it seems; `Avail
+  FLUSH` could not remove it until a reboot). A log that does not begin with "ogles3.library 1.1 init"
+  after a flush shows it. That batch's runs (`-1556*` to `-1612*`) are not used.
+- **The patched VideoCore.card is left out (the developer's decision, 2026-12-07):** it needs the
+  card replaced and two reboots; ogles2pi3 measured the same flips on both cards.
+- dEQP-GLES3 can now run on a screen of its own, where the buffers apply (it drew only in a Workbench
+  window): `m8-2`'s `FULLSCREEN=1`, `--deqp-visibility=fullscreen` (`ports/deqp/src`).
+- The log's "screen buffer 1 at ..., NOT in memory the GPU reaches" was wrong (the screen's own bitmap
+  is in the card's memory, not in the device tree's RAM, and the GPU does write there): removed in
+  step 5.
+
+**Step 5, the texts and release 1.0.3 (2026-12-07, built and run on the A1200):** `OGLES3_RELEASE`
+1.0.3, the library 1.1 dated 07.12.2026, 781,800 bytes (sync 781,940); `v3dglslc3` is 1.0.2's, byte for
+byte. `ogles3.doc` (`ENV:OGLES3/Buffers`, the tag, `aglSwapBuffers`), `<libraries/ogles3.h>`, the
+ReadMe's "New in 1.0.3" (the buffers, the storage buffer fix of step 2) and the texts that name the
+release.
+- **A window changed under the buffers, one bug found and fixed:** `m8_draw`'s new `test_screen_window`
+  moves a context from a Workbench window to one that is all of its private screen, back, and there
+  again, with three buffers and `auto`. The second time the library took the full-screen window for an
+  ordinary one: a copy and one buffer. Once a screen has been through `ChangeScreenBuffer`, its going
+  behind another puts its embedded `BitMap` into its RastPort and RasInfo, the same pixels by another
+  pointer, while its windows keep the first (a program with Intuition alone shows it; without
+  `ChangeScreenBuffer` the pointers stay). `window_is_screen` compared the pointers, now the pixels'
+  addresses (`same_pixels`). The test also sends the screen behind and to the front while the program
+  draws (Amiga+M). **`m8-5`, sync build: 402/0** (`ogles2-m8-5-20261207-180145`; before the fix
+  `-175318`, 394/4: two of the four were the test's own pointer comparison, and its second full screen
+  passed wrongly).
+- **The release's library:** `m6-9` 4/0 (`-180506`; way 5 2,332 fps, so step 1's open point stays as it
+  was). Quake III as in step 4, one run each: one buffer 47.7 fps, `auto` 44.8, three 44.9 (`-180607`,
+  `-180715`, `-180824`). **SDL2's full screen** (`m6-3`, `testgles2` at 640x480): three buffers flip,
+  60.2 fps (`-181026`); one 1,918 (`-180928`).
+- **Quake III's current build costs more with three buffers (2026-12-07, asked by the developer):**
+  `m6-5` still carries the fork's `5e6a9ea` (2026-10-29), so its figures here and in step 4 are that
+  game's. The installed build 298 (`Stuff:Quake3-GLES3`, `quake3-gl2` 1,764,236 bytes), 1920x1080, the whole timedemo `four`,
+  sound off, two runs each in turn (`ogles2-quake3-298-20261207-183247`): 1.0.2 72.6 and 72.5 fps, one
+  buffer 72.5 and 72.3, **three 57.3 and 57.1, `auto` 57.3 twice**; with Paula sound, one run each, one
+  66.7, three 56.4. So 1.0.3 is as fast as 1.0.2 by default, and three cost 21 %: most frames are
+  faster than the 60 Hz refresh, which is their limit.
+- **`auto` stays as it was: one that goes both ways was built, watched and dropped (2026-12-07, the
+  developer's decision).** 1.0.3's `auto` puts 298 on three buffers at its first four looks (the first 16
+  or so swaps, while it loads) and keeps them, 57.3 fps though the game averages 72 on one; the texts
+  say so. The other one, without vsync: three while the frames' average over half a second is over a
+  refresh, else one; from three, one buffer tried for a tenth of a second and kept if the frames are 5 %
+  under a refresh; the three buffers kept, the frames drawn into the one on display, so that only the
+  first change costs 100 ms. Its checks passed (`m6-9` 9/0 `ogles2-m6-9-20261207-190854`, `m8-5` 402/0
+  `-191003`) and 298 ran at 63 to 68 fps (`PROBE=-`: 67.9 `-191615`; one buffer 71.3 `-191508`, 1.0.2
+  70.9 `-191734`), with two to four frames of 36 to 57 ms (`-191349`) that one buffer does not have
+  (`-191917`). **The developer watching 298 at 1920x1080, the demo four times: tearing with one buffer
+  (71.1 fps, `-194803`) and with that `auto` both times (63.2 `-194910`, 65.0 `-195132`, about half of
+  the frames on one buffer); none with three (57.3, `-195020`).** A game around the display's rate
+  tears as soon as `auto` leaves three, so there is no way back.
+- **`auto` leaves loading out (2026-12-08, the developer's request, after 1.0.3; ogles2pi3's
+  `DEVELOPMENT_PLAN.md` §7.2 has the traces behind it):** a frame in which the program made a texture image
+  it did not have, compiled a shader or linked a program (`au_load`) is not looked at, unless 250 in a row
+  do, and one over 100 ms does not count as longer than a refresh. `m6_vsync` way 11 has three checks more
+  (the loading one failed before); all of `m6-9`'s pass, `m8-5` 404/0 (`ogles2-m8-5-20261208-000939`). Boing
+  2026 and Boing Ocean still switch at their first four looks: 35.4 fps against 35.8 on one buffer, 20.8
+  against 21.0 (`ogles2-demos-20261208-000939-fullscreen`). Not run: Quake III 299 with it. **No more work on
+  `auto` (the developer's decision): who sees tearing sets three buffers.** The test programs and the
+  library ran with another name inside (`oglesT.library`, the same length): FBNeo had left the installed
+  one open, and exec keeps one library of a name.
+- **The newer library wins (2026-12-08, the developer's request, after 1.0.3; as `OGLES2Open` in ogles2pi3):**
+  `OGLES3Open` and `OGLES3OpenVersion` (`client/ogles3_open.c`, the import library) read the `$VER` of a copy in
+  `PROGDIR:libs/` or `PROGDIR:` and try it first when its version.revision is above the installed one's (in
+  memory, else `LIBS:`'s file); at the same version the installed one, as before. On the A1200, with libraries
+  built as 1.1 and 1.2 under another name (`oglesT.library`) and a small program: the program's 1.2 before an
+  installed 1.1, also with that in memory unused; the installed 1.2 before the program's 1.1 and 1.2; the
+  program's when none is installed; with 1.1 held open by another program 1.1, and `OGLES3OpenVersion(1, 2)`
+  fails. Programs get it when linked again: 1.0.3's archives in `release/dist/` do not have it (`ogles3.doc`,
+  GettingStarted and the ReadMe say so or describe the next SDK).
+- **`m6-5` has the released build 298** (`ports/ioq3/sources.sh`, `ioq3_game`: its repository's
+  `Quake3-GLES3-298.lha` at tag `build-298`, the shaders with it; the old game's 680 in
+  `tests/a1200/m6-5/cache` removed), and starts from the game's default settings: without a
+  `q3config.cfg` of its own it read the installed game's.
+- **Quake III has the buffers in its menu (2026-12-07, the developer's request; in ioq3-amiga, its
+  build 299, packed with 1.0.3's library and released as `build-299`; `m6-5` has it now: 71.4 fps at 1920x1080,
+  `ogles2-m6-5-20261207-210537`):** System >
+  Graphics > Screen Buffers, `r_screenBuffers`, by `OGLES3_CCT_PISTORM_BUFFERS`. On the A1200 with 1.0.3's library, timedemo `four` at 1920x1080, one run
+  each: one buffer 71.2 fps, two 46.7, three 57.1 (with vsync 57.4), one with vsync 55.3. Changed in the
+  menu to three, two and one, the context made again each time, no flip refused. The package from its own
+  drawer, its library copied to `LIBS:`: all 213 programs from its `shaders/`, 71.2 fps, three buffers 57.1 (640x480: 59.6); the A1200's
+  installed older library (764,736 bytes) ignores the tag, 71.0.
+- **The library is 1.2 in release 1.0.3 (2026-12-07, the developer's decision):** 1.0.1's to 1.0.3's were all
+  1.1, so a program could not tell them apart, and Quake III 299 took an older one in `LIBS:` before its own
+  in `libs/`. New in the import library: `OGLES3OpenVersion(version, revision)`, which passes over an older
+  one as `OGLES3Open` does one of another ABI; `OGLES3Open` is as before (programs built with this SDK still
+  run on 1.1). The compiler has its own revision now (`OGLES3_COMPILER_REVISION`, 1), so `v3dglslc3` stays
+  1.0.1's byte for byte, and the caches with it. (`OGLES3_VERSION` on a program's compile line, as the autodoc
+  had it, never did anything: the opener is in `libogles3.a`.) Quake III asks for 1.2, else takes what there
+  is. All of 1.0.3's archives and 299 rebuilt. On the A1200 with 1.1 (19.11.2026) in `LIBS:`, 299 from its own drawer,
+  1920x1080: its own 1.2 loaded, three buffers 57.2 fps, one 70.7; with 1.1 held open by another program, 1.1
+  and no buffers, 69.0; with 1.2 in `LIBS:` and none in `libs/`, three buffers 57.4. Not run: the rest of the test set with the rebuilt library, whose only
+  change is the number.
+- **The test packages put the installed `OGLES3Cache:` back (2026-12-07):** the 22 `Run-M1` scripts that point it
+  at their `cache/` removed the assign at their end, so until a reboot the station had none; now
+  `SYS:OGLES3Cache` (Install-ogles3's) is assigned again if it exists. The lines were tried on the A1200 by
+  themselves. A run stopped halfway still leaves the package's.
+- Not run: SDL2's own change between window and full screen (Ctrl+Return could not be sent from the
+  station); `auto` keeping one buffer for want of the card, gic400 or the task. The GLES2 set and dEQP
+  were run in step 4, before `same_pixels`, and not repeated.
+- **Released (2026-12-07, the developer's word):** 1.0.3's archives in `release/dist/` (the demos zip is
+  1.0.2's with `libs/ogles3.library` and the version in its ReadMe replaced; not run again on the A1200),
+  `es32` pushed, and the GitHub release `v1.0.3`, the first there since `v1.0`.
+- **1.0.3's archives rebuilt with Boing Fluid Storm (2026-12-08, the developer's request):** the work of
+  2026-12-03 (Boing Fluid Storm prebuilt, the Workbench icons by `release/make_icons.py`, Boing 2026's draw
+  variants, the demos zip built by `build_release.sh`) rebased onto 1.0.3, and `build_release.sh dist` run
+  in a worktree at `v1.0.3` with only `es32`'s `release/` (not `ogles3.doc`) and `LICENSE` over it, so the
+  library is 1.0.3's without the loading change above: `ogles3.library` and `v3dglslc3` byte for byte
+  those of the archives of 2026-12-07, in the demos zip too. The SDL archives kept. The SDK no longer
+  has `proto/ogles2.h` and `libraries/ogles2_dispatch.h`: leftovers of 2026-10-28 in the old build
+  directory's `gen/include`, which the Makefile no longer writes. Not run on the A1200. The GitHub
+  release `v1.0.3` has them too (2026-12-08, the developer's request: the four and `SHA256SUMS`
+  replaced, the SDL archives kept; all seven the same as `release/dist/`), and its Downloads table
+  says nine examples and five demos.
+
+**Release 1.0.2 (2026-12-02, the developer's call: the archives in `release/dist/` brought up to
+`es32` for the swap behaviour below).** `OGLES3_RELEASE` 1.0.2; the library stays 1.1, dated
+02.12.2026 (765,480 bytes, `$VER: ogles3.library 1.1 (02.12.2026)`), as 1.0.1's rebuild of
+2026-11-27 kept it: `v3dglslc3` is 1.0.1's own, byte for byte (`$VER` 1.1 (19.11.2026);
+`build_release.sh` checks only the version.revision), so compiler ids, users' caches and the demos'
+shipped variants stay. A new revision would have needed a new compiler build, so a new stamp and
+every cache recompiled. `<libraries/ogles3.h>` says libraries before release 1.0.2 ignore the swap
+tag. The ReadMe's "New in 1.0.2" (the swap behaviour; the compute dispatch fix, already in the
+rebuilt 1.0.1 archives); README.md, Install-ogles3, GettingStarted, ReadMe-SDL, SDL.md and
+ogles3.doc name 1.0.2. The demos zip is 1.0.1's with only `libs/ogles3.library` replaced (no shader
+or variant key changed); `build_release.sh dist` deletes every `ogles3-*.zip` in `release/dist/`,
+the demos zip included, so it is kept aside first. `SHA256SUMS` lists all six. The library is
+6c2206a's, run below (`m8-5`, `m1-1`, Quake III). **The demos zip on the A1200**
+(`ogles2-demos-20261202-220532`; the developer's `LIBS:ogles3.library` renamed for the run and put
+back after, `LIBS:v3dglslc3` theirs): `00-version.txt` 1.1 (02.12.2026), each of the nine logs
+"the colour destroyed by aglSwapBuffers (the default)", no compile (all 120 links from `shaders/`;
+the one "compiler:" line names it for the cache drawer), no error. Boing 2026 33.1 fps (ES 2.0 way
+56.3), Boing Ocean 48.9 (56.7), Boing Swarm 101.1 (15.3), Juggler 84.6, MODERN 30.4, ES 2.0 way
+16.5 (no screenshots: that none needs the colour kept is from reading them, below).
+
+**The colour undefined after aglSwapBuffers (2026-12-02, the developer's task; built and run on
+the A1200).** A program that does not clear its colour each frame (Quake III never
+does) made every frame's first job load the whole picture into the tiles: 8 MB a frame at
+1920x1080. Now a context has a swap behaviour, EGL's `EGL_SWAP_BEHAVIOR` (EGL 1.4, 3.5.6: "The
+initial value of EGL_SWAP_BEHAVIOR is chosen by the implementation"; 3.9.1: "The contents of
+ancillary buffers are always undefined after calling eglSwapBuffers. The contents of the color
+buffer are undefined if the value of the EGL_SWAP_BEHAVIOR attribute of surface is not
+EGL_BUFFER_PRESERVED"): destroyed, as phone drivers give it, or preserved. Destroyed, the swap
+marks the default framebuffer's colour discarded for its next job, as
+`glDiscardFramebufferEXT(GL_COLOR_EXT)` with no job open did (`frame.c`, `ctx->swap_preserve`;
+`default_discarded`, `job_noload`); a mid-frame flush keeps its colour and framebuffer objects are
+not touched. Chosen by `OGLES3_CCT_PISTORM_SWAP_BEHAVIOR` (aglCreateContext2, and aglSetParams2 from
+the next swap on; `OGLES3_SWAP_PRESERVED` 0x3094 and `OGLES3_SWAP_DESTROYED` 0x3095, EGL's values;
+another value is `OGLES3_CCE_BAD_TAGS`), else `ENV:OGLES3/SwapPreserve` 1 or 0 (as `OGLES3/MSAA`:
+for a program built without the tag), else destroyed, **but preserved for `OGLES3_CCT_BITMAP`**:
+an application's bitmap is the program's, which may draw into it between frames and presents it
+itself. The library's own displays are written by the GPU alone (a screen of its own and a window
+that is all of its screen show what the GPU stores; the window copy's bitmap is read only by the
+ClipBlit), with one exception: **glBlitFramebuffer into the default framebuffer writes the bitmap
+on the CPU and relied on the next job loading it**, so `ogles2_fbo_write` now takes the discard
+back (it was already wrong after a program's own discard). The log says which applies
+("aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)"). `ogles3.doc`
+(ENVIRONMENT, aglCreateContext2, aglSwapBuffers, aglSetParams2) and `<libraries/ogles3.h>` describe
+it. Tests: `m8_draw`'s `test_swap_behavior` (destroyed, a blit at a frame's start stays under that
+frame's first draw; preserved, a frame drawing one corner keeps the rest); `m1_clear`'s depth-only
+frame now asks for preserved (it asserted the old behaviour) and each kind then runs its default.
+`m6-5`'s Run-M1: `PROBE=`, `PRESERVE=`, `CLEAR=` (`r_clear`), `q3config.cfg` deleted before each
+run, and `Stuff:Quake3-GLES2` tried when `Q3DATA` has no game (the second A1200's drawer;
+amigent-ctl passes no `:` in a script's arguments).
+- **A1200 (2026-12-02, through amigent with this machine's own wrapper; the build in `LIBS:` for the
+  runs, the developer's own put back after):** `m8-5` 351/0 (`ogles2-m8-5-20261202-155628`), `m1-1`
+  59/0 (`ogles2-m1-1-20261202-155642`: the log names destroyed for the own window, the application
+  window and fullscreen, preserved for the bitmap). The control, the library without the blit
+  fix: `m8-5` 349/2, exactly the two new checks (`ogles2-m8-5-20261202-164103`: the blit's red lost
+  under the old picture's blue).
+- **Quake III (`m6-5`, renderergl2, timedemo `four`, 1920x1080, 400 frames, `SPEEDS=1`):**
+  destroyed 15.26 and 15.31 ms a frame (65.5, 65.3 fps; the warm-up 15.31), preserved
+  (`PRESERVE=1`) 16.64 and 16.54 ms (60.1, 60.5 fps): **1.3 ms a frame, 8% more frames**; the
+  render's own 7.40-7.45 ms against 8.48-8.50 (`ogles2-m6-5-20261202-163652`, `-163758`, `-163057`,
+  `-163202`). Probe C at job 256 (520 frames: 400 of them are only 238 jobs, the loading's
+  included): "discarded, not loaded" against "loaded" (`-163903`, `-163522`). The task's 67.4 and
+  72.2 fps (the game discarding at its frame start, `r_discardColor`) came from a build not in this
+  repository or the fork (`5e6a9ea` is the fork's head): not reproduced; the same gain, 7% there.
+- **Screenshots at frame 400:** destroyed against preserved differ in 392-661 pixels, two runs of
+  one setting in 305-350, all of them in the same five or six tiles of the top 64-pixel row
+  (text that changes with timing); no tile whole, as an unloaded tile would be. With `r_clear 1`
+  (the game clears every frame) 392 (`-163308`, `-163414`). Those two runs were slower, 19.97 and
+  21.49 ms: Quake III's clear comes with its depth mask off (left from its 2D drawing, likely), so
+  `clear_partial` draws it as a full-screen rectangle (render 11.5 and 13.0 ms against 7.4)
+  instead of the tile buffer's clear, and preserved loads the colour under it. A masked-off depth
+  bit could be dropped from a clear instead: not done (another change).
+- **Who would see a difference (the tests and ports here, read, not all run):** dEQP's GLES modules
+  never set `EGL_SWAP_BEHAVIOR` (only `modules/egl`'s preserving tests do, explicitly): they run
+  under each driver's default, destroyed on phones; the Amiga platform swaps in `postIterate`
+  between iterations (not run now: the developer's call). The test packages clear every frame or
+  use `OGLES3_CCT_BITMAP` (`m4_setbitmap`, `m5_fbo`, `m6_share`, `m7_copy`, `m8_draw`), but for
+  `m1_clear`'s check above. Quake III (renderergl2 here: no framebuffer objects on this port; and
+  renderer1 through gl4es) draws every pixel and never clears: the gain. Doom 3 clears every frame
+  (`r_clear 2`). The demos clear, or draw the whole window (Juggler MODERN, Boing Ocean's composite).
+  SDL says the back buffer is undefined after a present; its tests clear. glmark2 clears. gl4es
+  programs that draw into the front buffer or only part of the picture would show undefined
+  pixels where they did not draw: none among those run here; `ENV:OGLES3/SwapPreserve 1` for one.
+  **Recommendation: destroyed as the default** (nothing here needs preserved but an application's
+  bitmap, which keeps it).
+- Quake III's screenshots (`shot0000.tga`) stay out of git, as all screenshots: the results
+  folders hold the rest.
+
+**A dispatch copied back every storage buffer an earlier dispatch had bound (2026-11-21, found by
+the ES 3.2 demo Boing Sand, `C:\GitHub\ogles32demos\boingsand`).** `buffer.c`'s `storage_range`
+called `gpu_written` for each storage block of a dispatch, so a buffer with `cs_written` (any
+earlier dispatch's binding, readonly blocks too) had its words byte-swapped back into the shadow
+on the 68k before every dispatch, which then reads the words anyway. Boing Sand's 4.6 MB grains
+buffer, bound by several dispatches a frame, cost 20 to 50 ms each time: its automaton's two
+dispatches took 100 ms with an empty grid; without the buffer bound, 1.5 ms. Now `storage_range`
+settles only transform feedback's job and an imageBuffer's 8/16-bit texels; an earlier dispatch's
+words are read where they lie and `cs_written` stays, so the CPU's or a draw's next use copies
+back as before. A1200, Boing Sand 640x480 (the same build of it), this library loaded by path
+beside the installed 1.1 (`boingsand LIB=`), its first 700 frames with `TIMING`: 4.9 -> 18.6 fps
+(grains pass 22 -> 5 ms, automaton 100 -> 1-11 ms). `m8_draw`'s `test_compute`: a check that a
+dispatch reads what the dispatch before wrote and the CPU then reads both. **Run on the A1200
+(2026-11-27, `m8-5` with the package's library and compiler put into `LIBS:`, `LIBS_INSTALL=1`'s
+way; ES 3.1 contexts): 349 checks, 0 failed** (`m8_es31` 105, `m8_draw` 244 with the new check;
+`tests/a1200/results/ogles2-m8-5-20261127-164223`). Still marked written: readonly
+storage blocks (the CPU or a draw then copies back for nothing; the compiler's block flags would
+be needed). **In the 1.0.1 archives (`release/dist/`, 2026-11-27):** rebuilt with this fix, still
+named 1.0.1 and the library still 1.1 (19.11.2026; `Install-ogles3` deletes an installed one before
+copying, so it replaces 1.0.1's). The library is 764,596 bytes (1.0.1's sources with only this
+`buffer.c` give the same file byte for byte; 1.0.1's sources alone build 1.0.1's 763,228 here). The
+`v3dglslc3` in them is 1.0.1's own, taken from its archive (no compiler change since; a new build
+would have a new stamp, so a new compiler id and every cache and the demos' shipped variants
+recompiled). The hand-made demos zip kept aside and only its `libs/ogles3.library` replaced;
+`SHA256SUMS` lists all six. `build_release.sh` reads the PiStorm3D SDK from `PISTORM3D_SDK`
+(`/mnt/c/GitHub/pistorm3d/SDK` on the second machine).
+
+**Release 1.0.1 (2026-11-19, the developer's call: the archives in `release/dist/` brought up to
+`es32`, named 1.0.1).** The library and `v3dglslc3` are 1.1 (19.11.2026): the installer's
+`Version` checks and the compiler's `$VER` say so, so `Install-ogles3` and `OGLES3Open` take them for
+newer than 1.0. Programs built with the 1.0.1 SDK need 1.1 (43 entry points more than 1.0's, and
+`OGLES3Open` refuses a smaller function table): GettingStarted and ReadMe-SDL say so. The ReadMe's
+"New in 1.0.1" names what a 1.0 user gets (the ES 3.2 plan's extensions, the vsync wait, 16-bit
+uploads, the render chain, the cache per compiler, `ENV:OGLES3/Version`); fixes of things 1.0
+never had (the draw path's slowdown, sample shading, stencil textures in ES 3.0 contexts) are not
+listed. README.md says that the complete conformance runs are 1.0's and 1.0.1's only of the
+groups its changes touch. `build_release.sh dist sdl` made five archives;
+`ogles3-1.0.1-demos.zip` is made by hand as 1.0's was: 1.0's with the 1.1 library, the ReadMe's
+version, and ten shader files more. The demos are unchanged since 1.0, but run from 1.0's archive
+with 1.1 Boing 2026 compiled draw-time variants of four programs (`.v3dx`, 9 s; their keys changed
+since 1.0) and Boing Ocean six shader checks (`.v3ds`, 20 ms each), into `T:`, lost at each reboot.
+Those ten (the same names with the 1.1 compiler and the one before) are in the zip's `shaders/`
+now. New package `tests/a1200/demos`: the release's demos archive unpacked as a user has it, each
+demo 150 frames the ES 3 and the ES 2.0 way (Juggler also MODERN), a log each; run
+`ogles2-demos-20261119-161524` (the 1.1 compiler in `LIBS:`, those files gone from `T:`): no
+compile in any of the nine (each log's one "compiler:" line names it), Boing 2026 33 fps (11
+while compiling), the rest as before. `SHA256SUMS` lists all six. Also in it: `destroy` clears a texture's stale bits as it clears
+`rendered` (a deleted texture's 16-bit levels were expanded for nothing by its `before_change`;
+found by the review of ogles2pi3's port plan).
+**The 1.0.1 archives rebuilt for their texts (2026-11-21, the developer's request; library and
+compiler unchanged):** the authors named "Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)"
+(README.md, release/ReadMe at its top and in Credits, ogles3.doc's AUTHORS, LICENSE's copyright
+line); release/ReadMe laid out anew (a contents list, numbered sections, the examples one to an
+entry, the 1.0-beta1 note in "5. Upgrading"; "no geometry shaders" corrected to ogles3.doc's "no
+OpenGL ES 3.2 contexts and no tessellation shaders"); "OpenGL ES 3.1+" where a text names what the
+library is or offers (README.md, ReadMe, Install-ogles3, GettingStarted, ReadMe-SDL, ogles3.doc's
+PURPOSE), "3.1" kept where it is a version a program asks for or reads (the 20/30/31 tag, GL_VERSION),
+the core's own (366 entry points, "every function of OpenGL ES 3.1"), the conformance lists, and the
+two demos written for ES 3.1. `build_release.sh dist sdl` made five; it clears `release/dist/`, so
+the hand-made demos zip was kept aside and given the new LICENSE and its ReadMe.txt's "3.1+" in place;
+`SHA256SUMS` lists all six.
+
+**Quake III before and after 2026-11-19's work (the same day).** renderergl2's timedemo (1,260
+frames; `tools/perf/q3cmp.sh build`'s `ogles2-q3o3`, the data at `Stuff:Quake3-GLES2`, run with
+`amigent-ctl run`: `runpkg` takes no `:` in a script argument), the library in `LIBS:`, alternating
+after a warm-up: `es32` at 5f1559b (before the upload fixes and the render chain) 91.6, 91.6, 91.6
+against 1.0.1's 92.3, 92.1, 92.1 fps. (ogles2pi3 with the same upload fixes ported: first 1.2 %
+slower, then, with the order of each pair reversed and each step's build timed, 0.5 % over nine runs
+each, inside the run-to-run spread: the first run of a pair is faster, the station slowing over a
+session. Its `PI3_PLAN.md`.)
+
+**16-bit texture uploads (2026-11-19, a user's report: `C:\- CPP\ogles3
+fix\bug2`).** `glTexSubImage3D` of 256x256 tiles into a 1024x1024x4
+array: RGB565, RGB5_A1 and RGBA4 3.7 times slower a texel than RGBA8
+(ogles2 1.3 as slow), also with RGBA/UNSIGNED_BYTE data, so the cost was
+the 16-bit store. The reporter's test is `tests/perf/upload_test.c`,
+package `tests/a1200/upload` (`Run-M1 SIZE= REPS=`). Timed by stage on the
+A1200 (a build with clocks around each, not kept), a 16-bit format's 64
+tiles: `pack` (RGBA8 copy to the 16-bit texels, a texel a word store) 50
+ms, the RAM copy's `memcpy` 20, `convert` 20, the CPU's UIF tiling 12
+(already on the block path below). Three changes:
+- `v3d_hw.c`: the UIF block path (`v3d_store_uif_blocks`, was
+  `v3d_store_uif32_blocks`) for 2-byte texels too (a block 16x8 of them; a
+  block row is still 32 bytes of the source), with `v3d_uif_fast_check`
+  comparing both sizes, with and without XOR, against the general path.
+- `texture.c`: `glTexSubImage2D` and `3D` convert into the RAM copy where
+  the box goes (no temporary and copy), and `store_box_from` stores from
+  there with its stride; when the type is the texture's own packing (5_6_5
+  into RGB565, 4_4_4_4 into RGBA4, 5_5_5_1 into RGB5_A1) the GPU's copy
+  takes the application's words byte-swapped two a long (`swap16_row`),
+  not packed back from the RAM copy (the same bits: 8-bit channels
+  expanded from 5, 6 or 4 bits keep them on top). (Replaced by the second
+  step below: the words kept as the level's exact texels.)
+- `pack`'s 16-bit formats two texels a long store (`PACK16`), for the
+  other cases (RGBA bytes into a 16-bit texture, glTexImage2D's whole
+  levels).
+
+Measured (`ogles2-upload-20261119-130921`, measure pass, 64 tiles):
+
+| format, data | before | after |
+|---|---|---|
+| RGBA8, RGBA bytes | 70 ms (59 Mtexel/s) | 74 ms (57) |
+| RGB565, 5_6_5 | 203-211 ms (20) | 60 ms (70) |
+| RGB5_A1, 5_5_5_1 | 226-230 ms (18) | 66 ms (64) |
+| RGBA4, 4_4_4_4 | 214 ms (20) | 63 ms (67) |
+| RGB565, RGB bytes | 221-232 ms (18) | 100 ms (42) |
+| RGB5_A1 and RGBA4, RGBA bytes | 209-217 ms (19-20) | 95-101 ms (42-44) |
+
+dEQP-GLES3's `texture` list after it (`ogles2-m8-2c-20261119-131523`):
+5,831 passed, none failed, 64 not supported, as on 2026-11-18.
+
+A 16-bit texel then cost less than an RGBA8 one but a byte still more
+(136 MB/s against 221): the RAM copy is RGBA8 for every format, 16 MB
+written for 4 M texels whatever the texture.
+
+**The second step (2026-11-19, the developer's request: a byte as fast as
+RGBA8's, and glTexImage2D too).** The 16-bit packings join the exact
+texels (`raw_fmt`, `raw_texels` swapping words): a level given in its own
+packing keeps the words as the GPU stores them (`raw[]`), the GPU's copy is
+stored from there (`store_box` already took `raw[]` first), and its RGBA8
+RAM copy is left behind them (`OGLES3Face.stale`) until something reads
+it: `fresh_level` expands it with `convert`'s tables (the same bytes as
+converting the application's texels), from `sync` (every reader goes
+through it: `before_change`, the reads, glCopyImageSubData, the views) and
+from `ogles2_texture_read`'s RAM path. The uploads and `upload_all` skip
+the expansion (`before_change_ex`, `sync_ex` with `expand` FALSE): a box
+written into a stale level from other data (RGBA bytes) goes into the RAM
+copy and is packed into `raw[]` (`raw_pack_box`, now for RGBA8-class levels
+too), which stays the level's truth. glTexImage2D (`set_level`'s
+`later`: stored once, from `raw[]`) and glTexImage3D take the same path. The
+first exact texels of a blank level are zeros (`MEMF_CLEAR`), not packed
+from its RAM copy. A level whose `raw[]` goes (a new level, a render,
+`ogles2_texture_rendered`) drops its stale bit; `generate_tfu` now marks
+its levels through `ogles2_texture_rendered` (it kept their exact texels:
+a later store would have taken the old level's), and the CPU's
+glGenerateMipmap drops a replaced level's exact texels (the same, latent
+for the float formats). `swap16_row` byte-swaps with `ror.w #8; swap;
+ror.w #8; swap` (Emu68).
+
+| 64 x 256x256, measure pass | RGBA8 | RGB565 | RGB5_A1 | RGBA4 |
+|---|---|---|---|---|
+| glTexSubImage3D (`20261119-142222`) | 75 ms, 218 MB/s | 45 ms, 183 | 45 ms, 181 | 48 ms, 171 |
+| the same, 256 tiles (`-142245`) | 220 ms, 297 MB/s | 112 ms, 292 | 109 ms, 301 | 111 ms, 296 |
+| glTexImage2D, drawn once each (`-142222`) | 90 ms, 176 MB/s | 36 ms, 218 | 37 ms, 210 | 36 ms, 217 |
+
+A byte now costs what an RGBA8 byte does (16-bit glTexImage2D less): the
+64-tile glTexSubImage3D's gap is each new layer's first exact texels (2 MB
+cleared, once; RGBA8's RAM copy is cleared at glTexStorage3D, under
+"create"). RGBA bytes into a 16-bit texture stay at 96-103 ms (convert and
+pack). The 16-bit levels' RAM copy is still allocated (RGBA8, every reader
+expects it): the time is saved, not the memory (the exact texels add 2
+bytes a texel). `upload_test IMAGE` is the glTexImage2D case (Run-M1's
+step 2).
+**`OES_texture_stencil8` in ES 3.0 contexts (found by the second step's
+dEQP run, 2026-11-19).** dEQP-GLES3 `fbo` failed
+`completeness.renderable.texture.stencil.stencil_index8` ("checked as
+complete, expected incomplete"): the m8-2c package's library is an `ES3=1`
+build (ES 3.0 contexts), whose GL_EXTENSIONS lacks the extension (it is
+`EXT_ES31`), but glTexImage2D, glTexImage3D and glTexStorage took
+`GL_STENCIL_INDEX8` / `GL_STENCIL_INDEX` all the same. Not the upload
+change: the committed HEAD built with `ES3=1` failed it too. The earlier
+m8-2c runs that passed it (`20261119-000112`, `-125323`) ran ES 3.1
+contexts: an installed ES 3.1 library in `LIBS:` won over the package's
+(run them with `LIBS_INSTALL=1`; the log's "OpenGL ES 3.x" line says which
+ran). Fixed: `stencil8_refused`, GL_INVALID_ENUM outside ES 3.1 contexts.
+
+ogles2.library 1.x (`C:\- CPP\ogles2`) has the same path and is not
+changed here. An earlier "no change" measurement was a stale library: a
+dEQP run stopped with Ctrl-C left ogles3.library open (`open (count 2)` in
+the log), so `Avail FLUSH` kept the old one; rebooted.
+
+**Plan: ogles2pi3's two speedups into ogles3 (2026-11-19, the developer's
+request; not begun).** From `ladislawv/ogles2pi3`, branch
+`ogles2pi3-beta2` (`C:\- CPP\ogles2pi3`), commits 78d6b58 and f25dfaf.
+ogles2pi3 splits its library into V3D and VC4 backends and ogles3 does
+not, so nothing merges with git: both are written again into ogles3's
+`draw.c`, `job.c`, `fbo.c`, `share.c` and v3dcore, from the net change
+`git diff 429b11c f25dfaf` (429b11c the commit before them). Its other
+speed work since the split is VC4's or the test station's. Checked
+against both trees' code (the line numbers below are ogles3's at 2deb7ff).
+
+**A. Kept index copies** (78d6b58's first part; a day). An element buffer
+of `GL_STATIC_*` usage read as 16-bit indices gets a little-endian GPU
+copy of the whole of it, kept as one of the buffer's copies; a draw whose
+indices need no rebasing reads them there instead of copying, swapping
+and rebasing them into its job (ogles3 makes that copy once a job: `struct
+index_copy`, `d->ic`, in `draw_arrays` after `mark(ctx, 5)`). Measured in ogles2pi3 with
+SA68 on the Pi 4: indices 1.42 -> 0.02 ms a frame. (78d6b58's Quake III
+88.4 -> 91.4 fps was a run of an installed 1.3, as f25dfaf's note says; on
+the build Quake III gave 88.0: it gains little.)
+1. `buffer.c`: `ogles2_buffer_index_copy(ctx, b)`, as ogles2pi3's
+   (`git show 78d6b58 -- ogles2/buffer.c`) with ogles3's names: a free slot
+   of `b->copy[]`, else `drop_copy(&b->copy[0])`;
+   `v3d_mem_alloc(ogles2_device(), &c->mem, (b->size & ~1UL) + 4)`; the
+   bytes swapped by pairs; `c->type = GL_ELEMENT_ARRAY_BUFFER` (no
+   attribute's type, so `ogles2_buffer_copy`'s lookup never matches it),
+   `c->convert = 0`, `c->serial = b->serial`, `c->used_job =
+   ctx->job_serial`, **and `b->copied = TRUE`**: ogles3's `patch_copies`
+   looks at a buffer's copies only when `copied` is set (`buffer.c` 708),
+   and with it a `glBufferSubData` or `glCopyBufferSubData` retires the
+   copy (no `convert`: `drop_copy`, freed after its last job; ogles2pi3
+   has no such flag). Not for a stream buffer (`ogles2_buffer_stream`,
+   which counts `GL_STATIC_READ` and `_COPY` as static too), a mapped one,
+   one without data or under 2 bytes. A GPU write into the buffer
+   (transform feedback, storage, image stores) bumps its serial when read
+   back (`gpu_written_now`, `texels_back`), so a copy of an older serial is
+   never used. No cache call: the flush cleans the whole data cache
+   (`job.c` 863, `clean_all`).
+2. `draw.c`: `struct elements` gets `buf` and `offset`; `draw_elements`
+   sets them where it takes the element buffer (`ogles2_buffer_element`,
+   the original `indices` argument as the offset), 0 for client indices.
+3. `draw_arrays`, before the vertex data (the arrays read from `first`): the
+   direct path when all of: `el && el->buf`, `el->type ==
+   GL_UNSIGNED_SHORT`, `itype_gl == GL_UNSIGNED_SHORT` (no widening for
+   `gl_VertexID`), an even `el->offset`, `(ULONG)first == el->min` (no base
+   vertex: `draw_elements` passes `first = lo + basevertex`, `el.min =
+   lo`), no `gd` (GPU-read or indirect), not `ogles2_draw_rare` (feedback,
+   counts), and every array the program reads (`p->slot_attrib`, enabled)
+   a static buffer (`ctx->array[g].buffer && !ogles2_buffer_stream`). Then
+   `count = first + count`, `first = 0` (static arrays are addressed
+   `base + first * stride`, `draw.c` 1727: they start at the copy), and at
+   the indices `idx_addr = copy + el->offset`, `idx_size = count * 2`,
+   past the `ic` copy. Primitive restart stays right (the index 0xFFFF is
+   not rebased; the packet's restart bit as before). Instanced arrays
+   (divisors) are static buffers too and start at instance 0 anyway.
+4. Measured with a drawbench test of its own (`tests/perf/drawbench.c`,
+   e.g. `draw_static_indexed`: static vertex and element buffers):
+   drawbench's draw tests read stream buffers, which never take this path.
+   Then Quake III (m6-2, m6-5), Probe P's "indices" stage.
+5. Checked: dEQP-GLES3 `draw`, `instanced`, `primitive_restart`,
+   `vertex_arrays`, `buffer`; dEQP-GLES31 `draw_base_vertex`,
+   `draw_indirect`; dEQP-GLES2 `draw`; m5-1, m8-5.
+
+**B. The render chain** (78d6b58's queue as f25dfaf replaced it; 3-5
+days). A job flushed while this context's last render still runs is binned
+at once and its render written to the render thread's queue behind the
+running one (the hardware holds one queued: up to two renders on the GPU;
+a third job waits for the older). Measured in ogles2pi3: SA68 at 1920x1080
+with framebuffer-object effects 18.1 -> 15.1 ms a frame (then the GPU is
+the limit); Quake III chains nothing. Pieces:
+1. **v3dcore** (its five files differ from 429b11c's only in
+   `V3D_RETIRE_MAX` and `g_v3d_cl_generation`: f25dfaf's hunks nearly as
+   they are). `v3d_context.h`: the control-list arrays [3] (`binning_mem`,
+   `render_mem`, `tile_list_mem`, `state_mem` and their buffers), slot [2]
+   allocated at the first chain (`v3d_context_alloc_slot2`, about 8 MB;
+   freed in `v3d_context_free`), `slot2_ready`, `last_slot` (78d6b58's
+   `queued_slot` unused by f25dfaf: not ported); its comments of two slots
+   and "GPU execution strictly serial" rewritten. `v3d_frame.c`:
+   `v3d_frame_retire_upto(device, frame, seq)`, `v3d_frame_retire` its call
+   with `render_seq`. `v3d_submit_timeout.c` 166: done once the count has
+   passed the wanted one modulo 256, `(v3d_u8)(currentFrameCount -
+   lastFrame - 1) < 128` (with two renders in flight it may be one short
+   or two past).
+2. **`ogles3_internal.h`**: the context's `pend_seq`, `pend_ta` and the
+   older render's `pp_active`, `pp_frame`, `pp_serial`, `pp_seq`, `pp_fb`
+   (`pp_tg` only for `target_dma`, a no-op: not needed); `job_own_pools`,
+   `no_queue`, `n_queued`, `n_chain_waits`;
+   `ogles2_fbo_want_own_pools`. ogles2pi3's backend hooks
+   (`job_can_queue`, `job_seq`, `job_retire_upto`) become static functions
+   of `job.c`.
+3. **`job.c`**: `job_own_pools` at the job's start (in `ogles2_job_begin` at
+   `ctx->job_fb = ctx->draw_fb`, 238, only when `draw_fb` and its target
+   were made); `pp_done` (the
+   older render's blocks retired up to `pp_seq`, `ogles2_fbo_rendered` of
+   `pp_fb`) called by `ogles2_job_finish` before `after_render`, which
+   waits for `pend_frame` only (renders run in order); `no_queue` from
+   `ENV:OGLES3/NoQueue` (not OGLES2: ogles3's variables), read once and
+   logged; `can_queue` (not with probe S, `OGLES3_PROBE_SEMAPHORE`; not
+   when `build_slot == last_slot`; slot [2] allocated or refused, logged);
+   `end_slot` (after a chained submission `3 - s - last_slot`, else the
+   other of 0 and 1; `last_slot = s`). In `ogles2_job_flush` (1007-1208):
+   the decision before anything else, from what the job's start found (a
+   first version deciding after `ogles2_fbo_target(…, TRUE)` failed m5-1 in
+   ogles2pi3): an open job, `ctx->pend`, an object job or the frame's end,
+   **`may_defer(ctx, fb != 0)`** (ogles3's refuses a `job_storage` job,
+   also an object's: its caches are cleaned in `after_render`), not
+   NoQueue, **not `ctx->job_xfb` (H2)** and **no binning-stage texture or
+   block read (H1)**, below; neither render on the context's pools (else
+   `ogles2_fbo_want_own_pools` and no chain this time); `can_queue`. Then
+   re-checked after `ogles2_fbo_target(…, TRUE)` (1057: pools made anew, or
+   the running render's: an ordinary job), after `take_gpu` (1063: `pend`
+   gone or `pend_done` set by another task: ordinary; two renders already
+   on the GPU: wait for the older, `n_chain_waits`, `pp_done`; that wait
+   failing: `ogles2_job_finish`, ordinary), the binning at once, and inside
+   the binning's success (after `v3d_frame_render_submitted`, 1119) the
+   chained submission: `pend` to `pp`, the new job `pend` with `pend_frame
+   + 1`, `pend_seq = v->frame.render_seq`, `pend_ta`; ogles3's
+   `g_v3d_cl_generation++` and `frame_active = FALSE` kept. The deferred
+   path sets `pend_seq` and `pend_ta` too (1128-1132); a binning failure of
+   a job that was to chain finishes the older first (1166).
+   **`v->build_slot = 1 - v->build_slot` (1145 and 1187, the latter also
+   the probe-S and failure paths) becomes `end_slot`: with slot [2] it
+   would give 255.** Comments of `list_room` (644-649), `take_gpu`,
+   `ogles2_job_finish` (930-932: "one past ours at most") rewritten.
+4. **`fbo.c`**: `want_own_pools` in the object (after `pool_tiles`, 110);
+   `pools()` 1658 `if (tiles <= mine && !fb->want_own_pools)` (ogles2pi3's
+   `fbo_v3d.c` 91: part of the chain, not in its `ogles2/` diff's obvious
+   files); `ogles2_fbo_want_own_pools` (logged once); `before_fb_change`
+   (312-318), `before_rb_change` (321-335) and
+   `ogles2_fbo_texture_changing` (351-357) also for `pp_fb` while
+   `pp_active`.
+5. **`share.c` 98**: `ogles2_job_user` also matches `pp_serial` while
+   `pp_active`. Without it every caller of `ogles2_job_user` and
+   `ogles2_job_uses` takes the older render for finished: queries'
+   counters and results (`query.c` 216-220, 297-309), fences (`sync.c`
+   92-100), buffer renaming and waits (`buffer.c` 180-182, 213-215,
+   720-721, 745, 1085, 1128), textures' `before_change` and the TFU
+   (`texture.c` 444-468, 6696-6698), deferred frees (`share.c` 115).
+   `texture.c` 3439-3442 (`image_writes_done`) for symmetry. Already right
+   (they call `ogles2_job_finish`, which then waits for both):
+   `glReadPixels` and CPU clears (`frame.c`), `blit.c` 338, `copy.c` 72,
+   `compute.c` 374, `texture.c` 4162 and 6360-6366, `fbo.c` 1661.
+6. `context.c`: the chained jobs' count in the closing timing lines.
+**Two hazards ogles2pi3 has not met** (before the chain no binning ran
+beside a render: the flush began with `ogles2_job_finish`): **H1**, a
+binning-stage variant (`OGLES3_VARIANT_CS`, `_GS_BIN`) that samples a
+texture or reads a block the running render writes would read it before
+it is written: a per-job flag set by `draw.c` when a binning-stage variant
+has TMU, uniform block or image uniforms, and no chain with it set (the
+built-in image's `no_textures` is 0, so test the recipes, not that);
+**H2**, transform feedback: the new job's binner writes the feedback
+buffers' words, which `ogles2_buffer_words` reuses in place without
+asking whether a running render reads them (`buffer.c` 1081-1084): no
+chain with `ctx->job_xfb` (the counts alone, `job_counts`, are the
+binner's only: fine). Not affected: the vsync work (a4f6ab7 changed
+`display.c` and the HVS's counter, not V3D's render count or `job.c`);
+`ogles2_xfb_gpu_counts` (read after the binning, which the chain still
+waits for); the retire change of 5653559 (its flush and finish wait for
+both; the list now holds three jobs' blocks, its thresholds reached
+sooner); the cache invalidation now during a render (as Mesa's kernel
+does). minigl.library submitting more than 127 renders while ours waited
+would fool the modulo test (the old test could misjudge at a wrap too).
+**Test:** ogles2pi3's `tests/m8_queue/m8_queue.c` (its own 640x480 screen,
+a 64x64 object cleared to a colour of its frame each frame and drawn,
+every second frame `glReadPixels` of the centre checked, a context
+destroyed with a job chained, a second context's memory back within 4 KB;
+step 2 with NoQueue as the control) with `OGLES3*` names, in a package of
+its own (m8-1 to m8-6 are ogles3's: `tests/a1200/m8-7`), its Makefile rule
+as `rtt_churn`'s; added: a vertex shader sampling the texture the previous
+object job rendered (H1) and transform feedback into a buffer the previous
+job drew from (H2). Then m5-1, m7-6, m2-5, m6-8, m8-5, m8-6, vsync-3 and
+vsync-4 (tearing), drawbench, Quake III, rtt_churn; dEQP-GLES3 `fbo`,
+`occlusion_query`, `sync`, `transform_feedback`, `texture.vertex`,
+`state_query`; dEQP-GLES31 `geometry_shading`, `texture.multisample`,
+`sample_shading`, `copy_image`, `compute`, `synchronization`,
+`draw_indirect`, `image_load_store`; dEQP-GLES2 `fbo`. With
+`LIBS_INSTALL=1` (an installed library wins: the trap that made 78d6b58's
+Quake III number a 1.3's).
+
+**A, done and measured (2026-11-19): not taken.** Written as above (with
+one change: the job's index copy looked up first, a direct one remembered
+in it with `sub` `0xFFFFFFFF`, so that only a miss calls buffer.c) and
+measured against the same build without the direct path, two new
+drawbench tests (`draw_static_indexed`: static vertex and element buffers,
+the same indices each draw; `draw_static_meshes`: 64 static meshes in
+turn, more than the job's 16 index copies, as a scene of models). The
+path works (Probe P's "indices" stage 1.19 -> 0.28 us a draw on the
+meshes) but the vertex stage pays 0.65 us for it (the array loop, the
+lookup, the call), so the meshes gain about 0.25 us (2%, within the
+noise), and the repeated draws lose about as much (`draw_static_indexed`
+7,350 -> 7,400-8,000 ns, `frame_mix` 556-569 -> 517-545). ogles3 already
+had what made it worthwhile in ogles2pi3 1.4: its indices copied once a
+job (`struct index_copy`) two to a long word, and its ranges kept
+(`struct index_range`): a new mesh's draw is mostly the index scan (3.6
+us of "checks"), which the direct path does not save. The library change
+reverted; the two drawbench tests kept.
+
+**Order:** B next.
+
+**B, done (2026-11-19; the regression run not finished).** Written as
+above: a third control-list slot (`v3d_context_alloc_slot2`, 4 MB + 64 KB
++ 32 KB + 4 MB), a job queued behind a running render (`pend` and `pp`,
+`job_end_slot`, `v3d_frame_retire_upto`), the render wait on the frame
+count modulo 256 (`v3d_submit_timeout.c`), objects drawn into with tile
+pools of their own (`want_own_pools`), and the two hazards: a job whose
+binning reads through the TMU (`job_bin_tmu`, from the variants'
+`tmu_reads`, H1) or writes transform feedback (`job_xfb`, H2) is not
+queued. `ENV:OGLES3/NoQueue` turns the chain off. Test `tests/m8_queue`,
+package `m8-7` (the run, H1 and H2, then again with NoQueue): 5 of 5,
+58 jobs queued a context, the memory given back; a build without the
+H2 condition drew 58 of 60 frames wrong, so the test sees the hazard.
+The regression run before it was stopped (the 16-bit upload report
+first): `m8-5` 348, `m6-8`, `m6-10`, `m7-2`, `m7-3`, `m7-4`, `m7-6` pass;
+`m8-6` 500 iterations; `m2-5` all 14 pictures the same; GLES2 `fbo` 705;
+`m5-1` and `m6-6` one memory check each (-27.9 MB: the on-target
+compiler started during the test, no job queued there; to be confirmed);
+dEQP-GLES3 `texture` 5,831 passed, none failed (with the upload fix).
+**The demos with the chain and without (2026-11-19, 1.0.1's library; `ENV:OGLES3/NoQueue` set or
+not, 600 frames each, the order on, off, off, on; the demos archive's package):** Boing 2026 33.58
+and 33.54 fps against 33.03 and 33.05 (1.6 % faster with it), Boing Ocean 48.92 and 48.89 against
+46.13 and 46.16 (6 %), Boing Swarm 75.5 and 75.6 against 75.6 and 75.5, Juggler 76.6 all four,
+Juggler MODERN 28.8 and 28.8 against 28.9 and 28.8: the chain helps the demos that render into
+textures before the frame (several jobs a frame), costs nothing in the others. Nothing of B left to
+run. **`m5-1` again (2026-11-19, 1.0.1's
+code):** compiling on the Amiga 256 PASS and 1 FAIL, "destroy returns the memory (-27862400 bytes
+difference)", the log showing the compiler server started for the test's first shader
+(`v3dglslc3 SERVER`, 19 MB, resident from then on); compiling on the PC (`BRIDGE=1`, no compiler
+started there) 257 PASS, 0 FAIL (`ogles2-m5-1-20261119-230941` and `-230954`). So the earlier
+m5-1 and m6-6 failures were the compiler's start, not a leak; the memory check counts what the
+compiler keeps.
+
+**The dEQP groups the day's changes touch, on 1.0.1's code (2026-11-19, evening; each package's
+library in `LIBS:`, `LIBS_INSTALL=1`; the shaders compiled on the PC):** the render chain (every
+job's submission; its two hazards), the 16-bit uploads and their stale RAM copies, stencil textures
+refused outside ES 3.1, `destroy`'s stale bits; not the shaders, the API checks or the rest of the
+lists, which none of them reach. None failed: dEQP-GLES3 (`m8-2c`, ES 3.0 contexts)
+`occlusion_query` 62/62, `fence_sync` 10/10, `transform_feedback` 987 passed and 333 not supported,
+`state_query` 952/952, `multisample` 32 passed and 32 not supported, and the day's earlier `texture`
+5,831 and `fbo` 2,025; dEQP-GLES31 (`m8-3c`) `texture` 2,048 and 521 not supported,
+`geometry_shading` 198 and 9, `sample_shading` 18 and 10, `compute` 195/195, `synchronization`
+104/104, `draw_indirect` 203 and 18, `image_load_store` 747/747; dEQP-GLES2 (`m7-1`) `fbo` 705 and 4
+quality warnings, `texture` 783 with its 24 known failures. Each as its last run before (the GLES3
+`transform_feedback` had none complete). The GLES3 sync group's list is `fence_sync`, not `sync`
+(the earlier batches named it `sync`, which a_run.sh skips without a word: no such list).
+
+**Item 9, geometry shaders: stage A, the compiler and the file
+(2026-11-16).** The plan for item 9, in four stages: (A) the compiler
+compiles a geometry stage and the file holds it; (B) the library reads it
+(`glCreateShader(GL_GEOMETRY_SHADER)`, the link request, the program
+queries); (C) the draw: Mesa's `v3dx_draw.c` with a geometry shader (the
+geometry shader state record and its `TESSELLATION_GEOMETRY_*` params, the
+VPM sizes with one, `v3d_compute_vpm_config`), the adjacency primitives;
+(D) layered rendering (`glFramebufferTexture`, `gl_Layer`). **A, done and
+checked on the PC:** `v3dglslc` takes a `.geom` between a pair
+(`vs.vert gs.geom fs.frag`; `link_gs_src` for a request), its key-state
+draws use the geometry shader's input primitive alone, with its vertices
+(the fragment shader's class comes from its output); the writer stores
+the driver's geometry and geometry binning variants (VARIANT stages 2 and
+3: `struct v3d_gs_key` and `v3d_gs_prog_data` field by field), the
+geometry stage's `STAGE_PARAMS` (stage 3, after the others: files without
+one keep their layout), a third sampler index per uniform, and feature bit
+5 (FORMAT.md); `v3dp_dump.py` reads them. A vertex + geometry (triangles
+in, a strip of 3 out, a uniform) + fragment program: its file holds
+vertex, vertex binning, geometry, geometry binning and fragment variants,
+the vertex key's used outputs the geometry stage's inputs. The library
+refuses such a file until stage B (an unknown feature bit). **The request
+protocol, done (stage B's first part):** a geometry shader rides in front
+of any link op's link state (`V3DGLSL_GEOM_MARK`, "GEOM <length>
+" and
+its bytes, then the rest as before: `take_geometry`), the serve paths now
+pass `bindings` for `LINK`, `LINK32` and `LINK_A2C` too (only the GEOM part
+is read there), and `V3DGLSL_COMPILE_GEOMETRY` (12) checks one alone. A
+`SERVE` request of the program above wrote a file identical to the command
+line's; the bridge's 31 programs as before. Both compilers rebuilt.
+
+**Stage B, done (2026-11-16, built; the reader not run anywhere):**
+- `ogles3_internal.h`: `OGLES3_GL_STAGES` (3: vertex 0, fragment 1,
+  geometry 2) sizes the per-stage arrays (`sampler`, `cbuf_words`,
+  `cbuf_template`, `stage_nblocks`/`stage_block`, `stage_nsblocks`/
+  `stage_sblock`, the program's `cbuf`, `cbuf_le`, `cbuf_ver`);
+  `OGLES3_VARIANT_GS` 2, `_GS_BIN` 3; a variant's `gs_simd_width`,
+  `gs_out_prim`, `gs_invocations` (its `uses_pid`, `num_inputs`,
+  `writes_psiz`, `input_slots`, `vpm_output_size` the others'); the image's
+  `geometry`, `gs_src` and the GEOMETRY section's layout. The built-in
+  program's image is a designated initializer now (it was positional: a
+  field more shifted it).
+- `v3dp.c`: feature bit 5, stage 3's `STAGE_PARAMS` and block maps
+  (`stage_slot`), up to three storage places, the third sampler index,
+  VARIANT stages 2 and 3 (`OGLES3_GS_KEY_BYTES` 84), the `GEOMETRY`
+  section (16: in, out, vertices, invocations; FORMAT.md).
+- `program.c`, `compiler.c`: `glCreateShader(GL_GEOMETRY_SHADER_EXT)` in
+  ES 3.1 contexts, its compile check (`V3DGLSL_COMPILE_GEOMETRY`), `p->gs`
+  (attach, detach, `glGetAttachedShaders`, `GL_ATTACHED_SHADERS`, its
+  release), the link (a vertex and a fragment shader with it, not
+  separable: logged), the hash (stage 3 after the vertex shader), the
+  requests' link state with the geometry shader in front (`geometry_state`,
+  kept as the image's `bind_src`: the draw-time, 32-bit and
+  alpha-to-coverage compiles carry it; `ogles2_compile_program_wide`/`_a2c`
+  take link state now), `GL_GEOMETRY_LINKED_VERTICES_OUT`, `_INPUT_TYPE`,
+  `_OUTPUT_TYPE`, `GL_GEOMETRY_SHADER_INVOCATIONS`. The compiler: a
+  `LINK_BOUND` whose link state was the geometry shader alone links as
+  `LINK`; `-L` lists the geometry limits (64 input and output components,
+  16 texture units, 256 vertices, 1024 total components, 16352 uniform
+  components, 15 blocks, 32 invocations, 32 images, no atomic counters or
+  storage blocks); both rebuilt. Draws with such a program stay
+  `GL_INVALID_OPERATION` (its stages 0x19, not 0x11) until stage C; the
+  extension is not offered yet.
+
+**Stage C, done (2026-11-16, built; not run):** `draw.c`.
+- A draw with a geometry program: its mode one the geometry shader's input
+  takes (`gs_takes`; the adjacency modes, accepted by the entry points in
+  ES 3.1 contexts, `draw_mode_ok`, only with one: else
+  `GL_INVALID_OPERATION`); the fragment variant's class the geometry
+  output's; the vertex and binning variants the non-point ones; the
+  precompiled variants only (`es3_variants` keys the vertex outputs on the
+  fragment inputs: skipped).
+- The geometry and geometry binning variants (`ogles2_image_variant`),
+  their code, their uniform streams (`write_uniforms`: a variant's
+  constant buffer by `var_slot`, its texture states by `var_row`, the
+  geometry stage's in a second `struct tex_states` of the draw's,
+  `OGLES3Draw.gs_tst`, its row 0, so the common draw's stays as it was),
+  their UBO copies, spill area, images and textures (`ubo_copies`,
+  `spill_area`, `image_states`, `texture_states` take a variant count and
+  the geometry stage).
+- `vpm_gs`: Mesa's `compute_vpm_config_gs` (half the VPM, else all of it;
+  Gv, then the dispatch width lowered; the VPM size v3dcore reads from the
+  core's IDENT1), for binning and rendering.
+- `gs_records`: the geometry shader state record, the common params (the
+  output format, the instances) and the bin and render shader params
+  (the GS segment size and pack mode, Gv), V3D 4.2's bit layout from
+  v3d_packet.xml, 36 bytes before the shader state record
+  (`shader_record`'s block, not cached as a template); the record's Ve
+  fields, the primitive id flags (Mesa's), the point size by the geometry
+  output; VCM_CACHE_SIZE's Vc and GL_SHADER_STATE_INCLUDING_GS (66) patched
+  into draw_packets' bytes (`gs_packets`).
+- (Done since: the 32-bit-sampler, alpha-to-coverage and draw-time
+  variants of geometry programs, 2026-11-16/17.) (Transform feedback, indirect and GPU-read draws:
+  done 2026-11-16, below; the draw-time variants and
+  `GL_PRIMITIVES_GENERATED` too, below that.)
+
+**Geometry shaders with transform feedback and indirect draws (2026-11-16,
+built; not run on the A1200).**
+- **The compiler** (`v3dglslc.c`, `capture_tf`): the feedback layout from
+  the geometry shader when the program has one (Mesa's `get_tf_shader`,
+  `v3dx_emit.c`), not the vertex shader's (which has none then: a
+  geometry program's file had no `TRANSFORM_FEEDBACK` section, so
+  `glBeginTransformFeedback` refused it). The geometry binning variant
+  outputs the fed-back varyings already (Mesa's key from `tf_outputs`).
+  Both compilers rebuilt.
+- **Counting** (`xfb.c`): what a geometry shader writes is not known on
+  the CPU. As Mesa (`v3d_read_and_accumulate_primitive_counters`), the
+  binner's counts are read back: a geometry draw that feeds back gets a
+  job of its own (draw.c flushes an open job that fed back first), the
+  job is flushed after it (`ogles2_xfb_after_gs_draw`), and
+  `PRIMITIVE_COUNTS_FEEDBACK`'s primitives written (word 5, stored and
+  zeroed at each job's end now: `STORE_PRIMITIVE_COUNTS_AND_ZERO`) advance
+  each buffer by that many primitives of the begun mode and count in the
+  primitives-written query; a sentinel the CPU puts there tells a job
+  that did not bin (none written). One wait for the binner per such draw.
+- **Rules** (`ogles2_xfb_draw_ok`): with a geometry shader, its output
+  (points, line strip, triangle strip) must be the begun mode
+  (`GL_INVALID_OPERATION`), and no room is checked (ES 3.2 12.1.2: the
+  binner stops at each buffer's end). The specs: the geometry binning
+  variant's points with or without their size (its key's
+  `per_vertex_point_size`).
+- **Indirect and GPU-read draws** (`draw.c`): `indirect_packets` patches
+  the geometry stage's VCM_CACHE_SIZE and `GL_SHADER_STATE_INCLUDING_GS`
+  as `draw_packets`' users do (`gs_packets`); the other GPU-read draws
+  (vertices or indices a shader wrote) use the common packets. Commands
+  the CPU reads were drawn already (`indirect_command` calls the common
+  draw).
+- **Tests:** m8_draw `test_geometry` (ES 3.1 contexts; `program()` attaches
+  `<name>.geom`): `es32gsd` (triangles moved right by the geometry
+  shader) drawn directly, by `glDrawArraysIndirect` and from es31gpu's
+  GPU-written vertices and command; `es32gsx` (points to quads, `g_val`
+  and `g_pos` fed back: 3 points then 1, the second draw appended after
+  the binner's count, 8 primitives in the query, a triangle's values in
+  any order); a mode mismatch refused; `es32gs` into a layered 2D array
+  (layers 0 and 1 drawn, 2 and 3 kept). `compare_v3dp.sh` compiles the
+  geometry programs too: host and m68k compilers 37 of 37 identical. vamos:
+  m8_es31 68 of 68, m8_es3 33 of 33. Not run on the A1200 yet.
+
+**`GL_PRIMITIVES_GENERATED` and geometry programs' draw-time variants
+(2026-11-16, built; not run on the A1200).**
+- **The query** (`query.c`, ES 3.1 contexts): a third kind beside occlusion
+  and primitives written (`kind`, `slot`), `ctx->gen_active` while one is
+  active. Each draw counts its primitives (`draw.c`, as Mesa): on the CPU
+  from its mode and count times its instances (`prims_of`, Mesa's
+  `u_prims_for_vertices`), or, when only the binner knows them (a geometry
+  shader's draw; one with primitive restart; a command the GPU wrote), the
+  binner's: such a draw gets a job of its own and its counts are read back
+  (`ogles2_xfb_gpu_counts`, word 4 "written" of `PRIMITIVE_COUNTS_FEEDBACK`,
+  the counters' enum in v3d_packet.xml; `ogles2_xfb_job_end` stores the
+  counts at the end of a job that fed back or holds such a draw,
+  `ctx->job_counts`). With `GL_RASTERIZER_DISCARD` a draw is still made
+  while the query runs (it counts, CFG_BITS draws nothing). The library's
+  own draws count none (`ogles2_query_pause` sets `ctx->query_paused`; the
+  clears now pause for this query too).
+- **Draw-time variants of a geometry program** (`draw.c` `es3_variants`
+  with a `struct gs_pick`; `variant_key.c` `ogles2_vk_gs_want`/`_fits`, a
+  geometry key's outputs where a vertex key's are, its point size at 81):
+  the fragment variant keyed as before (the primitive class the geometry
+  output's), the geometry variant on the fragment variant's inputs (Mesa's
+  `v3d_update_compiled_gs`) and the geometry stage's 32-bit samplers
+  (`sampler_bits(..., 2)`, `bits[2]`), the geometry binning variant on
+  those samplers, the vertex variant on its own (its outputs the geometry
+  stage's inputs, as compiled). What is missing is asked for in one
+  `COMPILE_VARIANT` request (a fragment variant with the geometry variant
+  `KEY_OUTPUTS_FROM_FS`, then the others). The program's cached choice
+  holds five variants now (`var[5]`, `var_code[5]`, `var_bits[3]`); `try_x`
+  checks a geometry variant's uniform blocks against the geometry stage's.
+- **The compiler:** `v3dp_key_parse` reads geometry keys (`get_gs_key`), the
+  variant loop compiles them (`KEY_OUTPUTS_FROM_FS` for a geometry key
+  too), and Mesa patch **0019** lets `v3d_compile_variant` take the
+  geometry stage (`bind_gs`). Checked on the PC: es32gs's own keys with a
+  32-bit sampler bit set, through `-x`, made a `.v3dx` of a fragment,
+  geometry (outputs the fragment inputs), geometry binning and vertex
+  variant, stages 0x19 and feature bit 5 (the library's loader takes
+  that).
+- **This machine's Mesa tree** stopped `apply_mesa_patches.sh` at 0015
+  again: its copy said `ogles2.library` in a comment where the
+  repository's patch (since the rename) says `ogles3.library`. The tree's
+  comment made the repository's; every patch now reports present, 0019
+  applied; Mesa, both compilers (`replay.py` 908 of 908, `build_m68k.sh`)
+  rebuilt; `compare_v3dp.sh` (es32gst added) 39 of 39 identical.
+- **Tests:** m8_es31 the query's state (begun, current, twice, its result
+  0, another target's name): 72 of 72 under vamos; m8_draw
+  `test_geometry`: es32gst's geometry stage reads an RGBA32F texel (a
+  draw-time geometry variant with a 32-bit sampler), es32gsd into an
+  RGBA32F target (a draw-time fragment variant), and the query (es32gsx's
+  3 points: 6 triangles from the binner, es3flat's triangle: 1 from the
+  CPU, 7 in all). Not run on the A1200 yet.
+
+**Stage D, done (2026-11-16, built; not run): layered rendering, and the
+extension offered.**
+- `fbo.c`: `glFramebufferTextureEXT`/`OES` (new entries, `gen/api.txt`):
+  a level of a 3D texture, cube map, 2D or cube map array or multisample
+  array is attached layered (`OGLES3Attachment.layered`, face 0), of any
+  other the level's one image; `GL_FRAMEBUFFER_ATTACHMENT_LAYERED`;
+  `GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS` when some attachments are
+  layered and some not, or the layered colour ones are of two targets;
+  `GL_FRAMEBUFFER_DEFAULT_LAYERS` (at most 256). A job's layers
+  (`OGLES3Target.layers`, `fb_layers`): the fewest of its layered
+  attachments' (`ogles2_texture_layers`: faces, layers, a cube map
+  array's layer-faces, a 3D level's slices), the default layers without
+  attachments, at most 256 (`NUMBER_OF_LAYERS`' eight bits; also
+  `GL_MAX_FRAMEBUFFER_LAYERS`); each layered surface's `layer_stride`
+  (`face_stride`, a 3D level's slice size: `face_gpu`'s steps); tile pools
+  by layers (Mesa's `v3d_job_allocate_tile_state`); every layer marked
+  rendered.
+- `job.c`: `NUMBER_OF_LAYERS` the job's layers; the render list's
+  configuration once, then per layer (Mesa's `emit_render_layer`) a
+  generic tile list loading and storing that layer's images, its tile
+  list base a layer of tiles on in the tile allocation, the supertile
+  configuration, the two dummy tiles and its supertiles. `draw.c`:
+  `QUNIFORM_FB_LAYERS` (35, which a geometry shader writing `gl_Layer`
+  reads) the job's layers (`ctx->job_layers`).
+- Offered in ES 3.1 contexts: `EXT_`/`OES_geometry_shader` and
+  `_geometry_point_size` (`context.c`); the geometry limits (`state.c`,
+  `v3dglslc -L`'s), `GL_LAYER_PROVOKING_VERTEX` `GL_UNDEFINED_VERTEX`;
+  `glUseProgramStages` takes `GL_GEOMETRY_SHADER_BIT` (a separable program
+  has no geometry stage). A program with `gl_Layer`, `invocations = 4` and
+  `gl_PointSize` compiled on the PC.
+- **Not yet:** a big layered job may overflow the render list (64 KB:
+  supertile coordinates per layer; dropped and logged, `any_overflow`).
+  Every layer of a layered framebuffer is loaded and stored by each job
+  into it. (Layered depth and stencil: done 2026-11-16, next entry; a
+  renderbuffer beside a layered attachment stays `_LAYER_TARGETS`, as the
+  extension says.)
+
+**What is left on `es32` (2026-11-16): nothing this GPU and its Mesa
+driver can do.** The last three gaps are written (below: program
+pipelines with a geometry stage; `glCopyImageSubData` of depth, stencil
+and multisample images; a buffer's words and texels kept in step). One
+program of the vertex and fragment stages around a geometry program of its
+own is an invalid pipeline by ES 3.2 7.4.1 (as Mesa says, "Program is
+active for multiple shader stages with an intervening stage provided by
+another program"): `pipe_validate` says so too, a draw
+`GL_INVALID_OPERATION`; v3dglslc prints a pipeline's validation message
+when Mesa refuses a key-state draw through it. Not possible on this GPU
+and its Mesa driver: RGB32 buffer textures, `EXT_gpu_shader5`,
+tessellation (so no ES 3.2 context), ASTC HDR and 3D.
+**dEQP-GLES31's "To run" groups on the A1200 (2026-11-16, evening; amigent,
+`BRIDGE=1 tests/a1200/a_run.sh m8-3`, the programs compiled on the PC).**
+After the fixes below, none failed: `geometry_shading` 198 (9 not
+supported), `texture.border_clamp` 601 (23: no `OES_texture_float_linear`,
+V3D 4.2 filters no 32-bit floats), `srgb_texture_decode` 7 (14: the
+`EXT_texture_sRGB_R8`/`RG8` formats), `shaders.framebuffer_fetch` 44,
+`texture.multisample` 55 (102: 4 samples only), `blend_equation_advanced`
+102, `sample_shading` 20, `separate_shader` 223 (40: GLSL ES 3.20),
+`state_query` 1,095 (236), `debug.negative_coverage` 1,377 (117: ES 3.2
+contexts, tessellation, `EXT_gpu_shader5`), `texture.texture_buffer` 351,
+`texture.filtering.cube_array` 200, `texture.format` 178,
+`texture.specification` 236, `texture.gather` 435 (396: `EXT_gpu_shader5`),
+`copy_image.non_compressed` 7,835 of 7,835. This dEQP has no
+`draw_buffers_indexed` group (`state_query.indexed` covers its state);
+dEQP's `--deqp-case` takes no `*` inside a name (the cube array groups by
+name). Fixed on the way:
+- **v3dglslc crashed on `textureSize()` of a buffer texture** (290 of
+  `texture_buffer`'s cases): its key-state draws bound no texture for
+  buffer, cube map array or 2D multisample array samplers (Mesa's sampler
+  view NULL, `get_texture_size` read it). `more_samplers` has them now.
+- **texelFetch decodes sRGB whatever `SKIP_DECODE` says**
+  (EXT_texture_sRGB_decode; Mesa's `textures_used_by_txf`): `UNIFORMS`
+  flags bit 4 (FORMAT.md), `OGLES3_UNIFORM_TXF`, `OGLES3_TEX_TXF` into
+  `ogles2_texture_state` (the records' sampler version's top bit).
+- **A pipeline's interface blocks matched by type** (Mesa's `validate_io`
+  compares `interface_type`): `INTERFACE_TYPES` hashes the block's identity
+  and array size too (a member's order, a block against a variable).
+- **64 combined texture units** (four stages of 16, as Mesa sums them with
+  a geometry stage; dEQP wants 64 with `EXT_geometry_shader`), in every
+  context version and `gl_MaxCombinedTextureImageUnits`.
+- `glGetInternalformativ` of `GL_TEXTURE_2D_MULTISAMPLE_ARRAY`;
+  `glGetTexLevelParameter`'s `GL_TEXTURE_BUFFER_*` 0 for other targets;
+  KHR_blend_equation_advanced's errors for empty draws too.
+- **Compressed copies within a view class** (ES 3.2 table 8.27: R11 and
+  signed R11, ETC2 and its sRGB, each ASTC size and its sRGB):
+  `compressed_class`. `m8_es31` (vamos) checks each class's pair and a
+  refused one between classes. (The 22:09 run's 76 refusals,
+  `ogles2-m8-3-20261116-220903`, were the library installed before.)
+- **ASTC's small levels: v3dcore's power-of-two padding from the block
+  size** (2026-11-17), as Mesa's `v3d_get_dimension_mpad(dim, 1, block)`:
+  `v3d_texture_alloc_mipchain` padded the texels' power of two, the same for
+  blocks of 1, 4 and 8 but not ASTC's 5, 6, 10 and 12, so levels 2 on of a
+  130x124 ASTC 5x4 texture were laid out where the TMU did not read them
+  (the error colour; dEQP's sRGB ASTC level-2 failures). `m8_draw`'s ASTC
+  levels test (8 levels, linear and sRGB, copies within the class): all
+  right on the A1200, `m8-5` 345 checks, none failed.
+- **`glTexStorage2D`/`3D` of compressed formats** (ES 3.0 8.18; none was
+  accepted): zeroed blocks, as `glCompressedTexImage2D` keeps them; found by
+  `m8_draw`'s new ASTC levels test (run on the A1200 since: `m8-5`, 345
+  checks, none failed).
+- The program cache is not keyed on the compiler: after a compiler change
+  `Stuff:amigent/work/ogles2-m8-3/cache` must be emptied (the reruns of
+  `srgb_texture_decode` and `separate_shader` read the old files until it
+  was).
+**`copy_image.compressed` after the ASTC fix (2026-11-17): 584 passed, none
+failed, 392 not supported** (3D targets: no sliced 3D ASTC), in two parts:
+stopped after 863 cases (`ogles2-m8-3-20261117-120441`) and resumed from the
+case cut off (`-134615`, list `cirest`). A stopped run resumes so: its
+group's cases from the last one without a result, from the package's
+`caselists/<group>.txt` (dEQP's order), into
+`tests/a1200/out/extra-lists/<name>.txt` (not in git; `m8-3/build.sh` copies
+them into the package), then `ARGS="LIST=<name> NAME=<name>"`.
+**dEQP on the Pi's free ARM cores (Core 3 SDK 1.4, investigated
+2026-11-17).** `C:\- CPP\Core3_SDK_1.4`: an Emu68 kernel with a service
+on Core 3 (and Core 1, a second coprocessor) and `core3.library`: an
+Amiga program loads an AArch64 big-endian module (`.c3m`) and calls its
+kernels, which work in place on Fast RAM (the same byte order and
+addresses), about 10x the emulated m68k; no AmigaOS on those cores, 64-bit
+pointers there (the shared blocks are 32-bit fields), C++ with
+`std::vector` and the like, a heap the program hands over, **exceptions
+fatal**, no global constructors; each kernel may have an m68k twin of the
+same source. **The A1200 has it:** `LIBS:core3.library` 1.4, `C3Info`
+`RESULT OK`, Core 1 too.
+- **Where dEQP's time goes** (`pc_sample` over 150 cases of dEQP-GLES3's
+  `shaders-builtin_functions`, its programs cached; `nm` of
+  `deqp-gles3`): 90.5% in dEQP's own code, 0.3% in ogles3.library, and
+  every sample "ready": the CPU, never the GPU or the compiler. The
+  precision checks' interval arithmetic in doubles
+  (`tcu::FloatFormat::convert/round/ulp`, `tcu::Interval`,
+  `BuiltinPrecisionTests::...::applyMonotone`), libnix's software
+  `ldexp`/`frexp`/`scalbn`/`modf` (14%), `deSetRoundingMode` and
+  `deGetRoundingMode` (6%: the FPU's rounding mode changed per
+  operation), `printf` (4%). That group was the longest of the run (1,347
+  of its 1,637 cases in about 70 minutes; dEQP-GLES2's 59 groups 101
+  minutes in all). `copy_image`'s were dEQP's too (decoding, reference
+  images, comparing: 90% of an array case, above).
+- **What could move to the ARM cores**, by gain against work:
+  1. **The built-in functions' precision check** (`glsBuiltinPrecisionTests.cpp`
+     with `tcuInterval`, `tcuFloatFormat`): a module of that code; dEQP
+     on the m68k runs the shader and reads its outputs, a kernel builds the
+     same case from its name and checks every value (the inputs and outputs
+     in Fast RAM), returning the failures for the m68k to log (`TestLog`
+     is file I/O: not on Core 3). The check loop must not throw (a throw is
+     fatal there); static objects with constructors must go. Core 1 can
+     take half the values. The group could take a fifth of its time.
+  2. **Reference images and comparisons**: `tcu::decompress` (pure
+     functions, easy), `sampleTexture` for 2D, 2D array and cube views,
+     `intThresholdCompare`/`fuzzyCompare`: flat parameter blocks of the
+     level accesses (format, size, pitch, a Fast RAM address).
+  3. The reference rasterizer (`rr`, `sglr::ReferenceContext`:
+     `fragment_ops`, `fbo`, about a fifth of the GLES2/3 time): object-heavy,
+     more work.
+  - Not so: **all of dEQP on Core 3** with its GL calls served by the
+    m68k through shared memory (the SDK's persistent kernels): the most to
+    gain, but dEQP throws for every "not supported" case and test error,
+    and exceptions are fatal on Core 3 (the SDK's runtime would need an
+    unwinder: not this repository's), and it reads and writes files.
+- **Without the ARM cores**, smaller: libnix's `ldexp`, `frexp`,
+  `scalbn` replaced by the 68881's `fscale`/`fgetexp`/`fgetman` (in the
+  port's `amiga-compat.cpp`), and `deSetRoundingMode` skipping a write of
+  the mode already set: about a fifth of that group's time.
+
+**Item 1, done: the precision checks on the ARM cores (2026-11-18;
+`ports/deqp/c3/README.md`).** A second dEQP build, `C3=1 MODULE=gles3|gles31
+bash ports/deqp/build.sh`, into `$B/deqp-<module>-c3`. Its packages are
+`tests/a1200/m8-2c` and `m8-3c` (m8-2's and m8-3's, with that binary and
+`bin/deqp-c3.c3m`; Run-M1 `VERIFY=1`). The plain build and m7-1, m8-2 and
+m8-3 are left as they were: the plain `deqp-gles3` and `deqp-gles31`, rebuilt with the
+changed `build.sh`, are byte for byte the ones m8-2 and m8-3 had on
+2026-11-17.
+- **How it works.** `patches/c3/0001-precision-checks-on-core3.patch`
+  (applied for `C3=1` only) hands each case's values to the kernels after
+  the shader ran: the inputs and outputs in Fast RAM, the case named by its
+  function group and its own name. The values are split between Core 3 and
+  Core 1, one module loaded per core, each with its own heap.
+  `testStatement()`'s loop then logs only the values flagged there, so the
+  log and the result are the same. After any failure there, it checks every
+  value on the m68k, as the plain build does.
+- **Making the module work.** The module is the same source with
+  `DEQP_C3_KERNEL`, plus `tcuFloatFormat`, `tcuInterval` and delibs' maths.
+  It needed three changes:
+  - What it refers to and never calls is stubbed: 64 stubs (the test case,
+    the log, libstdc++'s streams and exception classes).
+  - glibc's libm sets `errno`, which is thread-local: musl 1.2.5's maths
+    replaces it.
+  - delibs' `toLower` and the derived functions' symbol names used C++
+    locales and `std::ostringstream`: ASCII and `snprintf` replace them.
+- **On the A1200 (23:27, before it went offline)**, all 24 cases of
+  `dEQP-GLES3...precision.sin.*` passed, as on the m68k. 331,258 values
+  were checked on the cores, 0.9 s on Core 3 and 0.9 s on Core 1. The run
+  took 8.2 s, against 33.7 s with the checks on the m68k (the first try,
+  when the setup kernel faulted on a locale stub). `VERIFY=1` did not take
+  effect then (libnix's `getenv` reads nothing: the settings now use
+  `GetVar`). The run with it (`precision.m*`, 174 cases) was cut off by the
+  station going offline.
+- **Checked on the PC** (`ports/deqp/c3/selftest/run.sh`), without the
+  Amiga. Every case of every function at every precision (705) runs
+  through the module under `qemu-aarch64_be`, loaded as core3.library
+  loads it. It also runs through the same source built for the PC with
+  glibc. Each case uses dEQP's inputs, with outputs at the reference
+  intervals' midpoints, low and high ends:
+  - No fault and no stub hit. The first run stopped at `smoothstep` on the
+    `ostringstream` stub; it would have turned Core 3 off on the Amiga.
+  - The same verdicts in all 3 x 705 cases.
+  - The same references except in the last bits of `ldexp` highp with
+    tiny or subnormal results (`exp2` in directed rounding: musl's `pow`
+    against glibc's) and one `atan` vec4 value. Neither changes a verdict.
+- **On the A1200, 2026-11-18 (the package of 01:39):**
+  - `precision.m*` with `VERIFY=1`: 180 of 180 passed. 3,114,096 values
+    were checked on the cores (16.2 s on Core 3, 15.2 s on Core 1), and
+    the m68k's own check of every one differed on 0. Took 710 s.
+  - The same 180 without verify took 110.7 s; with the plain m8-2, 667.0 s
+    (its program cache warm, all passed): **6x**.
+  - m8-3c, dEQP-GLES31's `precision.f*` and `ldexp` (144 cases: vertex,
+    fragment and compute) with `VERIFY=1`: 108 passed and 36 not supported
+    (`fma`: `GL_EXT_gpu_shader5`). 1,682,957 values were checked on the
+    cores, and 0 differed from the m68k's check.
+  - The regression run resumed with them (`a_regress.sh`, `C3=1`: m8-2c and
+    m8-3c for dEQP-GLES3 and -GLES31).
+
+**The regression run on the final library (2026-11-17, evening; paused
+at 22:3x by the developer).** `tests/a1200/a_regress.sh`, every program
+compiled on the PC:
+- **The GLES2 regression set** with ES 2.0 contexts, none failed: `m5-1`
+  257, `m6-6` 391, `m6-8` 121, `m6-10` 210, `m7-2` 66, `m7-3` 105, `m7-4`
+  129; the corpus `m2-5` 0 differ; `m8-5` 348; `m8-6` 500 iterations.
+  The set had failed 14 + 1 + 1 checks first: written for ogles2 1.x, it
+  got ES 3.1 contexts (the default since 1.0, 2026-10-28; its last run
+  was 2026-10-23), with ES 3's rules (depth textures read as (d, 0, 0),
+  colour attachments of different sizes, the 43 compressed formats).
+  Now **`ENV:OGLES3/Version`** (20, 30, 31) gives a context that asks for
+  none its version (`context.c`, `release/ogles3.doc`), and the set's
+  `Run-M1` scripts set 20 (unset at their end; `a_regress.sh` unsets it
+  after each package too). `m6_ext`'s `GL_VERSION` check looked for 1.3
+  (ogles2's release), now the library's name; `m2_texture` read 16
+  compressed formats at most, now 64.
+- **dEQP-GLES2 whole: 17,110 of 17,165 passed**, 27 failed: the 25 cube
+  map texture cases and `vertex.texturecubelod` of --deviations-- (as on
+  2026-10-30), and `shaders.swizzles...mediump_ivec2_rgrr_vertex`, whose
+  program the PC's compiler ended on ("compile_bridge: the host compiler
+  ended"): to rerun alone with its sources.
+  - **Looked at on the PC (2026-11-18):** the bridge's request 510 (a
+    link) ended after 7 ms. Two bridges were running then (the stray
+    batch below). The compiler was the 2026-11-16 build, not rebuilt
+    during the run.
+  - The case's program as dEQP writes it (`swizzles.test`'s `in0.rgrr`,
+    an `ivec2` from a float attribute, compared with a uniform `ivec4`)
+    compiles and links on the command line. So the crash needs the
+    request's state keys, or the compiler's state after the requests
+    before it.
+  - **The bridge now keeps such a request.** `compile_bridge.py` saves
+    the frame as sent (`~/compile_bridge-crashes/`), sends it once more
+    to a new compiler (the run goes on if that one answers), and
+    `--replay FILE` sends a kept frame to a fresh one.
+  - `--check` now sends the geometry programs' shader too (38 of 38
+    identical; before, 32 and the 6 geometry ones differing).
+- **dEQP-GLES3:** 32 lists (10,034 passed, none failed), then
+  `shaders-builtin_functions` 1,347 of 1,637 when paused.
+- **Resumed 2026-11-18 with m8-2c (`C3=1`), running:** the group's last
+  290 passed; then `shaders-builtin_variable` to `state_query`, 36 lists,
+  20,240 passed and none failed (until 14:38, `swizzle_math_operations`'
+  544 from its second run); `texture` and on in progress.
+  - **The A1200 froze once (14:13)** in `shaders-swizzle_math_operations`
+    after 423 of its 544 cases, at `vector_divide.mediump_vec3_x_x_fragment`
+    (its shader compiled, its program not: the log's last line; the
+    bridge's requests all answered, no compiler crash). Ping answered,
+    amigentd not; a reset by hand. The group again: 544 of 544 passed
+    (49 s, its programs cached), so not the case itself. With the GLES2
+    `rgrr` case above, the second trouble in a swizzle group: watched.
+  - **A second freeze (15:23)** in `transform_feedback`, at case 665 of
+    1,320 (`array.interleaved.lines.mediump_mat3x2`, its program linked,
+    so in the draw); the group again: 987 passed, 333 not supported. The
+    rest of dEQP-GLES3 then: `texture` 5,831 (64 not supported), `ubo`
+    2,357, `uniform_api` 2,181, `vertex_array_objects` 10,
+    `vertex_arrays` 1,005, none failed. **dEQP-GLES3 whole: none failed.**
+  - **dEQP-GLES31 (m8-3c), paused 18:56 for a restart of the PC:**
+    `android_extension_pack` 56 not supported, `atomic_counter` 298,
+    `blend_equation_advanced` 102, `compute` 195, `layout_binding` 104 (64
+    not supported); `copy_image` 10,205 of 12,395 (9,499 passed, 706 not
+    supported, none failed; `ogles2-m8-3c-20261118-161308-paused`):
+    `non_compressed` and `compressed` whole, `mixed` 1,394 of 3,584, at
+    about 20 a minute (ASTC decoded by dEQP), so the group would not
+    have fit `a_regress.sh`'s 4 hours.
+  - **Resumed (19:05-22:01):** `copy_image`'s last 2,190 (list `ci31rest`):
+    1,720 passed, 470 not supported, none failed, so **`copy_image` whole:
+    11,219 passed, 1,176 not supported, none failed** (as 2026-11-17's
+    parts). Then `debug` to `vertex_attribute_binding`, 40 lists (the
+    package's extra GLES3 list `gles3-bf-rest` taken out first: `a_regress.sh`
+    runs every list in `caselists/` as a group): 18,427 passed, 6,236 not
+    supported, 93 failed; `shaders-builtin_functions` 1,985 (920 not
+    supported) in 13 minutes. **dEQP-GLES31 whole: 30,241 passed, 7,468
+    not supported, 93 failed**, all 93 in item 6 (sample shading, written
+    2026-11-16 and run here for the first time):
+    - `shaders.sample_variables.num_samples` 9: "the program binary was
+      refused: state variable not implemented: state.numsamples 38"
+      (`gl_NumSamples`). **Fixed, not yet run:** `OGLES3_STATE_NUM_SAMPLES`
+      (38), one int, the draw framebuffer's samples, at least 1 (Mesa's
+      `prog_statevars.c`; `v3dp.c`, `draw.c`).
+    - `shaders.sample_variables.sample_mask` 36 (`discard_half_*` and
+      `inverse_*`, 6 each): only the 4x targets fail ("Expecting color
+      non-zero and non-saturated green channel"): the `gl_SampleMask`
+      write has no effect. To look at first: whether a 4x draw gets a
+      fragment variant compiled with the key's `msaa` set.
+    - `shaders.multisample_interpolation` 48: `interpolate_at_offset` 36
+      (all 4 subgroups), `interpolate_at_sample` 12, "Image verification
+      failed". Probably the same cause.
+    - **All 93 fixed (2026-11-19, 00:00), three causes.** (1) The library:
+      a 4x draw's fragment key kept the plain variant's `msaa` 0 and
+      `ignore_sample_mask` 1 (only alpha to coverage set them); now as
+      Mesa's `v3d_update_compiled_fs`, from the draw framebuffer
+      (`ctx->fb_msaa`, made with `fb_nrt` by `ogles2_fb_update`; the
+      variant cache keyed on it, `var_msaa`; `ogles2_vk_fs_want`'s `msaa`;
+      `variant-key-test` 703 of 703). An ES 3 program drawn into a 4x
+      target gets a variant of its own, compiled at its first such draw
+      (the code differs only where a shader writes `gl_SampleMask` or uses
+      `interpolateAt*`, framebuffer fetch or a logic op). That fixed
+      `sample_mask` (36) and `interpolate_at_sample` (12) and 18 of
+      `interpolate_at_offset`. (2) Mesa patch 0020: v3d's
+      `load_interpolated_input` ignored the offset without MSAA (Mesa's
+      v3d does not offer `OES_shader_multisample_interpolation`, so its CI
+      never runs these): the single-sample targets' 12. (3) Patch 0021: a
+      `centroid` input's raw varying is at the centroid, and its quad
+      differences are not its gradient on the pixels a triangle covers in
+      part (the quad's diagonal, the error growing with the offset: seen
+      in the result image, `IMAGES=1`); the gradient solved from those and
+      the centroids' differences: the last 6. Now `sample_variables` 143,
+      `multisample_interpolation` 129, `sample_shading` 18 passed, none
+      failed; `multisample` (GLES3 32, GLES31 8 not supported), `fbo`
+      (GLES3 2,025, GLES31 110) and GLES31 `texture` 2,048 as before.
+      Both compilers rebuilt (the host's: the bridge's; `replay.py` 908 of
+      908 and `build_m68k.sh` for `v3dglslc3`, not yet in the A1200's
+      `LIBS:`). A test of these clears the package's `cache/` first: the
+      cache is keyed on the A1200's compiler, not the bridge's.
+  - **drawbench (22:01, `ogles2-drawbench-20261118-220052`) against
+    2026-10-31's (`-20261031-174119`):** ogles2 1.4's numbers in the same
+    run are within a few per cent of then (the machine the same), but
+    ogles3's draws are slower: `draw_same` 6,479 to 8,023 ns (+24%),
+    `draw_blend_toggled` +33%, `draw_blendfunc_switched` 9,533 to 14,237
+    (+49%), `draw_depthfunc_switched` +25%, `draw_texture_switched` +22%,
+    `draw_matrix_pointers` +23%, `frame_mix` 559 to 513 fps (-8%); the
+    calls alone are the same or faster (`glBindTexture` -25%). Something
+    on the draw path since 2026-10-31 (es32's items: advanced blending's
+    state, sample shading's per-draw checks, the state variables): to find
+    with `tools/perf/` before anything else.
+  - **Found and mostly fixed (2026-11-18, evening).** Bisected with a
+    library and its own `drawbench3` per commit (a worktree, `LIBS:`
+    replaced; an older library's dispatch table is shorter, so the client
+    built for a newer one refuses it): 1.0 (649d7b3) as fast as
+    2026-10-31; three steps after it. (A) 821a42c, `EXT_draw_buffers_indexed`:
+    the blend packets made per draw buffer (24 lookups, `memcmp` calls)
+    where 1.0 made one set, `draw_blendfunc_switched` +28%. (B) 49b2bec,
+    geometry shaders stage C: the geometry stage's code in `draw_arrays`
+    (Probe P: every stage of a draw a little slower; `texture_states` out
+    of line with its loop bounds variable), `draw_same` +15%. (C) a few per
+    cent more by 5653559, layout. Fixed: `state.blend_split` (set only by the
+    indexed calls) and 1.0's blend packets while it is 0;
+    `ogles2_advanced_blend` inline (the 15-entry search only for an advanced
+    equation); `texture_states` inlined with the geometry stage's in
+    `gs_stage`, `vpm_gs` and `gs_records` out of line; the variant choice
+    (`pick_variants`), `advanced_blend_ok`'s check and `packets_ok`'s
+    one-off test out of line. Probe P counts "variant choices" now (0 a
+    100 draws in drawbench: the cache hits). drawbench against 1.0 in the
+    same session: `frame_mix` 565 fps (1.0 573, before the fix 513-519),
+    `draw_same` 7,150-7,570 ns (6,562; before 8,368),
+    `draw_blendfunc_switched` 10,400-10,850 (9,515; before 13,629). The
+    rest is in `draw_arrays`' first part (the "shaders" stage, +0.4 us):
+    two ways of moving its rare tests out (one branch for geometry,
+    feedback and counting) each made it slower, not faster: GCC's layout of
+    the whole function moves with them. A build's numbers vary 3-5% from
+    the same source between sessions (where the library lands), so smaller
+    changes are not measurable this way. dEQP after it, the library in
+    `LIBS:`: `draw_buffers_indexed` 76, `fragment_ops` 3,174,
+    `geometry_shading` 198, `blend_equation_advanced` 102, `draw_indirect`
+    203 passed, none failed; `shaders.sample_variables` 107 passed and 36
+    failed (the 9 `num_samples` now pass: `gl_NumSamples` works).
+  - **The rest (2026-11-19, morning).** Two throwaway builds with the ES 3.2
+    work's tests taken out of `draw_arrays` (not committed) showed what
+    they cost: 0.7 us a draw for the geometry, feedback, counting,
+    advanced blending and sample shading tests at its start, though each is
+    a field and a branch (on Emu68 every field read costs: seven fields),
+    and 0.3 us for the variant cache's new keys and the blend-enable test.
+    Now: `ogles2_draw_rare`, set and never cleared by the first
+    `GL_PRIMITIVES_GENERATED` query, transform feedback, mixed buffer
+    writes, advanced blend equation or `GL_SAMPLE_SHADING`; while it is 0 a
+    program without a geometry stage reads it and `im->geometry` only.
+    `var_ps` and `var_msaa` one byte (`var_sx`); the geometry stage's
+    sampler bits not compared at each draw (a change clears `var_ok`
+    where they are made); the blend-enable test without `blend_rts` (set
+    with the cap) and the advanced mode only with the flag; `gen` and
+    `gpu_count` not held through the draw (`GEN`, `ctx->draw_gpu_count`);
+    `shader_record` made twice from one body (`g` a constant `NULL` in the
+    common one). Of these the flag and the cache's keys were measurable;
+    the others are within the noise. **The limit of measuring:** release
+    1.0 itself, with only 2 to 6 KB of unused code put before
+    `draw.c`'s functions (nothing it runs changes), draws `draw_same` in
+    6,775-6,890 ns instead of 6,176-6,518, its `frame_mix` 579-594 as
+    before; aligning functions and labels to 16 bytes makes both 1.0 and
+    the work about 5% slower. So up to 0.6 us of `draw_same` is where the
+    code lies under Emu68, not what it does. Against those builds the
+    work is about 0.3 us (4%) a draw slower, `frame_mix` 562-574 against
+    580-594 (3%). The ablation of all that is left of the new tests in
+    `draw_arrays` gains 0.2 us and no `frame_mix`. Not chased further.
+    Checked on the A1200 with this build in `LIBS:`: dEQP-GLES3 `draw` 323,
+    `transform_feedback` 987, `fragment_ops` 3,174, `draw_buffers_indexed`
+    76, `rasterizer_discard` 51, `occlusion_query` 62, `instanced` 45,
+    `negative_api` 314; dEQP-GLES31 `geometry_shading` 198,
+    `blend_equation_advanced` 102, `draw_indirect` 203,
+    `shaders.sample_variables` 143, `multisample_interpolation` 129,
+    `sample_shading` 18, `texture` 2,048, `state_query` 1,095 passed, none
+    failed.
+  - **The PC sampler froze the A1200 twice** (`Run-Bench PC=1`, 22:37 and
+    22:56, each the first sampled run after a reset): not used again until
+    that is understood. A third freeze needed two resets.
+  - **A stopped batch ran on:** the task stopped from the agent's side left
+    `a_regress.sh` running (the Git Bash trap below), and it went on
+    through 9 groups with "NO RESULTS" (the Amiga's lock), then, the lock
+    removed, ran `layout_binding` for real. Kill its process group by the
+    Windows PIDs (`ps -ef`, `/proc/<pid>/cmdline`, `Stop-Process`) before
+    touching the locks.
+  - **The reset left `runpkg.lock`** in the package's work drawer, and
+    every run of the package after it ended with "NO RESULTS" until it was
+    removed. Fixed in amigent (`ladislawv/amigent` 5bc4234, not pushed):
+    the lock has a twin in `RAM:`, which a reset empties; a lock without
+    it is removed with a line saying so.
+- **Speed seen on the way:** gl4es `m6-1` 6-15% and SDL2 `m6-3` up to 35%
+  slower than 2026-10-23 (SDL3 `m6-4` the same): both ask for no version,
+  so ES 3.1 contexts now; to run with `OGLES3/Version` 20 to tell.
+- **To do on resuming:** start `compile_bridge.py --port 6802`, then
+  `BRIDGE=1 ARGS="LIST=gles3-bf-rest NAME=gles3-bf-rest" a_run.sh m8-2`
+  (the group's last 290 cases: `tests/a1200/out/extra-lists/`), then
+  `FROM=shaders-builtin_variable bash tests/a1200/a_regress.sh deqp3
+  deqp31 speed`; then `m8-1` and `m8-4` with their own ES3=1 library in
+  `LIBS:` (they check a 3.0-only build; the 3.1 one installed failed 7 and
+  2 of their checks), the ES 3.1 one put back (`LIBS_INSTALL=1` with
+  `m8-5`); Quake III `m6-2` and `m6-5` (their build took
+  `~/ioq3-amiga`, the 1.x copy's clone: `ports/ioq3/sources.sh` now
+  defaults to `~/ioq3-amiga-ogles3`, its repository's; both packages
+  build again, 2026-11-18); the swizzle case.
+- A background batch stopped from the agent's side left its shells
+  running (Git Bash): two batches ran at once, a dEQP-GLES3 on the GPU
+  beside `m8-5` (one alpha-to-coverage check failed then). Stop one by
+  its process group's Windows PIDs (`ps -W`, `taskkill /F /PID`).
+
+**The cache by compiler; geometry programs with alpha to coverage
+(2026-11-17, evening).**
+- **The program cache keyed on the compiler:** `OGLES3Cache:<compiler>/<d>/`,
+  `<compiler>` the compiler's id (`ogles2_compiler_id`, its size and
+  build stamp, 8 hex digits): a new `v3dglslc3` starts a drawer of its own
+  and another compiler's files are never read (the cache before the
+  subdrawers, read only, too: `ogles2_cache_old` is none with a compiler).
+  Shipped files (`PROGDIR:shaders/`) are named by the program's hash as
+  before. Without a compiler the layout is the old one. `release/ogles3.doc`
+  says so. The log names the drawer once (`cache: ...`) and each compiler
+  start (`compiler: starting ...`). On the A1200: `m8-5` 348 checks, none
+  failed, its compiles into `OGLES3Cache:145EE868/`.
+- **Alpha to coverage through a geometry program:** done by the draw-time
+  variants (the fragment variant's key; item 9's "not yet" above was
+  older). `m8_draw`'s `test_geometry_a2c` (`es32gsa`: alpha 0.5 from the
+  geometry stage) in a 4x MSAA ES 3.1 context: half the samples covered
+  with it, all without.
+- An A1200 hang at 18:2x while `m8-5` started (ping answered, amigent and
+  amictld did not; reset by the developer): its log ended at the compiler's
+  id, the same build then ran through; as the restart at 15:28, not found.
+- `tests/a1200/a_run.sh`: `NOBUILD=1` (the package as built) and
+  `BUILD_ENV`; `tests/a1200/a_regress.sh`: the regression run (the test
+  packages, dEQP-GLES2, -GLES3 and -GLES31 a must-pass list at a time,
+  drawbench).
+
+**`copy_image.mixed` on the A1200 (2026-11-17): 2,800 passed, none failed,
+784 not supported** (ASTC on a 3D texture: no sliced 3D ASTC), in three
+parts (`ogles2-m8-3-20261117-140147`, `-151243`, `-155951`, lists
+`cimrest`, `cimrest2`); the last 3,121 cases, after the retire list fix
+below, in two hours (20 a minute, 5 before). With it every group of the
+plan's "To run" lists has run: `copy_image` in all, 11,219 passed, none
+failed.
+
+**Why `copy_image` was slow: a full retire list, a leak and the serial port
+(2026-11-17).** Timed inside dEQP (a temporary patch) and sampled
+(`pc_sample`, the Doom 3 port's; dEQP's own functions by
+`m68k-amigaos-nm`): the 2D array cases took 92% of `copy_image.compressed`
+(18 s an array texture, 37.6 s array to array; 2D cases 0.4 s), 29.7 s of
+it in dEQP's draws, yet 1% in the library: 64% of the samples in exec's
+RawPutChar. A RawPutChar spy (its characters kept in RAM) showed
+v3dcore's `v3d_frame_defer_free: retire list full -- leaking a 112-byte
+block` once a draw: dEQP replaces its quad's vertex buffer before each
+draw, the old copy waits on the frame's retire list until the job renders,
+and an array's verification draws 136 images in one job, past the list's
+128. Each block then leaked and the line went out on the serial port, a
+character at a time. Fixed: `ogles2_share_defer_free` renders the job
+first when the list is nearly full (as `texture.c`'s `before_change`), and
+`V3D_RETIRE_MAX` is 1024. The ASTC 5x4 array case: 37.6 s to 8.2 s (its
+draws 29.7 s to 0.27 s); what is left is dEQP's (decoding 3.1 s, the
+reference images 3.2 s, comparing 1.4 s). (An A1200 restart at 15:28 while
+a run started: its cause not found; the next run went normally.)
+
+**dEQP's compressed references decoded on the PC: tried, no gain
+(2026-11-17).** A `V3DGLSL_DECODE` request from dEQP's `tcu::decompress`
+through `v3dglslc-remote` to `compile_bridge.py`, which ran the CTS's own
+decoder built for the PC (identical output): it worked (about 130 decodes a
+case, 0-1 ms each on the PC), but `copy_image.compressed`'s ASTC 5x4 class
+took 15.1 s a case against 13.4 s decoding on the 68k: the decoding is not
+where those cases spend their time (the reference images sampled from half
+floats on the CPU and compared, likely; to measure before anything else).
+Set aside, not committed. A build note: `ports/deqp/build.sh` does not
+recompile a file whose patch was removed (rsync restores it with its old
+time): delete its object in `obj/`.
+`copy_image.compressed` and `.mixed` are slow (dEQP decodes the references
+on the 68k: 15 cases a minute).
+
+**dEQP-GLES31 `functional.geometry_shading.*` on the A1200 (2026-11-16,
+`BRIDGE=1 ARGS="CASES=... NAME=gs" tests/a1200/a_run.sh m8-3`, the
+programs compiled on the PC): 198 of 207 passed, none failed, 9 not
+supported** (`basic.output_256`: 2048 output components, the limit is
+1024; eight `*_2d_multisample_array` cases: dEQP wants an ES 3.2
+context beside `OES_texture_storage_multisample_2d_array`, which is
+offered; no ES 3.2 context without tessellation). The first run
+(176 passed, 11 failed, then aborted) found two faults, fixed:
+- **The adjacency primitives** went to the GPU as GL's numbers (0xA to
+  0xD); the hardware's are 8 to 11 (Mesa's `v3d_hw_prim_type`):
+  `GL_LINES_ADJACENCY` drew as triangles with adjacency. `draw.c`'s
+  `HW_PRIM` at each packet.
+- **EXT_geometry_shader's feedback relaxations** (ES 3.1 contexts, which
+  offer it; Mesa's draw_validate.c with `OES_geometry_shader`): a strip,
+  loop or fan of the primitives begun with feeds back (its primitives'
+  vertices each: `xfb.c`'s `verts`, Mesa's u_stream_outputs_for_vertices);
+  indexed and indirect draws feed back; no room is no error (the writes
+  stop at the buffer's end). Such a draw, indexed, GPU-read indirect or
+  without room, reads the binner's counts after its own job (as a geometry
+  shader's: `gpu_count`, `ogles2_xfb_fits`); the GPU-read indirect path
+  passed `fed` FALSE there, now the draw's. ES 3.0 contexts keep 3.0's
+  errors (`m8_es3`).
+`m8-5` after these: 330 checks, none failed.
+
+**Run on the A1200 (2026-11-16, amigent, `tests/a1200/a_run.sh m8-5`
+with `LIBS_INSTALL=1`): 330 checks, 0 failed.** `m8_es31` 94 of 94 on the
+GPU; `m8_draw` 236 of 236 with every new `es32` test (`test_geometry`:
+moved triangle, indirect, GPU indirect, feedback, primitives generated,
+layered colour and depth, 32-bit samplers, RGBA32F; `test_advanced_blend`,
+`test_copy_exact`, `test_image_buffer_small`, `test_copy_gpu`,
+`test_pipeline_geometry`). The first run's two failures were the test's:
+`GL_NUM_COMPRESSED_TEXTURE_FORMATS` is 43 with ASTC's 28, and an RGBA8UI
+store's bytes (10, 20, 30, 40) read as a uniform block's uint are
+`0x0a141e28` on the 68k (a buffer holds the client's representation; the
+test now makes the word from the bytes). Next: dEQP-GLES31 (the plan's
+"To run" lists), with `v3dglslc3` rebuilt
+(`~/ogles3-build/v3dglslc/v3dglslc.stripped`, 39 of 39 identical with the
+host compiler) and the tree's Mesa patches 0015 to 0019 all present.
+
+**Remaining items, the first batch (2026-11-16, built; not run on the
+A1200).**
+- **A layered job's lists** (`job.c`, `list_room`): a render list (64 KB a
+  slot) or generic tile list buffer (32 KB) too small for a layered job's
+  layers (about 900 and 256 bytes each) is replaced by a larger one, the
+  slot's from then on, before the job's lists are written (the slot is not
+  the GPU's then); 256 layers fit now instead of being dropped.
+- **`KHR_blend_equation_advanced`'s draw rules** (Mesa's
+  `draw_validate.c`): a draw blending with an advanced equation is
+  `GL_INVALID_OPERATION` when a draw buffer past the first is not
+  `GL_NONE` (`ogles2_fbo_draws_beyond_0`) or the fragment shader does not
+  declare that equation's `blend_support`. The modes come from the
+  program file's new `ADVANCED_BLEND` section (17, FORMAT.md: Mesa's
+  `info.fs.advanced_blend_modes`, written only when some are declared,
+  after the layout CRC; older readers skip it; `blend_support_all_equations`
+  0xfffe), `OGLES3Image.blend_modes`, a pipeline's its fragment
+  program's. m8_draw `test_advanced_blend` (es32adv: multiply declared and
+  drawn, screen refused, es3flat refused).
+- **`glCopyImageSubData`'s exact bits** (`texture.c`, "exact texels"):
+  the formats whose float RAM copy cannot give every encoding back
+  (R8/RG8/RGB8/RGBA8_SNORM, R16F to RGBA16F, R11F_G11F_B10F, RGB9_E5) keep
+  a level's texels as the GPU stores them (`raw[]`, in `raw_hw[]`'s stored
+  format) when an upload gives them in that format's own type (`raw_fmt`:
+  `GL_BYTE`, `GL_HALF_FLOAT`, the packed words; `raw_texels` puts them in
+  the GPU's byte order). The GPU copy (`store_box`, the TFU's whole level
+  too) and the copy (`copy_read`; a destination's from the application's
+  texels the copy read, `copy_write`) use them; every other change to the
+  level keeps them current from the RAM copy (`raw_pack_box`: sub-images
+  in another type, `fill_bytes`, `ogles2_texture_write`/`_fill`), a new
+  level or a render into it drops them (the GPU copy is the texels then).
+  A base-level view shares them as it shares the RAM copy. m8_draw
+  `test_copy_exact` (R8_SNORM's 0x80, a half NaN's payload 0x7E01 and the
+  non-canonical RGB9_E5 word 0x08000002 copied into R8UI, R16UI, R32UI and
+  read back as given). Not checkable under vamos: a state-only context
+  reads no pixels, and `glTexImage2D` times itself on the system timer,
+  which vamos has not got (as `glBufferData`).
+- **`GL_SAMPLE_SHADING`'s per-sample inputs** (item 6's open point): on
+  v3d Mesa's state tracker makes a per-sample variant of the fragment shader
+  for it (`force_persample_in_shader`: `nir_lower_sample_shading`, its inputs
+  a sample's), the driver key the same, the prog data's
+  `force_per_sample_msaa` set. A draw with `GL_SAMPLE_SHADING` above one of
+  the 4 samples (`ps`, Mesa's `MinSampleShadingValue * samples > 1`) of an
+  ES3 program now takes such a fragment variant (`find_in`/`find_xs`: one
+  with the flag; without `ps` a plain one first), or asks for it: a key
+  entry with `V3DGLSL_KEY_PER_SAMPLE` (0x200, `v3dglsl_port.h`) makes the
+  compiler draw once into a 4x target with `GL_SAMPLE_SHADING` at 1.0
+  (`per_sample_draw`, `make_ms_target`) so that variant is bound, then
+  compile the key (and draw normally again before a plain key). The
+  program's choice remembers it (`var_ps`). Checked on the PC: es3flat's
+  key through `-x` plain and per-sample: two fragment variants, the second
+  `force_per_sample_msaa=1`. To run: dEQP-GLES31 `sample_shading` with
+  `MSAA=1`.
+- **Separable programs with a geometry stage** (EXT_geometry_shader): a
+  geometry shader alone or beside either or both of the others links
+  (`program.c`; the compiler's `link_pair` and `LINK_SEPARABLE` take a
+  geometry shader alone, `write_program` writes no variants unless the
+  vertex and fragment stages are both there; the loader takes a separable
+  file's stages with bit 3 and any of 0 and 4). A program pipeline has a
+  geometry stage (`stage[3]`): `glUseProgramStages`'
+  `GL_GEOMETRY_SHADER_BIT`, `GL_GEOMETRY_SHADER`'s query, validation (a
+  program active for every stage it was linked with, the geometry one
+  too). A pipeline draws with a geometry stage only when one program
+  holds the vertex, geometry and fragment stages (it draws as that
+  program); a geometry program of its own beside others is
+  `GL_INVALID_OPERATION`, logged (the pair program's link has no geometry
+  stage: a three-program link is not written). Fixed on the way: the
+  missing-shaders file and `es3_program` read a separable program's
+  absent vertex or fragment shader. `make test-v3dp` makes the two
+  separable files by SERVE requests (`tools/v3dp_tests/separable_gs.py`:
+  the command line links no separable programs); m8_es31 links them,
+  their uniform's geometry stage, a pipeline's geometry stage set and
+  queried, an invalid pipeline (85 of 85 under vamos).
+- **imageBuffer's 8- and 16-bit stores reach the buffer's data**
+  (`buffer.c`): a store through such a format marks the buffer's texels
+  GPU-written (`tex_job` for a draw's job, `tex_cs_written` after a
+  dispatch); the next CPU access (`gpu_written`, which the element path
+  now also takes for them) renders that job and copies the texels back
+  (`texels_back`: bytes as they are, 16-bit values from the GPU's order),
+  as the words are for 32-bit stores; a draw sampling them meanwhile reads
+  them where they are (`ogles2_buffer_texels`, no copy back while a draw
+  builds). m8_draw `test_image_buffer_small` (es32ib: RGBA8UI and
+  RGBA16UI stores, both buffers mapped).
+- **`glCopyImageSubData` of depth, stencil and multisample images**
+  (`texture.c`, "on the GPU"): a renderbuffer other than a colour one of
+  one sample, or a multisample texture, on either side makes the copy go
+  image to image (`copy_gpu`): each layer's box untiled from the source's
+  GPU image and tiled into the destination's (`move_box`:
+  `v3d_load_tiled_image`/`v3d_store_tiled_image`, raster rows as they
+  are; 4x images a pixel's 2x2 samples), DEPTH32F_STENCIL8's S8 image too
+  and a stencil texture's S8 image as its texels
+  (`ogles2_texture_copy_img`, `ogles2_fbo_rb_copy`); every share member's
+  job rendered first, a destination texture's levels marked rendered.
+  Rules: the same samples, a depth or stencil format to itself, a colour
+  one by its view class (`GL_INVALID_OPERATION`), the box within both
+  (`GL_INVALID_VALUE`). m8_draw `test_copy_gpu` (a depth renderbuffer's
+  half copied and drawn against, a 4x one's half copied and resolved, two
+  refusals).
+- **Mesa patch 0019 rewritten**: it changed a line patch 0015 added, so
+  `apply_mesa_patches.sh` (a patch is present when it applies in reverse)
+  stopped at 0015 on a tree with both. Now a function of its own,
+  `v3d_compile_variant_gs`, before `v3d_program_fini`, which v3dglslc
+  calls for geometry keys; the tree's old 0019 reverted, the new applied,
+  every patch present on a second run; Mesa and both compilers rebuilt.
+- **Program pipelines with a geometry stage** (EXT_geometry_shader): the
+  pair program of a pipeline now takes its geometry stage's program, in
+  the vertex program (V), in the fragment program (F) or a program of its
+  own (G). The library: `pair_image` hashes `PIPV`, `PIPG`, `PIPF` and
+  sends "PIP3 <a> <g> <b> <V|F|G>\n" (`V3DGLSL_PIP3_MARK`), the geometry
+  shader in front; `ogles2_v3dp_compose(a, g, b)` composes three images
+  (uniforms, blocks, storage blocks, atomic buffers, state variables,
+  interface, units: a's, g's own, b's; each stage's constant buffer and
+  block maps its program's; the geometry layout g's; the layout CRC with
+  g's); `pair_link`/`pair_sync` map units, block bindings and the third
+  constant buffer from the geometry stage's program; the pipeline's
+  validation matches vertex to geometry to fragment. The compiler:
+  `link_pipeline` links the geometry shader with the program it is in (as
+  the library's files were, so each stage's layout is its program's),
+  draws the key states through a Mesa pipeline with its geometry stage
+  (`pipe_gs`), and writes the .v3dx's PROGRAM with stage 3 and feature bit
+  5 (`v3dp_pipeline_geometry`). (ES 3.1 pipelines want the varyings
+  between programs by location and of one precision; Mesa refuses the
+  draw otherwise.)
+- **Found on the way:** the writer's layout CRC began at a geometry
+  program's GEOMETRY section, the loader's at STAGE_PARAMS: the compiler
+  would have refused every draw-time variant of a geometry program
+  ("another compiler made its .v3dp"); the writer's starts at
+  STAGE_PARAMS now (other programs' CRCs unchanged). And
+  `ogles2_clock_us` read the Pi's system timer whatever the context: a
+  state-only context (or vamos, with no Pi peripherals) crashed at the
+  first `glDrawArrays` or `glTexImage2D`; it reads 0 until the GPU device
+  is open.
+- **Tests:** `make test-v3dp` makes es32gsp's three separable programs and
+  their pipeline's .v3dx (`separable_gs.py`: the CRC composed as the
+  library does, the file named by the hash the compiler wrote); vamos.sh
+  copies .v3dx files; m8_es31 links the three, validates the pipeline and
+  draws (88 of 88 under vamos: the library found the .v3dx by its hash,
+  so hash, CRC and loader agree); m8_draw `test_pipeline_geometry` draws it
+  on the A1200 (the geometry program's uniform by
+  `glProgramUniform4f`).
+- **A buffer's words and texels kept in step** (`buffer.c`,
+  `ogles2_buffers_settle`): once a buffer texture of 8- or 16-bit texels
+  exists or such a store happened (`ogles2_mixed_writes_seen`), each draw
+  and dispatch first settles the buffers it may read through the other
+  copy than the GPU wrote: uniform, storage and atomic bindings whose
+  texels a store wrote, buffer textures on a unit whose words the GPU wrote
+  (8- and 16-bit) or whose texels a store wrote (32-bit), copied back
+  (`gpu_written`, the job rendered first) and so made again from the data,
+  before the job is built. That also ends a flush in the middle of a draw's
+  build, which `ogles2_buffer_texels`' read-back could cause when a buffer
+  texture was sampled after transform feedback or a storage store into it
+  in the same job. m8_draw: es32ibu reads the RGBA8UI buffer after a store
+  as a uniform block (its first word the store's bytes).
+
+**Layered depth and stencil; depth and stencil by face or layer
+(2026-11-16, built; not run on the A1200).** Depth textures attached as 2D
+only (`ogles2_texture_depth` took 2D targets; a face or layer was
+`GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT`), though ES 3.0 makes them in cube
+maps and 2D arrays. Now:
+- `texture.c`: `ogles2_texture_depth` takes cube maps and the arrays (2D,
+  cube map, multisample) too; `ogles2_texture_zs_surface` and
+  `_s8_surface` take a face or layer (`face_gpu`'s address; an S8 image's
+  layers `bytes` apart, already made for every layer; a cube map's face
+  checked defined in level 0's format); `ogles2_texture_stencil8` takes a
+  cube map's or an array's stencil textures.
+- `fbo.c`: completeness without the face and layered refusals (the face or
+  layer checked by `att_size`); `same_image` compares the face and the
+  layered flag (depth and stencil from two layers of one texture are two
+  images: `GL_FRAMEBUFFER_UNSUPPORTED`, as before for two textures);
+  `ogles2_fbo_target` gives the depth and stencil surfaces their face and,
+  layered (`zs_layered`), their layer stride (a depth image's face stride,
+  an S8 image's bytes), which job.c's per-layer render list already adds;
+  `ogles2_fbo_rendered` marks the face, or every layer.
+- **Tests:** m8_es31 (vamos, 80 of 80): a DEPTH_COMPONENT32F array and a
+  DEPTH24_STENCIL8 array layered beside a layered colour array, a layer
+  of it beside layered colour (`_LAYER_TARGETS`), a colour layer with a
+  depth-stencil layer, depth and stencil from two layers
+  (`_UNSUPPORTED`), a depth cube map's face, its faces layered beside a
+  colour array's layers; m8_draw (the A1200): es32gs into a colour array
+  with a DEPTH_COMPONENT32F array, the job finished between a blue and a
+  green draw at the same depth with `GL_LESS`: layers 0 and 1 stay blue
+  only if each layer's depth was stored and loaded where it belongs.
+- **To run:** dEQP-GLES31 `functional.geometry_shading.*`, and
+  `functional.state_query` and `negative_api` with the extension.
+- **Checked under vamos (2026-11-16):** `m8_es31` links a vertex +
+  geometry (`gl_Layer`, 2 invocations) + fragment program from its file
+  (`tools/v3dglslc/test/shaders/es32gs.*`; `make test-v3dp` passes a
+  `.geom` between the pair): the library's program hash is the
+  compiler's, the loader reads the file, the layout queries,
+  `GL_REFERENCED_BY_GEOMETRY_SHADER`, a geometry uniform set and read, and
+  the layered attachments' completeness and errors (68 of 68);
+  `check_limits.sh` with the geometry limits, identical (57 lines).
+  **Found by it:** stage B's loader still refused a program whose stages
+  were not 0x11 (a geometry one's are 0x19: no geometry program could
+  link), and `uniform_stages` counted a geometry place as the fragment
+  stage's; both fixed. `m2_link` looked for the 1.x name
+  `T:ogles2_missing_shaders.txt` (the library writes `ogles3_`): fixed, 27
+  of 27.
+
+**Stages B to D, what is left (the map for the next session):**
+- **B, the library reads it.** `program.c`: `GL_GEOMETRY_SHADER_EXT` in
+  `glCreateShader` (ES 3.1 contexts), its compile through
+  `V3DGLSL_COMPILE_GEOMETRY` (`compiler.c`), `p->gs` beside `vs`/`fs`
+  (attach, detach, `GL_ATTACHED_SHADERS`), the link request's `bindings`
+  with the GEOM part in front, and `program_hash` with the geometry source
+  as stage 3 after the vertex shader's (`write_program`'s order: vertex,
+  geometry, fragment, then the link state). `v3dp.c`: feature bit 5,
+  `STAGE_PARAMS` and the uniform block list of stage 3, a uniform's third
+  sampler index, VARIANT stages 2 and 3 into `struct OGLES3Variant` (the
+  gs prog data: `uses_pid`, `num_inputs`, `simd_width`, `out_prim_type`,
+  `num_invocations`, `writes_psiz`, `input_slots`, `vpm_output_size`). The
+  stage-sized arrays become three: `ogles3_internal.h`'s `sampler[2]`,
+  `cbuf_words[2]`, `cbuf_template[2]`, `stage_nblocks[2]`, `stage_block[2]`,
+  `stage_nsblocks[2]`, `stage_sblock[2]`, the program's `cbuf[2]`,
+  `cbuf_le[2]`, `cbuf_ver[2]`, `us_var[2]`/`us_*[2]`, `var_bits[2]`, and
+  draw.c's `struct tex_states`' `[2]`s, with each loop over them. The
+  program queries: `GL_GEOMETRY_LINKED_VERTICES_OUT`, `_INPUT_TYPE`,
+  `_OUTPUT_TYPE`, `_SHADER_INVOCATIONS`; the limits (`v3dglslc -L` lists
+  them).
+- **C, the draw** (Mesa's `v3dx_draw.c`, lines 340-460 and 700-890 at the
+  pinned commit): a `GEOMETRY_SHADER_STATE_RECORD` (the gs_bin and gs
+  code, uniforms, threading) and `TESSELLATION_GEOMETRY_COMMON_PARAMS` and
+  two `TESSELLATION_GEOMETRY_SHADER_PARAMS` (bin and render: output
+  primitive `GEOMETRY_SHADER_POINTS`/`LINE_STRIP`/`TRI_STRIP`, invocations,
+  SIMD width, VPM output sizes) in the indirect list after the shader
+  state record; `GL_SHADER_STATE_INCLUDING_GS` instead of `GL_SHADER_STATE`;
+  `v3d_compute_vpm_config` with the geometry stages (the VPM's
+  segments for vs, gs and their binning ones; v3dcore has the 1.x form
+  without them); the geometry variants' uniform streams (their own
+  `TMU_CONFIG`s: a third stage in `write_uniforms`); the vertex variant's
+  key's used outputs from the geometry stage's inputs; the adjacency
+  primitive types (`GL_*_ADJACENCY_EXT`, V3D's own primitive codes); the
+  draw refused for a primitive the geometry shader does not take.
+- **D, layered rendering:** `glFramebufferTextureEXT` (all layers),
+  `GL_FRAMEBUFFER_ATTACHMENT_LAYERED`, completeness
+  (`GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS`), and the job: Mesa's
+  `TILE_BINNING_MODE_CFG.number_of_layers` (`v3dx_draw.c` 61), the tile
+  allocation by layers (`v3d_tile_alloc_sizes`) and one render of every
+  layer in the RCL (`v3dx_rcl.c` 941, its supertile coordinates by layer).
+
+**`KHR_blend_equation_advanced` and `_coherent`, item 7's second half
+(2026-11-16, built, not run; ES3 contexts).** The compiler had them: Mesa's
+state tracker offers them with framebuffer fetch, and its linker lowers a
+program that declares `layout(blend_support_*) out` to blend in the shader
+(`gl_nir_lower_blend_equation_advanced`) on a hidden state uniform,
+`gl_AdvancedBlendModeMESA` (`STATE_ADVANCED_BLENDING_MODE`, 67 at the
+pinned commit: one int; a program with `blend_support_all_equations`
+compiled to 15 KB). The library: `glBlendEquation(i)` takes the 15
+equations (not `glBlendEquationSeparate`: `GL_INVALID_ENUM`); while draw
+buffer 0 blends with one, the state variable holds its mode (Mesa's
+`_mesa_get_advanced_blend_sh_constant`, 1 to 15) and the tile buffer does
+not blend (`be`, software blending's key). `glBlendBarrierKHR` does nothing
+(the reads are coherent); `GL_BLEND_ADVANCED_COHERENT_KHR` is a capability,
+on. Checked at the draw since (the entry "Remaining items" at the top): a
+program that does not declare the mode, or more than one draw buffer.
+
+**`glCopyImageSubData` of colour renderbuffers (2026-11-16, built, not
+run).** A colour renderbuffer is its hidden texture's one level
+(`ogles2_fbo_rb_color`; Mesa's checks: level 0, else `GL_INVALID_VALUE`; no
+completeness rule), its internal format now recorded on it
+(`ogles2_texture_hidden_sized`) for the compatibility; a job rendering into
+it is rendered first, as for a texture. Depth, stencil and multisample
+renderbuffers and multisample textures: still `GL_INVALID_OPERATION`.
+
+**Item 6, sample shading (2026-11-16; run and fixed 2026-11-19: the regression run's "All 93 fixed"; ES3 contexts).**
+`OES_sample_variables`, `OES_sample_shading` and
+`OES_shader_multisample_interpolation`. The compiler's context turns
+`OES_sample_variables` on (`v3dglslc.c`; Mesa gates all three on it, its
+state tracker on `ARB_gpu_shader5`'s other parts too): programs with
+`gl_SampleID`, `gl_SamplePosition`, `gl_SampleMaskIn`/`gl_SampleMask`,
+`sample in` and `interpolateAtSample`/`Offset`/`Centroid` compiled and
+linked. The library reads the file's `force_per_sample_msaa` (written all
+along, skipped until now: v3dp.c) and sets the shader record's
+`enable_sample_rate_shading` in a 4x job for it (Mesa's `v3dx_draw.c`), and
+for `GL_SAMPLE_SHADING` with `glMinSampleShadingOES` above 0.25 (more than
+one of the 4 samples). The latter's per-sample inputs: since "Remaining
+items, the first batch" (the state tracker's per-sample variants). `GL_MIN_SAMPLE_SHADING_VALUE`, the interpolation offset limits
+(-0.5, 0.4375, 4 bits, Mesa's). Both compilers rebuilt.
+
+**`KHR_texture_compression_astc_ldr` (2026-11-16, built, not run; ES3
+contexts).** The 28 2D formats (14 block sizes, linear and sRGB) kept as
+their 16-byte blocks and given to the TMU as they are (Mesa's table:
+`ASTC_4X4` on, 16-bit returns, filtered); the sRGB ones by the texture
+state's bit. Each compressed format's block is its own now (`blk_w`,
+`blk_h`: 4x4 but ASTC's) in every compressed path (`glCompressedTex*`,
+`store_box`, `copy_image`), and v3dcore lays a level out by blocks of
+`block` x `block_h` texels (`v3d_texture_alloc_blocks_wh`, PROVENANCE.md).
+`GL_COMPRESSED_TEXTURE_FORMATS` lists them (43 in ES3 contexts; the
+query's values hold 48). No 3D textures (`astc_sliced_3d`, HDR: not
+offered).
+
+**`OES_texture_stencil8` (2026-11-16, built, not run; ES 3.1 contexts).**
+STENCIL_INDEX8 textures (`glTexImage2D`/`3D` with `GL_STENCIL_INDEX` and
+bytes, `glTexStorage*`) as DEPTH32F_STENCIL8's stencil is: the texels kept
+as the faces' stencil bytes (`keep_stencil`), the level's S8 image
+(`ogles2_texture_s8_surface`) both what the samplers read (R8UI, nearest,
+(s, 0, 0, 1): `stencil_sampled`) and what a job renders into as a stencil
+attachment of its own (`fbo.c`: complete as the stencil, the stencil bits 8,
+the depth the depth attachment's). The texture's own GPU copy (R8 of the
+RAM copy's red) is never read. As DEPTH32F_STENCIL8's: an upload after a
+render refills the whole S8 level from the RAM bytes (what was drawn
+outside the box is lost). Attached from 2D textures, and since the
+layered depth entry also a cube map's face or an array's layer (or all).
+
+**More of items 4 and 7, written without the A1200 (2026-11-16, after
+the entry below; built, not run).**
+- **`EXT_`/`OES_texture_buffer`** (ES 3.1 contexts): the compiler's
+  `OES_texture_buffer` turned on (`v3dglslc.c`: Mesa's state tracker
+  leaves it off for want of the RGB32 buffer formats; the driver reads
+  buffer textures, its desktop GL 3.1 has them; a `samplerBuffer` and a
+  `usamplerBuffer` program compiled and linked; both compilers rebuilt).
+  The library: the target, `glTexBuffer`/`glTexBufferRange` (EXT and OES),
+  the `GL_TEXTURE_BUFFER` buffer binding, the queries
+  (`glGetTexLevelParameter*`'s, `GL_MAX_TEXTURE_BUFFER_SIZE` 2^27,
+  `GL_TEXTURE_BUFFER_OFFSET_ALIGNMENT` 64), and the TMU's 1D raster record at
+  the buffer's GPU copy (Mesa's `v3d_setup_texture_shader_state_from_buffer`:
+  the width's upper 14 bits in the height), made at every draw. The copy is
+  in the GPU's byte order for the format's components
+  (`ogles2_buffer_texels`): the words for 32-bit ones (`ogles2_buffer_words`,
+  so what the GPU wrote is read as it is), else the bytes as they are or
+  16-bit values swapped, made and renamed as the words are; a deleted
+  buffer a texture holds lives on (`ogles2_texture_uses_buffer`). The RGB32
+  formats: `GL_INVALID_ENUM`, logged (V3D has no RGB32 textures).
+  **`imageBuffer`** (added after): `glBindImageTexture` takes a buffer
+  texture (no immutable storage needed), an image format of its texel
+  size; the image record is the same 1D raster one at the buffer's copy in
+  the image format's component order, `imageSize` its texels. Stores
+  through 32-bit formats go to the words and are read back as a storage
+  buffer's (`ogles2_buffer_image_written`: `cs_written` after a dispatch,
+  `xfb_job`/`sto_job` for a draw's job); through 8- and 16-bit formats
+  they go to the texels, read back since "Remaining items, the first
+  batch".
+- **`OES_texture_storage_multisample_2d_array`** (ES 3.1 contexts):
+  `glTexStorage3DMultisampleOES`, the target (no sampler state, one level),
+  its layers stored as `GL_TEXTURE_2D_MULTISAMPLE`'s image is (every
+  sample, twice the size), layered as a 2D array; framebuffer layers;
+  `sampler2DMSArray` (the compiler had it).
+- **`EXT_shader_framebuffer_fetch`** (ES3 contexts): the name only. Mesa's
+  v3d reads the tile buffer for it (`v3d_nir_lower_logic_ops`, coherent:
+  `fbfetch_coherent`) with the keys a draw already gives: the formats only
+  for logic ops and software blending, 8-bit and 16F targets read as
+  halves, 32-bit ones by `f32_color_rb`.
+- **Not done:** `KHR_blend_equation_advanced` (the state tracker's
+  lowering to framebuffer fetch is a compile-time key per blend mode, which
+  the offline variants do not have); item 6 (`OES_sample_shading`,
+  `_sample_variables`, `_shader_multisample_interpolation`: Mesa gates
+  all three on `OES_sample_variables`, which needs `ARB_gpu_shader5`'s
+  sample parts; turning it on in the compiler also needs the program file
+  to carry `force_per_sample_msaa` for the shader state's sample-rate
+  shading, as `v3dx_draw.c` sets it); ASTC (v3dcore's blocks are square).
+- GL_EXTENSIONS of a 3.1 context: 1,868 bytes, its buffer now 3,072.
+  48 entry points in all on this branch.
+- **To run** besides those below: dEQP-GLES31 `texture.texture_buffer`,
+  `shaders.framebuffer_fetch`, `texture.multisample` (its arrays), and the
+  m68k `v3dglslc3` against the host one (`compare_v3dp.sh`).
+
+**ES 3.2 plan items 2-5 and 8, written without the A1200 (2026-11-16, branch
+`es32`, the developer's request: "implement as much as you can without
+testing on amiga").** Built, **not run on the A1200** (it was not
+available); each item's dEQP groups are its test when it is. The A1200's
+runs go through amigent from now on, not amictl (the developer's call;
+the fork `ladislawv/amigent`, `C:\- CPP\amigent`, port 6502;
+ogles2pi3's `tests/a1200/p5_run.sh` and its CONTRIBUTING.md, "The Pi 3
+card and the amigent station", are the model; ogles3's runner is
+`tests/a1200/a_run.sh`, since 2026-11-16). What was written (the plan's list below, "Plan:
+OpenGL ES 3.2's features"):
+- **Item 2, sampler state:** `EXT_texture_sRGB_decode` (ES3 contexts:
+  `GL_TEXTURE_SRGB_DECODE_EXT` on textures and samplers; `SKIP_DECODE`
+  clears the texture record's `srgb` bit, as Mesa samples the linear
+  format); `EXT_`/`OES_texture_border_clamp` (every context:
+  `GL_CLAMP_TO_BORDER`, `GL_TEXTURE_BORDER_COLOR` through
+  `gl*Parameter{f,i}v` and the 16 `I*` entries, the colour's words kept as
+  given, Mesa's union; the sampler record's colour always "follows", in
+  the hardware's channel order through the inverse of the format's
+  swizzle, clamped to what the format holds, halves or 32-bit words by
+  the TMU's return size, Mesa's `v3d_upload_sampler_state_variant`).
+  `OES_texture_stencil8` is **left**: formats, uploads, the stencil
+  attachment and sampling, too much to write unchecked.
+- **Item 3, per-target blending:** `EXT_`/`OES_draw_buffers_indexed`
+  (ES3 contexts; the 16 entries; `glGetIntegeri_v`'s blend queries,
+  `glGet*i_v`'s `GL_COLOR_WRITEMASK`, `glGetBooleani_v(GL_BLEND, i)`).
+  `OGLES3State`'s blend factors, equations and colour masks are arrays by
+  draw buffer, `blend_rts` the ones blended; `OGLES3_CAP_BLEND` is set
+  while any is (so the library's own draws, which clear `caps`, still
+  blend nothing), `glIsEnabled(GL_BLEND)` answers draw buffer 0's. The
+  draw emits a `BLEND_CFG` for each set of targets alike (one as a rule,
+  as before) and `BLEND_ENABLES` the targets blended; software
+  blending's key and the clears (`frame.c`) use each target's state.
+- **Item 5, copies:** `EXT_`/`OES_copy_image` (ES3 contexts):
+  `glCopyImageSubData` between textures on the CPU, Mesa's order of
+  checks (`copyimage.c`). The same format both sides: the RAM copy's
+  texels as they are (any format; DEPTH32F_STENCIL8's stencil copy too);
+  between formats of a view class (ES 3.2 table 8.26) and between a
+  compressed format's blocks and a 64- or 128-bit format's texels: the
+  bits as an application gives them, read through the GPU's byte order
+  (`pack`, `pack_wide`) and given to `convert`, so a reinterpretation
+  matches dEQP's references on this big-endian machine (a raw copy of the
+  GPU's bytes would not, RGBA8 into R32UI). Completeness as Mesa's
+  (aside from the formats' rules: an integer texture with the default
+  linear filters copies). **Not bit-exact** where the RAM copy keeps
+  floats: SNORM's 0x80 (read as -1.0, stored 0x81 already at the upload),
+  RGB9_E5's non-canonical encodings, half and small floats' NaN payloads;
+  dEQP's copies of random bits from those into integer formats will show
+  it. (Fixed in "Remaining items, the first batch": the exact texels.)
+  Renderbuffers and multisample textures: not copied
+  (`GL_INVALID_OPERATION`, logged once). An independent review of the
+  diff found that and the four fixed: the completeness rule,
+  `glCompressedTexImage3D`'s cube array checks, `glTexStorage3DEXT`'s
+  target, a stencil-sampled cube array's depth.
+- **Item 4, in part:** `EXT_`/`OES_texture_cube_map_array` (ES 3.1
+  contexts): the target, its default texture and units, layered as a 2D
+  array of layer-faces (cube i's faces layers 6i to 6i + 5),
+  `glTexImage3D`/`glTexStorage3D` (square, whole cubes), framebuffer
+  layers, the sampler and image types; the texture record's depth the
+  cubes when sampled (Mesa: layers / 6), the layers for images;
+  `textureSize` and `imageSize` the cubes. The compiler had them already
+  (a `samplerCubeArray` program compiled and linked, and
+  `sampler2DMSArray`'s and `EXT_shader_framebuffer_fetch`'s: items 4's
+  multisample arrays and 7 need no compiler change); `GL_EXT_texture_buffer`,
+  `OES_sample_variables` and `OES_shader_multisample_interpolation` are
+  refused by it (Mesa's v3d does not offer them: no RGB32 buffer formats,
+  no `ARB_gpu_shader5`), and the compiler has no geometry stage. The rest
+  of item 4 (texture buffers, multisample arrays, ASTC: v3dcore's blocks
+  are square, ASTC's are not) is left.
+- **Item 8, robustness:** `EXT_`/`KHR_robustness` (every context):
+  `glReadnPixels` and `glGetnUniform*` within `bufSize` (a pixel pack
+  buffer's own bounds, as Mesa), `GL_NO_RESET_NOTIFICATION` (a context
+  cannot ask for another), so `glGetGraphicsResetStatus` answers
+  `GL_NO_ERROR`, `GL_CONTEXT_ROBUST_ACCESS` false.
+- 43 entry points appended to `gen/abi_order.txt`; `release/ogles3.doc`'s
+  EXTENSIONS lists the new ones. GL_EXTENSIONS of a 3.1 context: 1,688 of
+  its 2,048 bytes.
+- **To run when the A1200 is back**, dEQP-GLES31: `texture.border_clamp`,
+  `srgb_texture_decode`, `draw_buffers_indexed`, `copy_image`,
+  `texture.*cube_map_array*` and `state_query` (the new queries); dEQP-GLES3
+  `draw_buffers_indexed`; then `m8-5`, `m5-1` and drawbench (the blend
+  emission changed shape: it must cost the same).
+
+**Vsync on the HVS's frame counter (2026-11-16, a user's report).** With
+`OGLES3_CCT_VSYNC` a swap now and then took 33 ms although the frame was
+ready 15 ms early (the reporter's `VsyncTest`, `tests/vsync/VsyncTest.c`:
+13 of 2940 swaps; 14 on the station). `tests/vsync/vsync_probe` (no GL;
+package `vsync-1`, run `ogles2-vsync-1-20261116-224140`) timed the waits
+against the Pi's display scaler (HVS, channel 1: `SCALER_DISPSTAT1`, the
+line it outputs and a frame counter; only read). On the station
+(VideoCore.card 1.5 of 03.02.2026, without the card's later vblank
+interrupt; rtg.library 43.787; HDMI 1920x1080 at 60.000 Hz) `WaitBOVP`
+spins (a priority -1 counter kept 1% of its rounds; inside a vsync program
+at priority 10, none) until the HVS's line is the display's height, which
+it is for about 117 us a refresh: a task that does not run then spins a
+refresh more (30 of 1200 waits at priority 0 on an idle system; a task at
+15 spinning 2 ms at drifting times, 53). M6's "they sleep" (§7.2 of
+DEVELOPMENT_PLAN.md) does not hold there. `WaitTOF` follows the chipset's
+50 Hz, unrelated to the HDMI (a window's copy is therefore not in step).
+The counter moves once a refresh, as the line goes from the last to 0.
+`display.c` now waits on it on a screen of its own and on one a window is
+all of (`hvs_wait`): at priority 10 from the start, a timer.device sleep to
+about a millisecond before the change, then reads; a refresh that began
+after the last frame went out, its scan still in the picture's top eighth,
+is taken at once (the task ran late), one further on is let go (it would
+tear). `WaitBOVP` stays where the counter is not there (`hvs_probe`: channel
+1 on, two equal refreshes of 5-50 ms). The log names the wait at the first
+swap and counts it at destroy. Package `vsync-2` (the library in `LIBS:`
+replaced for the run and put back), run `ogles2-vsync-2-20261116-225726`
+(old) and `-231119` (new): 3000 frames of 5 ms work, 17 swaps of 33 ms
+before, 2 of 27-35 ms after (each followed by one of 6 ms: the program held
+up outside the swap; the log: no wait slept through a refresh); with a
+busy task 19 and 0; 15 ms work 9 and 0; at priority 20 none after; the CPU a priority -1
+task gets during `VsyncTest`: none before, 140 million rounds a second
+after (247 million idle). Found on the way: a read between the counter's
+change and the line's showed the new count at the last line (taken for a
+late wake-up, a refresh lost: runs `-230334`, and a few in `-225726`);
+the last line counts as the start. Tearing (package `vsync-3`: `m6_vsync`'s
+white bar, the developer watching, runs `ogles2-vsync-3-20261116-233649`
+new and `-233839` old): ways 5 and 7 (vsync off) tear with both, 6 and 8
+(vsync on) tear with neither; the old perhaps stutters more (way 6: 359
+frames in 6 s against 361). Its first run (`-233151`) found the limit that
+keeps a stopped display from hanging the wait counted from the wait's
+start: after a long stall (vsync switched on) it let one frame out at line
+574; it counts from the counter's last move now. What a viewer sees,
+measured (`tests/vsync/vsync_watch`: the bar with `glClear` and a scissor,
+after each swap the refresh it went out at and the line from the HVS;
+package `vsync-4`, old and new alternately, 30 s each, about 1737
+refreshes; run `ogles2-vsync-4-20261116-234302`): refreshes skipped (the
+frame shown twice: a stutter) idle 13 old against 1 new, with the busy
+task 10 against 1, with 5 ms of work 7 against 0; judder over 2 ms 37/30/14
+against 3/5/2; frames whose swap returned past the picture's top eighth
+6/5/0 against 1/0/1. Of the new's two skips one is a wake-up at line 146,
+just past the eighth (135), let go; the other the program held up after
+its swap (the library's log: no refresh lost). Not yet: ogles2 1.x has
+the same wait; the reporter's sound case (AHI's paula.audio mixing) not
+run. The work as a report: `docs/vsync_fix_report.html`.
+
 **Release 1.0 (2026-11-14, the developer's call): 1.0-beta2 made the full
 release, on GitHub as `v1.0`.** `OGLES3_RELEASE` 1.0; the library and
 `v3dglslc3` are beta2's, unchanged (version 1.0, dated 05.11.2026: only
@@ -209,18 +2776,21 @@ and most used first:
    three times since and the whole group: no freeze. Not tied to the
    case: the A1200 had run 8 hours since its reboot (the other one 3.5).
    To watch.
-2. **Sampler state** (2-3 days): `EXT_texture_sRGB_decode` (the sampler's
+2. **Sampler state** (2-3 days; **written 2026-11-16 but for stencil8, not
+   run yet**, at the top): `EXT_texture_sRGB_decode` (the sampler's
    or texture's `SKIP_DECODE`: the linear format in the texture state;
    `srgb_texture_decode` 21); `EXT_texture_border_clamp` (V3D 4.2's border
    colour words in the sampler state, `CLAMP_TO_BORDER`; parts of
    `texture`); `OES_texture_stencil8` (STENCIL_INDEX8 textures, the S8
    image `ogles2_texture_s8_surface` already keeps for D32F_S8;
    `stencil_texturing`, `fbo`).
-3. **Per-target blending** (2 days): `EXT_draw_buffers_indexed`
+3. **Per-target blending** (2 days; **written 2026-11-16, not run yet**):
+   `EXT_draw_buffers_indexed`
    (`glEnablei`, `glBlendFunci`, `glBlendEquationi`, `glColorMaski`: the
    render list's per-target blend and mask, today one for all;
    dEQP-GLES3 `draw_buffers_indexed` 76).
-4. **Textures the GPU reads as they are** (a week):
+4. **Textures the GPU reads as they are** (a week; **cube map arrays
+   written 2026-11-16, not run yet**):
    `EXT_texture_cube_map_array` (the TMU's cube arrays, `samplerCubeArray`,
    images), `EXT_texture_buffer` (a buffer's words as a 1D texel array;
    formats other than RGBA through the swizzle as Mesa does),
@@ -228,7 +2798,8 @@ and most used first:
    astc_ldr` (blocks given to the GPU as they are, no CPU decoding; ASTC
    HDR not). Parts of `texture` (most of its 2,098), `image_load_store`,
    `state_query`.
-5. **Copies** (3 days): `EXT_copy_image` (`glCopyImageSubData`: the CPU's
+5. **Copies** (3 days; **written 2026-11-16 for textures, not run
+   yet**): `EXT_copy_image` (`glCopyImageSubData`: the CPU's
    copy between the GPU images, uncompressed and compressed, the TFU where
    it fits; `copy_image` 12,395, a third of dEQP-GLES31).
 6. **Multisampling's shader parts** (a week): `OES_sample_shading`,
@@ -245,7 +2816,8 @@ and most used first:
    `KHR_blend_equation_advanced` (the advanced equations in the fragment
    shader on the fetched colour, Mesa's NIR lowering;
    `blend_equation_advanced` 102, `shaders-framebuffer_fetch` 44).
-8. **Robustness** (2 days): `KHR_robustness` / `EXT_robustness`
+8. **Robustness** (2 days; **written 2026-11-16, not run yet**):
+   `KHR_robustness` / `EXT_robustness`
    (`glGetGraphicsResetStatus` from the GPU resets `device.c` already
    counts, the `glReadnPixels`/`glGetnUniform*` entries; robust buffer
    access the GPU gives).
@@ -1629,6 +4201,12 @@ Mesa's driver, so they could follow later as an extension
 
 ## 1. Where the work lives, and releases
 
+- **Branches since 2026-12-27 (the user's decision):** the work is on `main` of
+  `github.com/ladislawv/ogles3`, its default branch: `es32` renamed, with all its
+  commits. `gles3` stays as the 1.0 branch and has no commit that `main` lacks.
+  Text here from before that day says `es32` for today's `main`, `gles3` for the
+  branch before it, and `main` for the `main` of ogles2's repository
+  (`ogles2/main` in this copy), as in the rest of this section.
 - **Private until released.** The branch `gles3` lives in the private
   repository `github.com/ladislawv/ogles3` (named ogles3.1 until 2026-10-28), in a working copy of its own
   beside the ogles2 clone; the public `github.com/ladislawv/ogles2` is a

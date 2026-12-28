@@ -1,0 +1,2101 @@
+#sessionInfo releaseName unknown
+#sessionInfo releaseId 0xcafebabe
+#sessionInfo targetName "AmigaOS3"
+#sessionInfo logFormatVersion "0.3.4"
+#sessionInfo vendor "ogles3.library"
+#sessionInfo renderer "V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM"
+#sessionInfo commandLineParameters "--deqp-caselist-file M8R3:caselists/fbo.txt --deqp-archive-dir=M8R3:bin --deqp-log-filename=M8R3:results/fbo.qpa --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-surface-width=256 --deqp-surface-height=256 --deqp-gl-config-name=rgba8888d24s8ms0"
+
+#beginSession
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba32i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba32i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">2274010</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba32ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba32ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">2184039</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba16i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba16i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1805165</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba16ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba16ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1773584</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba8
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba8" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1522391</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba8i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba8i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1447989</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba8ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba8ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1446632</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.srgb8_alpha8
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.srgb8_alpha8" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1490939</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgb10_a2
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgb10_a2" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 170)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1637549</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgb10_a2ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgb10_a2ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 170)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1433529</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba4
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba4" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(34, 34, 34, 34)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1641420</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgb5_a1
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgb5_a1" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(17, 17, 17, 255)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1641863</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgb8
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgb8" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1405039</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgb565
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgb565" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(17, 12, 17, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1585210</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg32i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg32i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1604909</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg32ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg32ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1635248</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg16i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg16i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1432971</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg16ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg16ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1433180</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg8
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg8" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1546564</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg8i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg8i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1422193</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg8ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg8ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1444951</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r32i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r32i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1405470</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r32ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r32ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1419068</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r16i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r16i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1415935</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r16ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r16ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1437836</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r8
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r8" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1467045</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r8i
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r8i" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1418969</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r8ui
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r8ui" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1433064</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba32f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba32f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1550648</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgba16f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgba16f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1680366</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r11f_g11f_b10f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r11f_g11f_b10f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1428878</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg32f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg32f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1441254</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rg16f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rg16f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1471949</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r32f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r32f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1374000</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.r16f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.r16f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1436173</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.texcubearray.rgb16f
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.texcubearray.rgb16f" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Rendering with GL driver</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Rendering reference image</Text>
+ <Text>Creating a cube map array texture (128x128, depth: 12)</Text>
+ <Text>Creating a framebuffer object for each layer-face</Text>
+ <Text>Rendering test images to layer-faces in randomized order</Text>
+ <Text>Comparing images, threshold: RGBA(12, 12, 12, 12)</Text>
+ <ImageSet Name="Result" Description="Image comparison result" />
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1517962</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.tex2d.r16
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.tex2d.r16" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Format not supported</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6909</Number>
+ <Result StatusCode="NotSupported">Format not supported</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.tex2d.rg16
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.tex2d.rg16" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Format not supported</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6685</Number>
+ <Result StatusCode="NotSupported">Format not supported</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.color.tex2d.rgba16
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.color.tex2d.rgba16" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Format not supported</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">7623</Number>
+ <Result StatusCode="NotSupported">Format not supported</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.16x16
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.16x16" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 16x16 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 32x32 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (15, 15). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (16, 15). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (15, 16). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">297039</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.16x64
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.16x64" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 16x64 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 32x128 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (15, 63). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (16, 63). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (15, 64). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15286</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.16x256
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.16x256" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 16x256 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 32x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (15, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (16, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (15, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15638</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.16x1024
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.16x1024" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 16x1024 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 32x2048 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (15, 1023). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (16, 1023). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (15, 1024). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15640</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.64x16
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.64x16" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 64x16 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 128x32 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (63, 15). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (64, 15). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (63, 16). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17434</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.64x64
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.64x64" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 64x64 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 128x128 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (63, 63). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (64, 63). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (63, 64). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15449</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.64x256
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.64x256" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 64x256 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 128x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (63, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (64, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (63, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18006</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.64x1024
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.64x1024" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 64x1024 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 128x2048 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (63, 1023). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (64, 1023). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (63, 1024). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17272</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.256x16
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.256x16" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x16 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x32 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 15). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 15). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 16). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16527</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.256x64
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.256x64" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x64 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x128 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 63). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 63). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 64). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15292</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.256x256
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.256x256" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x256 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15949</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.256x1024
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.256x1024" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x1024 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x2048 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 1023). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 1023). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 1024). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">20948</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.1024x16
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.1024x16" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1024x16 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2048x32 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1023, 15). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1024, 15). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1023, 16). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18238</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.1024x64
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.1024x64" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1024x64 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2048x128 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1023, 63). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1024, 63). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1023, 64). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17864</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.1024x256
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.1024x256" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1024x256 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2048x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1023, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1024, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1023, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">21288</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.size.1024x1024
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.size.1024x1024" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1024x1024 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2048x2048 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1023, 1023). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1024, 1023). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1023, 1024). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">22174</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.1x1
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.1x1" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1x1 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2x2 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (0, 0). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1, 0). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (0, 1). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16303</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.3x3
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.3x3" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 3x3 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 6x6 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (2, 2). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (3, 2). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (2, 3). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17186</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.15x15
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.15x15" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 15x15 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 30x30 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (14, 14). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (15, 14). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (14, 15). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17085</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.17x17
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.17x17" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 17x17 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 34x34 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (16, 16). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (17, 16). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (16, 17). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16898</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.31x31
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.31x31" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 31x31 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 62x62 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (30, 30). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (31, 30). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (30, 31). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16331</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.33x33
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.33x33" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 33x33 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 66x66 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (32, 32). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (33, 32). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (32, 33). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16551</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.63x63
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.63x63" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 63x63 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 126x126 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (62, 62). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (63, 62). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (62, 63). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16740</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.65x65
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.65x65" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 65x65 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 130x130 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (64, 64). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (65, 64). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (64, 65). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17936</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.127x127
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.127x127" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 127x127 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 254x254 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (126, 126). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (127, 126). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (126, 127). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18075</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.129x129
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.129x129" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 129x129 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 258x258 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (128, 128). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (129, 128). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (128, 129). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18651</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.255x255
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.255x255" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 255x255 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 510x510 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (254, 254). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (255, 254). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (254, 255). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18268</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.257x257
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.257x257" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 257x257 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 514x514 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (256, 256). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (257, 256). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (256, 257). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">20147</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.511x511
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.511x511" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 511x511 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 1022x1022 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (510, 510). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (511, 510). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (510, 511). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">23572</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.513x513
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.513x513" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 513x513 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 1026x1026 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (512, 512). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (513, 512). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (512, 513). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">19050</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.1023x1023
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.1023x1023" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1023x1023 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2046x2046 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1022, 1022). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1023, 1022). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1022, 1023). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">22564</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.1025x1025
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.1025x1025" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1025x1025 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2050x2050 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1024, 1024). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1025, 1024). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1024, 1025). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">24610</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.2047x2047
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.2047x2047" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 2047x2047 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 4094x4094 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (2046, 2046). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (2047, 2046). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (2046, 2047). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">33469</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.15x511
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.15x511" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 15x511 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 30x1022 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (14, 510). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (15, 510). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (14, 511). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">20681</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.127x15
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.127x15" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 127x15 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 254x30 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (126, 14). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (127, 14). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (126, 15). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17361</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.129x127
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.129x127" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 129x127 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 258x254 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (128, 126). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (129, 126). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (128, 127). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15334</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.511x127
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.511x127" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 511x127 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 1022x254 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (510, 126). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (511, 126). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (510, 127). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16932</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.npot_size.2047x1025
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.npot_size.2047x1025" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 2047x1025 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 4094x2050 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (2046, 1024). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (2047, 1024). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (2046, 1025). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">29456</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.multisample.samples0
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.multisample.samples0" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 128x128 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 256x256 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (127, 127). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (128, 127). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (127, 128). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16128</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.multisample.samples1
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.multisample.samples1" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 128x128 framebuffer with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 256x256 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (127, 127). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (128, 127). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (127, 128). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">93672</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.multisample.samples2
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.multisample.samples2" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 128x128 framebuffer with 2x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 256x256 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (127, 127). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (128, 127). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (127, 128). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15856</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.multisample.samples3
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.multisample.samples3" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 128x128 framebuffer with 3x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 256x256 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (127, 127). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (128, 127). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (127, 128). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">15695</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.multisample.samples4
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.multisample.samples4" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 128x128 framebuffer with 4x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 256x256 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (127, 127). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (128, 127). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (127, 128). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17289</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.0
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.0" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 460x238 framebuffer with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 920x476 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (459, 237). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (460, 237). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (459, 238). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">19455</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.1
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.1" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1574x1529 framebuffer with 2x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 3148x3058 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1573, 1528). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1574, 1528). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1573, 1529). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">30940</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.2
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.2" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1224x1336 framebuffer with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2448x2672 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1223, 1335). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1224, 1335). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1223, 1336). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">27007</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.3
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.3" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 2009x1643 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 4018x3286 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (2008, 1642). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (2009, 1642). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (2008, 1643). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">30691</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.4
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.4" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1390x263 framebuffer with 4x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2780x526 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1389, 262). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1390, 262). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1389, 263). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">22446</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.5
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.5" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 980x1424 framebuffer with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 1960x2848 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (979, 1423). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (980, 1423). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (979, 1424). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">27527</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.6
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.6" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 678x925 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 1356x1850 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (677, 924). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (678, 924). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (677, 925). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">21087</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.7
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.7" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 36x433 framebuffer with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 72x866 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (35, 432). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (36, 432). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (35, 433). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18044</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.8
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.8" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 738x214 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 1476x428 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (737, 213). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (738, 213). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (737, 214). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">19354</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.9
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.9" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1840x155 framebuffer with 3x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 3680x310 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1839, 154). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1840, 154). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1839, 155). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">19215</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.10
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.10" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1376x212 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2752x424 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1375, 211). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1376, 211). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1375, 212). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">20097</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.11
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.11" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 249x854 framebuffer with 3x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 498x1708 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (248, 853). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (249, 853). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (248, 854). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">20296</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.12
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.12" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 414x1886 framebuffer with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 828x3772 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (413, 1885). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (414, 1885). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (413, 1886). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">23686</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.13
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.13" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1505x529 framebuffer with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 3010x1058 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1504, 528). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1505, 528). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1504, 529). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">26396</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.14
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.14" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 454x1077 framebuffer with 4x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 908x2154 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (453, 1076). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (454, 1076). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (453, 1077). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">21908</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.random.15
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.random.15" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1981x1163 framebuffer with 3x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 3962x2326 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (1980, 1162). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1981, 1162). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (1980, 1163). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">31493</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms0_default_128x128ms1
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms0_default_128x128ms1" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x256 framebuffer with 0x multisampling and defaults set to 128x128 with 1x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">19259</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms1_default_128x128ms0
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms1_default_128x128ms0" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x256 framebuffer with 1x multisampling and defaults set to 128x128 with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">84393</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms0_default_512x512ms2
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms0_default_512x512ms2" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x256 framebuffer with 0x multisampling and defaults set to 512x512 with 2x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18181</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms2_default_128x512ms0
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.256x256ms2_default_128x512ms0" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 256x256 framebuffer with 2x multisampling and defaults set to 128x512 with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 512x512 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (255, 255). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (256, 255). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (255, 256). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">30379</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.127x127ms0_default_129x129ms0
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.127x127ms0_default_129x129ms0" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 127x127 framebuffer with 0x multisampling and defaults set to 129x129 with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 254x254 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (126, 126). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (127, 126). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (126, 127). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17523</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.17x512ms4_default_16x16ms2
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.17x512ms4_default_16x16ms2" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 17x512 framebuffer with 4x multisampling and defaults set to 16x16 with 2x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 34x1024 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (16, 511). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (17, 511). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (16, 512). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17655</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.2048x2048ms4_default_1x1ms0
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.2048x2048ms4_default_1x1ms0" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 2048x2048 framebuffer with 4x multisampling and defaults set to 1x1 with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 4096x4096 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (2047, 2047). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (2048, 2047). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (2047, 2048). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">280418</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.interaction.1x1ms0_default_2048x2048ms4
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.interaction.1x1ms0_default_2048x2048ms4" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 1x1 framebuffer with 0x multisampling and defaults set to 2048x2048 with 4x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 2x2 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (0, 0). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (1, 0). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (0, 1). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">16420</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.maximums.width
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.maximums.width" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 4096x128 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 8192x256 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (4095, 127). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (4096, 127). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (4095, 128). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">21498</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.maximums.height
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.maximums.height" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 128x4096 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 256x8192 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (127, 4095). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (128, 4095). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (127, 4096). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">19538</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.maximums.size
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.maximums.size" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 4096x4096 framebuffer with 0x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 8192x8192 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (4095, 4095). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (4096, 4095). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (4095, 4096). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">81228</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.maximums.samples
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.maximums.samples" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 128x128 framebuffer with 4x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 256x256 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (127, 127). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (128, 127). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (127, 128). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18449</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.no_attachments.maximums.all
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.no_attachments.maximums.all" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Verifying 4096x4096 framebuffer with 4x multisampling</Text>
+ <Text>Rendering full framebuffer quad with color ouput, verifying output presence with occlusion query</Text>
+ <Text>Query passed</Text>
+ <Text>Using 8192x8192 viewport</Text>
+ <Text>Discarding fragments outside pixel of interest</Text>
+ <Text>Using occlusion query to check for rendered fragments</Text>
+ <Text>A fragment was not discarded at (4095, 4095). Occlusion query reports it was rendered.</Text>
+ <Text>A fragment was not discarded at (4096, 4095). Occlusion query reports it was not rendered</Text>
+ <Text>A fragment was not discarded at (4095, 4096). Occlusion query reports it was not rendered</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">105577</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.completeness.no_attachments
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.completeness.no_attachments" Version="0.3.4" CaseType="SelfValidate">
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6531</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Test requires extension GL_EXT_sRGB_write_control at es31fFboSRGBWriteControlTests.cpp:1498</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">7160</Number>
+ <Result StatusCode="NotSupported">Test requires extension GL_EXT_sRGB_write_control at es31fFboSRGBWriteControlTests.cpp:1498</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_col_attach
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_col_attach" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6429</Number>
+ <Result StatusCode="NotSupported">Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_blend
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_blend" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6822</Number>
+ <Result StatusCode="NotSupported">Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_render_target_ignore
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_render_target_ignore" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6454</Number>
+ <Result StatusCode="NotSupported">Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_copy_to_linear
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_enabled_copy_to_linear" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6584</Number>
+ <Result StatusCode="NotSupported">Test requires a context version equal or higher than 3.2 at es31fFboSRGBWriteControlTests.cpp:1367</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_unsupported_enum
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES31.functional.fbo.srgb_write_control.framebuffer_srgb_unsupported_enum" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Check calls using enum GL_FRAMEBUFFER_SRGB return GL_INVALID_ENUM  when GL_EXT_sRGB_write_control is not supported
+
+</Text>
+ <Text>Checking call to glEnable()</Text>
+ <Text>Checking call to glDisable()</Text>
+ <Text>Checking call to glIsEnabled()</Text>
+ <Text>Checking call to glGetBooleanv()</Text>
+ <Text>Checking call to glGetFloatv()</Text>
+ <Text>Checking call to glGetIntegerv()</Text>
+ <Text>Checking call to glGetInteger64v()</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">17879</Number>
+ <Result StatusCode="Pass">Pass</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+Run took 58.75 seconds
+
+#endSession

@@ -20,6 +20,10 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/timer.h>
+#include <graphics/displayinfo.h>
+#include <cybergraphx/cybergraphics.h>
+#include <proto/graphics.h>
+#include <proto/cybergraphics.h>
 
 /* Clock: timer.device's E-clock (about 709 kHz; never steps back), its base
  * dos.library's own timer request's device, as libnix's time functions take
@@ -217,4 +221,28 @@ deFunctionPtr deDynamicLibrary_getFunction(const deDynamicLibrary *library, cons
 void deDynamicLibrary_close(deDynamicLibrary *library)
 {
     DE_UNREF(library);
+}
+
+/* --deqp-visibility=fullscreen (tcuAmigaPlatform.cpp): a 640x480 mode whose
+ * pixels the GPU writes, from the display database, as tests/m8_draw's
+ * screen_mode; 0: none. */
+struct Library *CyberGfxBase;
+unsigned long deqpAmigaScreenMode(void)
+{
+    ULONG id = (ULONG)INVALID_ID;
+    CyberGfxBase = OpenLibrary((STRPTR) "cybergraphics.library", 40);
+    if (!CyberGfxBase)
+        return 0;
+    while ((id = NextDisplayInfo(id)) != (ULONG)INVALID_ID) {
+        ULONG f;
+        if (!IsCyberModeID(id))
+            continue;
+        f = GetCyberIDAttr(CYBRIDATTR_PIXFMT, id);
+        if ((f == PIXFMT_BGRA32 || f == PIXFMT_RGBA32) && GetCyberIDAttr(CYBRIDATTR_WIDTH, id) == 640 &&
+            GetCyberIDAttr(CYBRIDATTR_HEIGHT, id) == 480)
+            break;
+    }
+    CloseLibrary(CyberGfxBase);
+    CyberGfxBase = 0;
+    return id == (ULONG)INVALID_ID ? 0 : id;
 }

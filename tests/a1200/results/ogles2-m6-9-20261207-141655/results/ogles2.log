@@ -1,0 +1,90 @@
+     1 ogles3.library 1.1 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x08271B08
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 aglCreateContext2: tag 0xCF4C1008 = 0x00000001 not supported yet
+    13 display: fullscreen, 640x480, BGRA
+    14 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+    15 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+    16 aglCreateContext2: context 0x0837B2B4, OpenGL ES 3.1, 640x480
+    17 compiler: CaffeineOS:Libs/v3dglslc3, 19050476 bytes, id F108DBF3
+    18 cache: OGLES3Cache:F108DBF3/1/
+    19 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    20 vsync: the HVS's frame counter, a refresh of 16666 us, 1080 lines
+    21 aglDestroyContext: context 0x0837B2B4: freeing
+    22 device: context freed, 0 bytes of GPU memory still in use
+    23 vsync: 419 waits on the HVS's frame counter; 0 went at once (a refresh had begun), 0 slept through a refresh (woken at line 0 at most), 0 returned past the vertical blank (at most line 0)
+    24 aglDestroyContext: context 0x0837B2B4 (33722 frames, 0 dropped, 0 binning blocks added)
+    25 timing: 33722 jobs, each on average: 413 us of CPU work before its flush, 18 us waiting for binning, 1 us for the render
+    26 timing: and in each flush 57 us building the render list, 48 us for the CPU cache before the GPU, 1 us after
+    27 timing: 33722 swaps, 623 us from one to the next on average, 2 us of it presenting
+    28 timing: per frame 6 draws, 150 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+    29 aglCreateContext2: tag 0xCF4C1008 = 0x00000001 not supported yet
+    30 display: fullscreen, 640x480, BGRA
+    31 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+    32 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+    33 aglCreateContext2: context 0x0837B2B4, OpenGL ES 3.1, 640x480
+    34 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    35 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+    36 aglDestroyContext: context 0x0837B2B4: freeing
+    37 device: context freed, 0 bytes of GPU memory still in use
+    38 vsync: 417 waits on the HVS's frame counter; 0 went at once (a refresh had begun), 1 slept through a refresh (woken at line 380 at most), 0 returned past the vertical blank (at most line 0)
+    39 aglDestroyContext: context 0x0837B2B4 (417 frames, 0 dropped, 0 binning blocks added)
+    40 timing: 417 jobs, each on average: 16556 us of CPU work before its flush, 17 us waiting for binning, 2 us for the render
+    41 timing: and in each flush 61 us building the render list, 55 us for the CPU cache before the GPU, 2 us after
+    42 timing: 417 swaps, 16706 us from one to the next on average, 2 us of it presenting
+    43 timing: per frame 8 draws, 163 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+    44 aglCreateContext2: tag 0xCF4C1008 = 0x00000003 not supported yet
+    45 display: fullscreen, 640x480, BGRA
+    46 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+    47 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+    48 aglCreateContext2: context 0x0837B2B4, OpenGL ES 3.1, 640x480
+    49 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    50 aglDestroyContext: context 0x0837B2B4: freeing
+    51 device: context freed, 0 bytes of GPU memory still in use
+    52 aglDestroyContext: context 0x0837B2B4 (16059 frames, 0 dropped, 0 binning blocks added)
+    53 timing: 16059 jobs, each on average: 225 us of CPU work before its flush, 17 us waiting for binning, 1 us for the render
+    54 timing: and in each flush 57 us building the render list, 47 us for the CPU cache before the GPU, 1 us after
+    55 timing: 16059 swaps, 435 us from one to the next on average, 2 us of it presenting
+    56 timing: per frame 9 draws, 162 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+    57 aglCreateContext2: tag 0xCF4C1008 = 0x00000002 not supported yet
+    58 display: fullscreen, 640x480, BGRA
+    59 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+    60 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+    61 aglCreateContext2: context 0x0837B2B4, OpenGL ES 3.1, 640x480
+    62 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    63 aglDestroyContext: context 0x0837B2B4: freeing
+    64 device: context freed, 0 bytes of GPU memory still in use
+    65 aglDestroyContext: context 0x0837B2B4 (15879 frames, 0 dropped, 0 binning blocks added)
+    66 timing: 15879 jobs, each on average: 229 us of CPU work before its flush, 17 us waiting for binning, 1 us for the render
+    67 timing: and in each flush 59 us building the render list, 48 us for the CPU cache before the GPU, 1 us after
+    68 timing: 15879 swaps, 440 us from one to the next on average, 2 us of it presenting
+    69 timing: per frame 10 draws, 165 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+    70 aglCreateContext2: tag 0xCF4C1008 = 0x00000004 not supported yet
+    71 display: fullscreen, 640x480, BGRA
+    72 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    73 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+    74 aglCreateContext2: context 0x0837B2B4, OpenGL ES 3.1, 640x480
+    75 aglDestroyContext: context 0x0837B2B4: freeing
+    76 device: context freed, 0 bytes of GPU memory still in use
+    77 aglDestroyContext: context 0x0837B2B4 (0 frames, 0 dropped, 0 binning blocks added)
+    78 aglCreateContext2: tag 0xCF4C1008 = 0x00000003 not supported yet
+    79 display: fullscreen, 640x480, BGRA
+    80 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR)
+    81 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+    82 aglCreateContext2: context 0x0837B2B4, OpenGL ES 3.1, 640x480
+    83 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    84 aglDestroyContext: context 0x0837B2B4: freeing
+    85 device: context freed, 0 bytes of GPU memory still in use
+    86 aglDestroyContext: context 0x0837B2B4 (7 frames, 0 dropped, 0 binning blocks added)
+    87 timing: 7 jobs, each on average: 360 us of CPU work before its flush, 16 us waiting for binning, 115 us for the render
+    88 timing: and in each flush 66 us building the render list, 50 us for the CPU cache before the GPU, 1 us after
+    89 timing: 7 swaps, 620 us from one to the next on average, 2 us of it presenting
+    90 timing: per frame 0 draws, 169 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D

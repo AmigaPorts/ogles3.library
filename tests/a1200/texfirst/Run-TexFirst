@@ -1,0 +1,29 @@
+; Run-TexFirst - the first draw with a new texture. See ReadMe.txt.
+;   CD to this directory, then:   Execute Run-TexFirst
+.key ROUNDS/K,FRAG/K
+.def ROUNDS 3
+.def FRAG 20000
+.bra {
+.ket }
+
+FailAt 21
+If NOT EXISTS bin/texfirst
+  Echo "Please CD into the ogles2-texfirst directory first."
+  Quit 20
+EndIf
+Assign TEXF: ""
+If NOT EXISTS TEXF:results
+  MakeDir TEXF:results
+EndIf
+Assign LIBS: TEXF:libs ADD
+Avail FLUSH >NIL:
+Version >TEXF:results/libs.txt LIBS:ogles3.library FULL
+Avail >>TEXF:results/libs.txt
+TEXF:bin/texfirst ROUNDS={ROUNDS} FRAG={FRAG} >TEXF:results/texfirst.txt
+If EXISTS T:ogles3.log
+  Copy T:ogles3.log TEXF:results/ogles3.log
+EndIf
+Assign LIBS: TEXF:libs REMOVE
+Avail FLUSH >NIL:
+Assign TEXF:
+Echo "Done. Results are in results/."

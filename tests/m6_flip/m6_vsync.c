@@ -7,12 +7,26 @@
  *   6 vsync switched on (aglSetParams2): two screen buffers, ChangeScreenBuffer
  *   7 vsync switched off again: the single buffer back
  *   8 a new context with OGLES3_CCT_VSYNC TRUE from the start
- * Watch for a torn bar; the frame rates are printed.
- *   usage: m6_vsync
+ *   9 a context with three screen buffers (OGLES3_CCT_PISTORM_BUFFERS 3)
+ *  10 a context with two screen buffers
+ * Watch for a torn bar and for stutter; the frame rates are printed (the
+ * squares in rows of eight). Then checks of the screen buffers, with PASS
+ * and FAIL lines: a preserved colour kept through every buffer
+ * (glReadPixels), and OGLES3_CCT_PISTORM_BUFFERS 4 refused.
+ *  11 ENV:OGLES3/Buffers auto (the variable put back after), vsync off:
+ *    light frames on one buffer, far over the refresh rate; 64 heavy ones
+ *    (over a refresh each), in which the library goes to three buffers;
+ *    light ones again, now held to the refresh. PASS and FAIL lines, also
+ *    for a preserved colour kept through the switch, and for frames in
+ *    which a program loads, which do not count. Pi 4 with
+ *    VideoCore.card 2.0: elsewhere auto keeps one buffer.
+ *   usage: m6_vsync [WAYS]   (WAYS: "5678", "9", "10", "11" or "all", the default)
  */
+#include <string.h>
 #include <stdio.h>
 #include <exec/types.h>
 #include <devices/timer.h>
+#include <dos/var.h>
 #include <graphics/displayinfo.h>
 #include <cybergraphx/cybergraphics.h>
 #include <proto/exec.h>
@@ -90,7 +104,7 @@ static void frame(int way, int x)
     glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(smooth);
     for (i = 0; i < way; i++)
-        rect(24 + i * 72, 16, 48, 48);
+        rect(24 + (i % 8) * 72, 16 + (i / 8) * 32, 48, 28);
     if (x >= 0)
         rect(x, TOP, BAR, H - TOP);
     aglSwapBuffers();
@@ -128,12 +142,15 @@ static ULONG find_mode(void)
     return (ULONG)INVALID_ID;
 }
 
-static void *open_ctx(ULONG mode, BOOL vsync)
+static void *open_ctx_tags(ULONG mode, BOOL vsync, ULONG buffers, ULONG swap)
 {
     ULONG err = 0;
-    void *ctx = aglCreateContextTags2(&err, OGLES3_CCT_MODEID, mode, OGLES3_CCT_VSYNC, (ULONG)vsync, TAG_DONE);
+    void *ctx = aglCreateContextTags2(&err, OGLES3_CCT_MODEID, mode, OGLES3_CCT_VSYNC, (ULONG)vsync,
+                                      OGLES3_CCT_PISTORM_BUFFERS, buffers, OGLES3_CCT_PISTORM_SWAP_BEHAVIOR, swap,
+                                      TAG_DONE);
     if (!ctx) {
-        printf("FAIL: fullscreen context (vsync %d): error %lu\n", (int)vsync, (unsigned long)err);
+        printf("FAIL: fullscreen context (vsync %d, %lu buffers): error %lu\n", (int)vsync,
+               (unsigned long)buffers, (unsigned long)err);
         return 0;
     }
     aglMakeCurrent(ctx);
@@ -144,10 +161,206 @@ static void *open_ctx(ULONG mode, BOOL vsync)
     return ctx;
 }
 
-int main(void)
+static void *open_ctx(ULONG mode, BOOL vsync)
+{
+    return open_ctx_tags(mode, vsync, 1, OGLES3_SWAP_DESTROYED);
+}
+
+static int fails;
+
+static void check(BOOL ok, const char *what)
+{
+    printf("%s: %s\n", ok ? "PASS" : "FAIL", what);
+    if (!ok)
+        fails++;
+}
+
+/* A preserved colour through three screen buffers: a red frame, then six
+ * frames each adding one white square without clearing (each goes into the
+ * next buffer, which the library fills with the shown picture first); the
+ * last picture read back must hold all six squares on red. */
+static void preserved_check(ULONG mode)
+{
+    void *ctx = open_ctx_tags(mode, FALSE, 3, OGLES3_SWAP_PRESERVED);
+    UBYTE px[4];
+    int k, bad = 0;
+    char msg[96];
+    if (!ctx) {
+        fails++;
+        return;
+    }
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    aglSwapBuffers();
+    glUseProgram(smooth);
+    for (k = 0; k < 6; k++) {
+        rect(40 + k * 90, 200, 40, 40);
+        aglSwapBuffers();
+    }
+    /* The buffer drawn into next holds the last picture (preserved). */
+    for (k = 0; k < 6; k++) {
+        glReadPixels(40 + k * 90 + 20, H - 220, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+        if (px[0] < 200 || px[1] < 200 || px[2] < 200)
+            bad++;
+    }
+    glReadPixels(10, H - 400, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    sprintf(msg, "3 buffers, preserved: six squares kept (%d missing), red around (%u,%u,%u)", bad,
+            (unsigned)px[0], (unsigned)px[1], (unsigned)px[2]);
+    check(!bad && px[0] > 200 && px[1] < 50 && px[2] < 50, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+}
+
+static ULONG light_fps(int way, int seconds)
+{
+    ULONG t0 = now_us(), t, n = 0;
+    while ((t = now_us() - t0) < (ULONG)seconds * 1000000UL) {
+        frame(way, (int)((unsigned long long)t * SPEED / 1000000UL % (W - BAR)));
+        n++;
+    }
+    return n / seconds;
+}
+
+/* A context with ENV:OGLES3/Buffers auto, the variable put back. */
+static void *open_auto(ULONG mode)
+{
+    char old[16], msg[64];
+    LONG had = GetVar((STRPTR) "OGLES3/Buffers", (STRPTR)old, sizeof(old), GVF_GLOBAL_ONLY);
+    ULONG err = 0;
+    void *ctx;
+    SetVar((STRPTR) "OGLES3/Buffers", (STRPTR) "auto", 4, GVF_GLOBAL_ONLY);
+    ctx = aglCreateContextTags2(&err, OGLES3_CCT_MODEID, mode, OGLES3_CCT_PISTORM_SWAP_BEHAVIOR,
+                                OGLES3_SWAP_PRESERVED, TAG_DONE);
+    if (had >= 0)
+        SetVar((STRPTR) "OGLES3/Buffers", (STRPTR)old, had, GVF_GLOBAL_ONLY);
+    else
+        DeleteVar((STRPTR) "OGLES3/Buffers", GVF_GLOBAL_ONLY);
+    if (!ctx) {
+        sprintf(msg, "auto: the context (error %lu)", (unsigned long)err);
+        check(FALSE, msg);
+        return 0;
+    }
+    aglMakeCurrent(ctx);
+    smooth = link(smooth_vs, smooth_fs);
+    glUseProgram(smooth);
+    glUniformMatrix4fv(glGetUniformLocation(smooth, "u_mvp"), 1, GL_FALSE, identity);
+    glViewport(0, 0, W, H);
+    return ctx;
+}
+
+/* Way 11. The heavy frames: a white square more each time without clearing,
+ * then full-screen quads blended at alpha 0, which change nothing. */
+#define HEAVY 64
+#define QUADS 200
+static void auto_check(ULONG mode)
+{
+    static const GLfloat full[12] = {-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0};
+    char msg[128];
+    ULONG one, three, t0;
+    UBYTE px[4];
+    void *ctx;
+    int k, q, bad = 0;
+    if (!(ctx = open_auto(mode)))
+        return;
+    one = light_fps(11, 3);
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    aglSwapBuffers();
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    t0 = now_us();
+    for (k = 0; k < HEAVY; k++) {
+        rect(20 + (k % 16) * 38, 120 + (k / 16) * 60, 20, 20);
+        glEnable(GL_BLEND);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, full);
+        glVertexAttrib4f(1, 0, 1, 0, 0);
+        for (q = 0; q < QUADS; q++)
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glDisable(GL_BLEND);
+        aglSwapBuffers();
+    }
+    t0 = now_us() - t0;
+    for (k = 0; k < HEAVY; k++) {
+        glReadPixels(20 + (k % 16) * 38 + 10, H - (120 + (k / 16) * 60 + 10), 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+        if (px[0] < 200 || px[1] < 200 || px[2] < 200)
+            bad++;
+    }
+    glReadPixels(10, H - 440, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    sprintf(msg, "auto, preserved: %d squares kept through the switch (%d missing), red around (%u,%u,%u)", HEAVY, bad,
+            (unsigned)px[0], (unsigned)px[1], (unsigned)px[2]);
+    check(!bad && px[0] > 200 && px[1] < 50 && px[2] < 50, msg);
+    three = light_fps(11, 3);
+    sprintf(msg, "auto: light frames %lu fps (one buffer), heavy ones %lu us each, light ones after them %lu fps "
+            "(three: the refresh rate)", (unsigned long)one, (unsigned long)(t0 / HEAVY), (unsigned long)three);
+    check(one > 200 && three <= 100, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+}
+
+static BOOL wanted(const char *ways, const char *w)
+{
+    return !ways || !strcmp(ways, "all") || strstr(ways, w) != 0;
+}
+
+/* Way 11: n frames of at least us each; tex 1: each makes a texture, 2: each
+ * gives the one it has a new image. */
+static void slow_frames(int n, ULONG us, int tex)
+{
+    static UBYTE img[16 * 16 * 4];
+    static GLuint names[400];
+    int k;
+    glGenTextures(n, names);
+    for (k = 0; k < n; k++) {
+        ULONG t0 = now_us();
+        if (tex) {
+            glBindTexture(GL_TEXTURE_2D, names[tex == 1 ? k : 0]);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 16, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, img);
+        }
+        while (now_us() - t0 < us)
+            ;
+        frame(11, k);
+    }
+    glDeleteTextures(n, names);
+}
+
+/* Way 11: frames in which a program loads leave auto on one buffer (light
+ * frames far over the refresh rate after them); slow ones that give the same
+ * texture a new image (an emulator, a film) do not, nor does a program that
+ * makes a texture in every frame. */
+static void load_check(ULONG mode)
+{
+    ULONG made, files, same;
+    char msg[160];
+    void *ctx = open_auto(mode);
+    if (!ctx)
+        return;
+    slow_frames(40, 30000, 1);
+    made = light_fps(11, 1);
+    slow_frames(24, 120000, 0);
+    files = light_fps(11, 1);
+    sprintf(msg, "auto, loading: light frames %lu fps after 40 of 30 ms with a new texture each, %lu after 24 of "
+            "120 ms (one buffer)", (unsigned long)made, (unsigned long)files);
+    check(made > 200 && files > 200, msg);
+    slow_frames(40, 30000, 2);
+    same = light_fps(11, 1);
+    sprintf(msg, "auto: light frames %lu fps after 40 of 30 ms with the same texture (three)", (unsigned long)same);
+    check(same <= 100, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+    if (!(ctx = open_auto(mode)))
+        return;
+    slow_frames(300, 20000, 1);
+    same = light_fps(11, 1);
+    sprintf(msg, "auto: light frames %lu fps after 300 of 20 ms with a new texture each (three)", (unsigned long)same);
+    check(same <= 100 && glGetError() == GL_NO_ERROR, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+}
+
+int main(int argc, char **argv)
 {
     ULONG mode;
     void *ctx;
+    const char *ways = argc > 1 ? argv[1] : 0;
     printf("ogles2 M6: presentation with GL (watch the white bar)\n");
     GfxBase = (struct GfxBase *)OpenLibrary((STRPTR) "graphics.library", 39);
     CyberGfxBase = OpenLibrary((STRPTR) "cybergraphics.library", 41);
@@ -163,7 +376,7 @@ int main(void)
         return 20;
     }
     printf("screen mode 0x%08lx\n", (unsigned long)mode);
-    if ((ctx = open_ctx(mode, FALSE)) != 0) {
+    if (wanted(ways, "5") && (ctx = open_ctx(mode, FALSE)) != 0) {
         way_run(5, "5 ogles2, vsync off");
         aglSetParamsTags2(OGLES3_CCT_VSYNC, TRUE, TAG_DONE);
         way_run(6, "6 ogles2, vsync switched on");
@@ -172,15 +385,39 @@ int main(void)
         glDeleteProgram(smooth);
         aglDestroyContext(ctx);
     }
-    if ((ctx = open_ctx(mode, TRUE)) != 0) {
+    if (wanted(ways, "8") && (ctx = open_ctx(mode, TRUE)) != 0) {
         way_run(8, "8 ogles2, a context with vsync from the start");
         glDeleteProgram(smooth);
         aglDestroyContext(ctx);
+    }
+    if (wanted(ways, "9") && (ctx = open_ctx_tags(mode, FALSE, 3, OGLES3_SWAP_DESTROYED)) != 0) {
+        way_run(9, "9 ogles2, three screen buffers");
+        glDeleteProgram(smooth);
+        aglDestroyContext(ctx);
+    }
+    if (wanted(ways, "10") && (ctx = open_ctx_tags(mode, FALSE, 2, OGLES3_SWAP_DESTROYED)) != 0) {
+        way_run(10, "10 ogles2, two screen buffers");
+        glDeleteProgram(smooth);
+        aglDestroyContext(ctx);
+    }
+    if (wanted(ways, "9")) {
+        ULONG err = 0;
+        void *bad = aglCreateContextTags2(&err, OGLES3_CCT_MODEID, mode, OGLES3_CCT_PISTORM_BUFFERS, 4, TAG_DONE);
+        char msg[80];
+        sprintf(msg, "OGLES3_CCT_PISTORM_BUFFERS 4 refused with BAD_TAGS (error %lu)", (unsigned long)err);
+        check(!bad && err == OGLES3_CCE_BAD_TAGS, msg);
+        if (bad)
+            aglDestroyContext(bad);
+        preserved_check(mode);
+    }
+    if (wanted(ways, "11")) {
+        auto_check(mode);
+        load_check(mode);
     }
     CloseDevice(&treq.tr_node);
     OGLES3Close();
     CloseLibrary(CyberGfxBase);
     CloseLibrary((struct Library *)GfxBase);
     printf("done\n");
-    return 0;
+    return fails ? 5 : 0;
 }

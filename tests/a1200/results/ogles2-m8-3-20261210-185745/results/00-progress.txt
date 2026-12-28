@@ -1,0 +1,5 @@
+ogles2 M8 run 3: --deqp-caselist-file M8R3:caselists/geometry_shading.txt
+Thursday 10-Dec-26 18:57:45
+geometry_shading done
+finished
+Thursday 10-Dec-26 18:58:21

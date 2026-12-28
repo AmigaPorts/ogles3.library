@@ -77,19 +77,19 @@ static void targetState(struct OGLES3Context* ctx, struct NvidiaTarget* target)
 
     r->depth_func = ctx->fb_depth_bits && r->depth && (s->caps & OGLES3_CAP_DEPTH_TEST) ? s->depth_func : 0;
     r->depth_write = r->depth_func && s->depth_mask;
-    r->blend = (s->caps & OGLES3_CAP_BLEND) != 0;
-    r->src_rgb = s->blend_src_rgb;
-    r->dst_rgb = s->blend_dst_rgb;
-    r->src_alpha = s->blend_src_alpha;
-    r->dst_alpha = s->blend_dst_alpha;
-    r->equation_rgb = s->blend_eq_rgb;
-    r->equation_alpha = s->blend_eq_alpha;
+    r->blend = (s->blend_rts & 1U) != 0;
+    r->src_rgb = s->blend_src_rgb[0];
+    r->dst_rgb = s->blend_dst_rgb[0];
+    r->src_alpha = s->blend_src_alpha[0];
+    r->dst_alpha = s->blend_dst_alpha[0];
+    r->equation_rgb = s->blend_eq_rgb[0];
+    r->equation_alpha = s->blend_eq_alpha[0];
     r->polygon_offset = (s->caps & OGLES3_CAP_POLYGON_OFFSET_FILL) != 0;
     r->offset_factor = s->polygon_offset_factor;
     r->offset_units = s->polygon_offset_units;
     r->color_mask = 0;
     for (unsigned k = 0; k < 4; ++k) {
-        if (ctx->fb_draw_mask && s->color_mask[k])
+        if (ctx->fb_draw_mask && s->color_mask[0][k])
             r->color_mask |= 1u << k;
         r->blend_color[k] = s->blend_color[k];
     }

@@ -1,0 +1,1369 @@
+#sessionInfo releaseName unknown
+#sessionInfo releaseId 0xcafebabe
+#sessionInfo targetName "AmigaOS3"
+#sessionInfo logFormatVersion "0.3.4"
+#sessionInfo vendor "ogles3.library"
+#sessionInfo renderer "V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM"
+#sessionInfo commandLineParameters "--deqp-caselist-file M8R2:caselists/multisample.txt --deqp-archive-dir=M8R2:bin --deqp-log-filename=M8R2:results/multisample.qpa --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-surface-width=256 --deqp-surface-height=256 --deqp-gl-config-name=rgba8888d24s8ms0 --deqp-visibility=windowed"
+
+#beginSession
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.num_samples_polygon
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.num_samples_polygon" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">18468</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.num_samples_line
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.num_samples_line" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5772</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_small_quads
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_small_quads" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5729</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_big_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_big_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5954</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_viewport_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_viewport_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5646</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.depth
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.depth" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6265</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.stencil
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.stencil" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5683</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.sample_coverage_invert
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.sample_coverage_invert" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6002</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5896</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5656</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5605</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.constancy_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.constancy_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5583</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.constancy_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.constancy_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6122</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.constancy_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.constancy_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5600</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.constancy_both
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.constancy_both" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">6003</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.default_framebuffer.constancy_both_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.default_framebuffer.constancy_both_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>No multisample buffers</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">5811</Number>
+ <Result StatusCode="NotSupported">No multisample buffers</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.num_samples_polygon
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.num_samples_polygon" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Number of distinct colors detected so far: at least 5</Text>
+ <Text>Success: The number of distinct colors detected is at least sample count+1</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">541062</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.num_samples_line
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.num_samples_line" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Number of distinct colors detected so far: at least 5</Text>
+ <Text>Success: The number of distinct colors detected is at least sample count+1</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">362318</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_small_quads
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_small_quads" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (256, 256) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Success: All quad interiors seem unicolored (no common-edge artifacts)</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1243502</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_big_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_big_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Success: All quad interiors seem unicolored (no common-edge artifacts)</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">477701</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_viewport_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_viewport_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Success: All quad interiors seem unicolored (no common-edge artifacts)</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">69782</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.depth
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.depth" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Depth test enabled, depth func is GL_LESS</Text>
+ <Text>Drawing several bigger-than-viewport black or white polygons intersecting each other</Text>
+ <Text>Number of distinct colors detected so far: at least 5</Text>
+ <Text>Success: The number of distinct colors detected is at least sample count+1</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">324941</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.stencil
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.stencil" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Drawing a pattern with glStencilFunc(GL_ALWAYS, 1, 1) and glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE)</Text>
+ <Text>Clearing color buffer to black</Text>
+ <Text>Checking that color buffer was actually cleared to black</Text>
+ <Text>Drawing a viewport-sized quad with glStencilFunc(GL_EQUAL, 1, 1) and glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP) - should result in same image as the first</Text>
+ <Text>Success: The two images rendered are identical</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">941955</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.sample_coverage_invert
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.sample_coverage_invert" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Clearing color to all-zeros</Text>
+ <Text>Drawing the pattern with GL_SAMPLE_COVERAGE disabled</Text>
+ <Text>Clearing color to all-zeros</Text>
+ <Text>Drawing the pattern with GL_SAMPLE_COVERAGE enabled, using non-inverted masks</Text>
+ <Text>Drawing the pattern with GL_SAMPLE_COVERAGE enabled, using same sample coverage values but inverted masks</Text>
+ <Text>Success: The two images rendered are identical</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">642481</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.00</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.05</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.11</Text>
+ <Text>Average red color component: 0.06</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.16</Text>
+ <Text>Average red color component: 0.13</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.21</Text>
+ <Text>Average red color component: 0.19</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.26</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.32</Text>
+ <Text>Average red color component: 0.31</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.37</Text>
+ <Text>Average red color component: 0.38</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.42</Text>
+ <Text>Average red color component: 0.44</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.47</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.53</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.58</Text>
+ <Text>Average red color component: 0.56</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.63</Text>
+ <Text>Average red color component: 0.63</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.68</Text>
+ <Text>Average red color component: 0.69</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.74</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.79</Text>
+ <Text>Average red color component: 0.81</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.84</Text>
+ <Text>Average red color component: 0.87</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.89</Text>
+ <Text>Average red color component: 0.94</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.95</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 1.00</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Success: Number of coverage mask bits set appears to be, on average, proportional to alpha</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">220502</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.00</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.05</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.11</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.16</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.21</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.26</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.32</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.37</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.42</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.47</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.53</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.58</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.63</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.68</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.74</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.79</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.84</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.89</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.95</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 1.00</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Success: Number of coverage mask bits set appears to be, on average, proportional to sample coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">159218</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 1.00 (inverted)</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.95 (inverted)</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.89 (inverted)</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.84 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.79 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.74 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.68 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.63 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.58 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.53 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.47 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.42 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.37 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.32 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.26 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.21 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.16 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.11 (inverted)</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.05 (inverted)</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.00 (inverted)</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Success: Number of coverage mask bits set appears to be, on average, proportional to inverted sample coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">157115</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Color mask is TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same alpha values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given alpha</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">334642</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">325359</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same inverted sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">316424</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_both
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_both" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Color mask is TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same alpha and sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given alpha and coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">338687</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_both_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_both_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Color mask is TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same alpha and inverted sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given alpha and coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">325489</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.num_samples_polygon
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.num_samples_polygon" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">9824</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.num_samples_line
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.num_samples_line" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8771</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_small_quads
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_small_quads" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (256, 256) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">10284</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_big_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_big_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">9184</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_viewport_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_viewport_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8781</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.depth
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.depth" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">9670</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.stencil
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.stencil" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">10916</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.sample_coverage_invert
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.sample_coverage_invert" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8524</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">10125</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8770</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (64, 64) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8504</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">9046</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8783</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8755</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_both
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_both" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8453</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_both_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_both_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Using FBO of size (512, 512) with 8 samples</Text>
+ <Text>Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">8489</Number>
+ <Result StatusCode="NotSupported">Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.num_samples_polygon
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.num_samples_polygon" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Number of distinct colors detected so far: at least 5</Text>
+ <Text>Success: The number of distinct colors detected is at least sample count+1</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">306593</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.num_samples_line
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.num_samples_line" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Number of distinct colors detected so far: at least 5</Text>
+ <Text>Success: The number of distinct colors detected is at least sample count+1</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">312998</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_small_quads
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_small_quads" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (256, 256) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Success: All quad interiors seem unicolored (no common-edge artifacts)</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">1225097</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_big_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_big_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Success: All quad interiors seem unicolored (no common-edge artifacts)</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">470984</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_viewport_quad
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_viewport_quad" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Quads seem OK - moving on to next pattern</Text>
+ <Text>Success: All quad interiors seem unicolored (no common-edge artifacts)</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">72195</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.depth
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.depth" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Depth test enabled, depth func is GL_LESS</Text>
+ <Text>Drawing several bigger-than-viewport black or white polygons intersecting each other</Text>
+ <Text>Number of distinct colors detected so far: at least 5</Text>
+ <Text>Success: The number of distinct colors detected is at least sample count+1</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">322879</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.stencil
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.stencil" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Drawing a pattern with glStencilFunc(GL_ALWAYS, 1, 1) and glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE)</Text>
+ <Text>Clearing color buffer to black</Text>
+ <Text>Checking that color buffer was actually cleared to black</Text>
+ <Text>Drawing a viewport-sized quad with glStencilFunc(GL_EQUAL, 1, 1) and glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP) - should result in same image as the first</Text>
+ <Text>Success: The two images rendered are identical</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">931231</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.sample_coverage_invert
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.sample_coverage_invert" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Additive blending enabled in order to detect (erroneously) overlapping samples</Text>
+ <Text>Clearing color to all-zeros</Text>
+ <Text>Drawing the pattern with GL_SAMPLE_COVERAGE disabled</Text>
+ <Text>Clearing color to all-zeros</Text>
+ <Text>Drawing the pattern with GL_SAMPLE_COVERAGE enabled, using non-inverted masks</Text>
+ <Text>Drawing the pattern with GL_SAMPLE_COVERAGE enabled, using same sample coverage values but inverted masks</Text>
+ <Text>Success: The two images rendered are identical</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">658972</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.00</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.05</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.11</Text>
+ <Text>Average red color component: 0.06</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.16</Text>
+ <Text>Average red color component: 0.13</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.21</Text>
+ <Text>Average red color component: 0.19</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.26</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.32</Text>
+ <Text>Average red color component: 0.31</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.37</Text>
+ <Text>Average red color component: 0.38</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.42</Text>
+ <Text>Average red color component: 0.44</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.47</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.53</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.58</Text>
+ <Text>Average red color component: 0.56</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.63</Text>
+ <Text>Average red color component: 0.63</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.68</Text>
+ <Text>Average red color component: 0.69</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.74</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.79</Text>
+ <Text>Average red color component: 0.81</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.84</Text>
+ <Text>Average red color component: 0.87</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.89</Text>
+ <Text>Average red color component: 0.94</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 0.95</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Using color mask TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing a red quad using alpha value 1.00</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Success: Number of coverage mask bits set appears to be, on average, proportional to alpha</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">169026</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.00</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.05</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.11</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.16</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.21</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.26</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.32</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.37</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.42</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.47</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.53</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.58</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.63</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.68</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.74</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.79</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.84</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.89</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.95</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 1.00</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Success: Number of coverage mask bits set appears to be, on average, proportional to sample coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">149954</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (64, 64) with 4 samples</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 1.00 (inverted)</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.95 (inverted)</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.89 (inverted)</Text>
+ <Text>Average red color component: 0.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.84 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.79 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.74 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.68 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.63 (inverted)</Text>
+ <Text>Average red color component: 0.25</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.58 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.53 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.47 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.42 (inverted)</Text>
+ <Text>Average red color component: 0.50</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.37 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.32 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.26 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.21 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.16 (inverted)</Text>
+ <Text>Average red color component: 0.75</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.11 (inverted)</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.05 (inverted)</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Clearing color to black</Text>
+ <Text>Drawing a red quad using sample coverage value 0.00 (inverted)</Text>
+ <Text>Average red color component: 1.00</Text>
+ <Text>Success: Number of coverage mask bits set appears to be, on average, proportional to inverted sample coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">168229</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_alpha_to_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_alpha_to_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Color mask is TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same alpha values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given alpha</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">321486</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_sample_coverage
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_sample_coverage" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">327489</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_sample_coverage_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_sample_coverage_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same inverted sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">336269</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_both
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_both" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Color mask is TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same alpha and sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given alpha and coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">335138</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+#beginTestCaseResult dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_both_inverted
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseResult CasePath="dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_both_inverted" Version="0.3.4" CaseType="SelfValidate">
+ <Text>Querying maximum number of samples for GL_RGBA8 with glGetInternalformativ()</Text>
+ <Text>Using FBO of size (512, 512) with 4 samples</Text>
+ <Text>Clearing color to black</Text>
+ <Text>GL_SAMPLE_ALPHA_TO_COVERAGE is enabled</Text>
+ <Text>Color mask is TRUE, TRUE, TRUE, FALSE</Text>
+ <Text>GL_SAMPLE_COVERAGE is enabled</Text>
+ <Text>Drawing several green quads, each fully overlapped by a red quad with the same alpha and inverted sample coverage values</Text>
+ <Text>Success: Coverage mask appears to be constant at a given pixel coordinate with a given alpha and coverage value</Text>
+ <Number Name="TestDuration" Description="Test case duration in microseconds" Tag="Time" Unit="us">320044</Number>
+ <Result StatusCode="Pass">Passed</Result>
+</TestCaseResult>
+
+#endTestCaseResult
+
+Run took 13.85 seconds
+
+#endSession

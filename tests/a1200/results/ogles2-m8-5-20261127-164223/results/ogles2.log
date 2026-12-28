@@ -1,0 +1,242 @@
+     1 ogles3.library 1.1 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x08366E48
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 aglCreateContext2: context 0x0977A5BC, OpenGL ES 3.1, 0x0, state only
+    13 compiler: CaffeineOS:Libs/v3dglslc3, 19050476 bytes, id F108DBF3
+    14 cache: OGLES3Cache:F108DBF3/3/
+    15 compiler: starting "CaffeineOS:Libs/v3dglslc3" SERVER
+    16 compiler: started (0 s)
+    17 compiler: shader compiled in 1240 ms
+    18 compiler: program compiled in 20 ms
+    19 compiler: shader compiled in 20 ms
+    20 glLinkProgram: PROGDIR:9d0c6606e351b1923e149d46.v3dp (5 variants, 1656 bytes of code)
+    21 glLinkProgram: PROGDIR:e465b6c7effd2cce2b908a7c.v3dp (0 variants, 0 bytes of code)
+    22 glLinkProgram: PROGDIR:189fa4f978f7d0aa527a79f7.v3dp (0 variants, 0 bytes of code)
+    23 compiler: shader compiled in 20 ms
+    24 glLinkProgram: PROGDIR:622cd3f00b1a1a55d54f8f62.v3dp (0 variants, 0 bytes of code)
+    25 compiler: program compiled in 20 ms
+    26 glLinkProgram: PROGDIR:7d868c333d039beeb6d68c77.v3dp (0 variants, 0 bytes of code)
+    27 compiler: shader compiled in 20 ms
+    28 glLinkProgram: PROGDIR:03997408a059745ce5089f7b.v3dp (0 variants, 0 bytes of code)
+    29 draw: PROGDIR:49f8c46f15f86c19d8532187.v3dx (5 variants)
+    30 aglDestroyContext: context 0x0977A5BC: freeing
+    31 aglDestroyContext: context 0x0977A5BC (0 frames, 0 dropped, 0 binning blocks added)
+    32 aglCreateContext2: context 0x0977A5BC, OpenGL ES 3.1, 0x0, state only
+    33 aglDestroyContext: context 0x0977A5BC: freeing
+    34 aglDestroyContext: context 0x0977A5BC (0 frames, 0 dropped, 0 binning blocks added)
+    35 close (count 0)
+    36 open (count 1)
+    37 aglCreateContext2: context 0x0977A5BC, OpenGL ES 3.1, 0x0, state only
+    38 aglDestroyContext: context 0x0977A5BC: freeing
+    39 aglDestroyContext: context 0x0977A5BC (0 frames, 0 dropped, 0 binning blocks added)
+    40 close (count 0)
+    41 open (count 1)
+    42 display: application bitmap, 64x64, BGRA
+    43 device: context pools for 64x64, D16, 17524864 bytes of GPU memory in use
+    44 aglCreateContext2: context 0x09ABDF9C, OpenGL ES 3.1, 64x64
+    45 compiler: shader compiled in 20 ms
+    46 compiler: shader compiled in 20 ms
+    47 glLinkProgram: PROGDIR:947c2351709edbca992b76ee.v3dp (5 variants, 576 bytes of code)
+    48 compiler: shader compiled in 40 ms
+    49 compiler: shader compiled in 20 ms
+    50 glLinkProgram: PROGDIR:f3c6850b2bb5699c0a643008.v3dp (5 variants, 704 bytes of code)
+    51 draw: a uniform block without a buffer bound reads zeros (logged once)
+    52 compiler: shader compiled in 20 ms
+    53 compiler: shader compiled in 20 ms
+    54 glLinkProgram: PROGDIR:c87eaa8254810f1fbdb867ef.v3dp (5 variants, 608 bytes of code)
+    55 compiler: shader compiled in 20 ms
+    56 compiler: shader compiled in 20 ms
+    57 glLinkProgram: PROGDIR:710c839589f52928834637f3.v3dp (5 variants, 528 bytes of code)
+    58 compiler: shader compiled in 40 ms
+    59 compiler: shader compiled in 20 ms
+    60 glLinkProgram: PROGDIR:1dd0e85347e838b433996a28.v3dp (5 variants, 584 bytes of code)
+    61 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+    62 compiler: variants compiled in 180 ms, OGLES3Cache:F108DBF3/1/1dd0e85347e838b433996a28.v3dp
+    63 draw: OGLES3Cache:F108DBF3/1/1dd0e85347e838b433996a28.v3dx (2 variants)
+    64 compiler: shader compiled in 20 ms
+    65 compiler: shader compiled in 20 ms
+    66 compiler: program compiled in 100 ms, OGLES3Cache:F108DBF3/a/ace845f23ae378eb0972ec5b.v3dp
+    67 glLinkProgram: OGLES3Cache:F108DBF3/a/ace845f23ae378eb0972ec5b.v3dp (5 variants, 440 bytes of code)
+    68 compiler: shader compiled in 40 ms
+    69 compiler: shader compiled in 20 ms
+    70 glLinkProgram: PROGDIR:7ee13c2f34ea9e47f6cf8eb4.v3dp (5 variants, 584 bytes of code)
+    71 texture 1 sampled while incomplete (it reads black): mip chain, level 0 2x2, min filter 0x2702, level 1 of 2 missing or inconsistent (logged once a texture)
+    72 compiler: shader compiled in 20 ms
+    73 compiler: shader compiled in 20 ms
+    74 glLinkProgram: PROGDIR:d13b2877eaefd8572762c52b.v3dp (5 variants, 608 bytes of code)
+    75 compiler: shader compiled in 20 ms
+    76 compiler: shader compiled in 20 ms
+    77 glLinkProgram: PROGDIR:0a64825d64d50083847acf29.v3dp (5 variants, 608 bytes of code)
+    78 compiler: shader compiled in 40 ms
+    79 glLinkProgram: PROGDIR:8d106f2d92cf57a4892e9d12.v3dp (5 variants, 600 bytes of code)
+    80 compiler: shader compiled in 40 ms
+    81 glLinkProgram: PROGDIR:cb772cd7474b54e0a13cd0ec.v3dp (5 variants, 600 bytes of code)
+    82 texture 0 sampled while incomplete (it reads black): mip chain, level 0 2x2, min filter 0x2700, level 1 of 2 missing or inconsistent (logged once a texture)
+    83 compiler: shader compiled in 40 ms
+    84 compiler: shader compiled in 40 ms
+    85 glLinkProgram: PROGDIR:81a5cfbf6231f62ffcc7d1c1.v3dp (5 variants, 776 bytes of code)
+    86 compiler: shader compiled in 40 ms
+    87 glLinkProgram: PROGDIR:91177c2a0894fdd030d724cb.v3dp (5 variants, 1016 bytes of code)
+    88 texture 1 sampled while incomplete (it reads black): mip chain, level 0 1x1, min filter 0x2600, level 1 of 1 missing or inconsistent (logged once a texture)
+    89 compiler: shader compiled in 40 ms
+    90 compiler: shader compiled in 40 ms
+    91 glLinkProgram: PROGDIR:cfddd768d4d187a9001fcebd.v3dp (5 variants, 808 bytes of code)
+    92 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+    93 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (2 variants)
+    94 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+    95 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (3 variants)
+    96 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+    97 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+    98 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (4 variants)
+    99 compiler: shader compiled in 40 ms
+   100 compiler: shader compiled in 40 ms
+   101 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/4/48efd16e4dae347258ba73e2.v3dp
+   102 glLinkProgram: OGLES3Cache:F108DBF3/4/48efd16e4dae347258ba73e2.v3dp (5 variants, 512 bytes of code)
+   103 framebuffer 1: tile pools of its own for 128x128
+   104 framebuffer 1: tile pools of its own for 129x117
+   105 framebuffer 1: tile pools of its own for 99x128
+   106 framebuffer 1: tile pools of its own for 128x128
+   107 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   108 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (5 variants)
+   109 glDrawArrays: no fragment shader variant for 2 render targets (EXT_draw_buffers): the program draws into the first only
+   110 glDrawArrays: no fragment shader variant for 1 render targets (EXT_draw_buffers): the program draws into the first only
+   111 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   112 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (6 variants)
+   113 job: framebuffer object 3: tile pools of its own, so that its jobs can be queued
+   114 framebuffer 3: tile pools of its own for 16x16
+   115 compiler: shader compiled in 40 ms
+   116 compiler: shader compiled in 40 ms
+   117 compiler: program compiled in 120 ms, OGLES3Cache:F108DBF3/0/00f4f82319a177abac458406.v3dp
+   118 glLinkProgram: OGLES3Cache:F108DBF3/0/00f4f82319a177abac458406.v3dp (5 variants, 488 bytes of code)
+   119 compiler: shader compiled in 40 ms
+   120 compiler: shader compiled in 40 ms
+   121 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/f/f62d1b30495eb55ea5de7226.v3dp
+   122 glLinkProgram: OGLES3Cache:F108DBF3/f/f62d1b30495eb55ea5de7226.v3dp (5 variants, 576 bytes of code)
+   123 compiler: shader compiled in 40 ms
+   124 compiler: shader compiled in 40 ms
+   125 glLinkProgram: PROGDIR:08d3243dff17f57b115a6761.v3dp (7 variants, 1152 bytes of code)
+   126 compiler: shader compiled in 40 ms
+   127 compiler: shader compiled in 40 ms
+   128 glLinkProgram: PROGDIR:8d7c812c5ce81d3363e32707.v3dp (5 variants, 896 bytes of code)
+   129 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   130 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (7 variants)
+   131 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dp
+   132 draw: OGLES3Cache:F108DBF3/c/cfddd768d4d187a9001fcebd.v3dx (8 variants)
+   133 compiler: shader compiled in 40 ms
+   134 glLinkProgram: PROGDIR:26a6e0895d8b3f6fbcec44a0.v3dp (1 variants, 248 bytes of code)
+   135 compiler: shader compiled in 20 ms
+   136 glLinkProgram: PROGDIR:1b42eba65c0537d2aef98b52.v3dp (1 variants, 480 bytes of code)
+   137 compiler: shader compiled in 40 ms
+   138 glLinkProgram: PROGDIR:5a8a3b064d9ae0fac42b920d.v3dp (1 variants, 304 bytes of code)
+   139 compiler: shader compiled in 40 ms
+   140 compiler: shader compiled in 40 ms
+   141 glLinkProgram: PROGDIR:43d750b068bf6eb022579d19.v3dp (5 variants, 1256 bytes of code)
+   142 compiler: shader compiled in 20 ms
+   143 glLinkProgram: PROGDIR:f9e925a2d248d73a59616913.v3dp (1 variants, 1896 bytes of code)
+   144 draw: vertices the GPU wrote read where they lie (logged once)
+   145 glDrawElements: 32-bit indices the GPU wrote read where they lie (logged once)
+   146 indirect draw: a command the GPU wrote read by the GPU (logged once)
+   147 compiler: shader compiled in 40 ms
+   148 compiler: shader compiled in 40 ms
+   149 glLinkProgram: PROGDIR:5116ed1c921eebce1d33a108.v3dp (5 variants, 752 bytes of code)
+   150 texture 0 sampled while incomplete (it reads black): no GPU copy, level 0 0x0, min filter 0x2702, level 1 of 1 missing or inconsistent (logged once a texture)
+   151 compiler: shader compiled in 20 ms
+   152 glLinkProgram: PROGDIR:cef4a0ba87458bb23b04a9e7.v3dp (1 variants, 696 bytes of code)
+   153 compiler: shader compiled in 40 ms
+   154 glLinkProgram: PROGDIR:ead0cd5be90acf6045dbddb6.v3dp (1 variants, 320 bytes of code)
+   155 compiler: shader compiled in 40 ms
+   156 glLinkProgram: PROGDIR:00e2191ab7dfbb10a67bf15b.v3dp (1 variants, 392 bytes of code)
+   157 compiler: shader compiled in 40 ms
+   158 glLinkProgram: PROGDIR:905e898af755c41a25cf8325.v3dp (1 variants, 1368 bytes of code)
+   159 compiler: shader compiled in 20 ms
+   160 compiler: shader compiled in 40 ms
+   161 glLinkProgram: PROGDIR:203e12054f997455c76a6833.v3dp (5 variants, 896 bytes of code)
+   162 compiler: shader compiled in 40 ms
+   163 compiler: program compiled in 40 ms, OGLES3Cache:F108DBF3/5/5770c8f6a9af1028360bea5d.v3dp
+   164 glLinkProgram: OGLES3Cache:F108DBF3/5/5770c8f6a9af1028360bea5d.v3dp (0 variants, 0 bytes of code)
+   165 compiler: shader compiled in 40 ms
+   166 compiler: program compiled in 40 ms, OGLES3Cache:F108DBF3/c/c54e7214e4afe18e8a41e8eb.v3dp
+   167 glLinkProgram: OGLES3Cache:F108DBF3/c/c54e7214e4afe18e8a41e8eb.v3dp (0 variants, 0 bytes of code)
+   168 compiler: shader compiled in 40 ms
+   169 compiler: program compiled in 40 ms, OGLES3Cache:F108DBF3/9/927e9916aa348e45679851fb.v3dp
+   170 glLinkProgram: OGLES3Cache:F108DBF3/9/927e9916aa348e45679851fb.v3dp (0 variants, 0 bytes of code)
+   171 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/3/3513b7da647e902f74c5ce73.v3dp
+   172 draw: OGLES3Cache:F108DBF3/3/3513b7da647e902f74c5ce73.v3dx (5 variants)
+   173 compiler: program compiled in 40 ms
+   174 compiler: shader compiled in 40 ms
+   175 compiler: shader compiled in 40 ms
+   176 glLinkProgram: PROGDIR:a7c7e24a13ccb6ffa52ff449.v3dp (5 variants, 1024 bytes of code)
+   177 compiler: program compiled in 40 ms
+   178 compiler: shader compiled in 40 ms
+   179 compiler: shader compiled in 40 ms
+   180 glLinkProgram: PROGDIR:21fbb1a50f931eec5874d214.v3dp (5 variants, 1176 bytes of code)
+   181 glDrawArrays: no fragment shader variant for primitive 0; using the closest
+   182 compiler: variants compiled in 220 ms, OGLES3Cache:F108DBF3/2/21fbb1a50f931eec5874d214.v3dp
+   183 draw: OGLES3Cache:F108DBF3/2/21fbb1a50f931eec5874d214.v3dx (2 variants)
+   184 glLinkProgram: PROGDIR:9d0c6606e351b1923e149d46.v3dp (5 variants, 1656 bytes of code)
+   185 framebuffer 1: tile pools of its own for 16x16
+   186 framebuffer 1: tile pools of its own for 16x16
+   187 compiler: program compiled in 20 ms
+   188 compiler: shader compiled in 40 ms
+   189 glLinkProgram: PROGDIR:0c7c9a39728cdfff8443e194.v3dp (5 variants, 1184 bytes of code)
+   190 compiler: variants compiled in 220 ms, OGLES3Cache:F108DBF3/0/0c7c9a39728cdfff8443e194.v3dp
+   191 draw: OGLES3Cache:F108DBF3/0/0c7c9a39728cdfff8443e194.v3dx (2 variants)
+   192 framebuffer 1: tile pools of its own for 64x64
+   193 compiler: variants compiled in 140 ms, OGLES3Cache:F108DBF3/a/a7c7e24a13ccb6ffa52ff449.v3dp
+   194 draw: OGLES3Cache:F108DBF3/a/a7c7e24a13ccb6ffa52ff449.v3dx (2 variants)
+   195 compiler: shader compiled in 40 ms
+   196 compiler: shader compiled in 40 ms
+   197 glLinkProgram: PROGDIR:93b69e758326e4c7a53102fa.v3dp (5 variants, 1232 bytes of code)
+   198 framebuffer 2: tile pools of its own for 64x64
+   199 framebuffer 3: tile pools of its own for 64x64
+   200 glLinkProgram: PROGDIR:622cd3f00b1a1a55d54f8f62.v3dp (0 variants, 0 bytes of code)
+   201 glLinkProgram: PROGDIR:7d868c333d039beeb6d68c77.v3dp (0 variants, 0 bytes of code)
+   202 glLinkProgram: PROGDIR:03997408a059745ce5089f7b.v3dp (0 variants, 0 bytes of code)
+   203 draw: PROGDIR:49f8c46f15f86c19d8532187.v3dx (5 variants)
+   204 compiler: shader compiled in 40 ms
+   205 glLinkProgram: PROGDIR:01cd91333537ee3d40f278a8.v3dp (1 variants, 432 bytes of code)
+   206 compiler: shader compiled in 20 ms
+   207 glLinkProgram: PROGDIR:ba71dbf49b699b951e7f5a73.v3dp (1 variants, 192 bytes of code)
+   208 aglDestroyContext: context 0x09ABDF9C: freeing
+   209 device: context freed, 0 bytes of GPU memory still in use
+   210 aglDestroyContext: context 0x09ABDF9C (224 frames, 0 dropped, 0 binning blocks added)
+   211 timing: 224 jobs, each on average: 5258 us of CPU work before its flush, 7 us waiting for binning, 13 us for the render
+   212 timing: and in each flush 101 us building the render list, 72 us for the CPU cache before the GPU, 49 us after
+   213 display: application bitmap, 64x64, BGRA
+   214 device: context pools for 64x64, D16, 4x MSAA (32x32 tiles), 17524096 bytes of GPU memory in use
+   215 aglCreateContext2: context 0x09ABDF9C, OpenGL ES 3.1, 64x64
+   216 glLinkProgram: PROGDIR:7ee13c2f34ea9e47f6cf8eb4.v3dp (5 variants, 584 bytes of code)
+   217 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dp
+   218 draw: OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dx (2 variants)
+   219 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dp
+   220 draw: OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dx (3 variants)
+   221 compiler: variants compiled in 120 ms, OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dp
+   222 draw: OGLES3Cache:F108DBF3/7/7ee13c2f34ea9e47f6cf8eb4.v3dx (4 variants)
+   223 aglDestroyContext: context 0x09ABDF9C: freeing
+   224 device: context freed, 0 bytes of GPU memory still in use
+   225 aglDestroyContext: context 0x09ABDF9C (5 frames, 0 dropped, 0 binning blocks added)
+   226 timing: 5 jobs, each on average: 73669 us of CPU work before its flush, 8 us waiting for binning, 16 us for the render
+   227 timing: and in each flush 82 us building the render list, 62 us for the CPU cache before the GPU, 65 us after
+   228 display: application bitmap, 64x64, BGRA
+   229 device: context pools for 64x64, D16, 4x MSAA (32x32 tiles), 17524096 bytes of GPU memory in use
+   230 aglCreateContext2: context 0x09ABDF9C, OpenGL ES 3.1, 64x64
+   231 compiler: program compiled in 20 ms
+   232 compiler: shader compiled in 40 ms
+   233 glLinkProgram: PROGDIR:8363bf3c7c6794c97f67030d.v3dp (5 variants, 952 bytes of code)
+   234 compiler: variants compiled in 140 ms, OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dp
+   235 draw: OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dx (2 variants)
+   236 compiler: variants compiled in 140 ms, OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dp
+   237 draw: OGLES3Cache:F108DBF3/8/8363bf3c7c6794c97f67030d.v3dx (3 variants)
+   238 aglDestroyContext: context 0x09ABDF9C: freeing
+   239 device: context freed, 0 bytes of GPU memory still in use
+   240 aglDestroyContext: context 0x09ABDF9C (2 frames, 0 dropped, 0 binning blocks added)
+   241 timing: 2 jobs, each on average: 156620 us of CPU work before its flush, 9 us waiting for binning, 16 us for the render
+   242 timing: and in each flush 73 us building the render list, 63 us for the CPU cache before the GPU, 65 us after

@@ -8,7 +8,8 @@
  * and the four corners of what is actually shown (the window after the
  * ClipBlit, the screen, or the application's bitmap; SCREENWINDOW is a
  * window that is all of a screen of the test's, as SDL's fullscreen); a frame that clears
- * only depth must keep the picture (the tile buffer loads it); a 2 s fade to
+ * only depth must keep the picture when the context preserves its colour
+ * across the swap (the tile buffer loads it); a 2 s fade to
  * watch; 100 frames timed; and the context's GPU memory must be returned when
  * it is destroyed. About 10 s per kind.
  */
@@ -114,8 +115,13 @@ static void run_kind(const char *kind, void *ctx, struct readback *r)
         sprintf(msg, "clear to %06lx shows %06lx", (unsigned long)want, (unsigned long)got);
         check(ok, msg, kind);
     }
-    /* A frame that clears only depth: the GPU job must load the colour that
-     * is shown and store it back unchanged (magenta stays, 1 s). */
+    /* A frame that clears only depth, the colour preserved across the swap
+     * (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR; only an application's bitmap
+     * preserves it by default): the GPU job must load the colour that is
+     * shown and store it back unchanged (magenta stays, 1 s). Destroyed, the
+     * default elsewhere, that frame's colour is undefined (EGL's
+     * EGL_BUFFER_DESTROYED): nothing to check. */
+    aglSetParamsTags2(OGLES3_CCT_PISTORM_SWAP_BEHAVIOR, OGLES3_SWAP_PRESERVED, TAG_DONE);
     glClearColor(1, 0, 1, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     aglSwapBuffers();
@@ -124,9 +130,11 @@ static void run_kind(const char *kind, void *ctx, struct readback *r)
     aglSwapBuffers();
     Delay(50);
     ok = shows(r, 0xFF00FF, &got);
-    sprintf(msg, "a frame that clears only depth keeps the picture (%06lx)", (unsigned long)got);
+    sprintf(msg, "preserved: a frame that clears only depth keeps the picture (%06lx)", (unsigned long)got);
     check(ok, msg, kind);
     check(glGetError() == GL_NO_ERROR, "no GL error", kind);
+    aglSetParamsTags2(OGLES3_CCT_PISTORM_SWAP_BEHAVIOR,
+                      strcmp(kind, "application bitmap") ? OGLES3_SWAP_DESTROYED : OGLES3_SWAP_PRESERVED, TAG_DONE);
 
     /* A slow fade from red to blue, 2 s, to watch for flicker. */
     for (i = 0; i <= 50; i++) {

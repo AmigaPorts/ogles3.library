@@ -31,7 +31,8 @@ keeps its own. The licence decision is D6 in docs/DEVELOPMENT_PLAN.md
      debug.c, debug_khr.c, gles2_ext.c, device.c, etc1.c, etc1.h, fbo.c, frame.c, library.c, log.c,
      ogles3_internal.h, runtime.c, share.c, start.s, state.c, v3dp.c,
      clear_mrt_v3dp.h;
-   - cmd/, tests/, v3dp/, gen/ (except gen/khronos/), dev/, docs/, release/;
+   - cmd/, tests/, v3dp/, gen/ (except gen/khronos/), dev/, docs/, release/
+     (except release/prebuilt/: section 5);
    - tools/v3dglslc/, tools/compile_bridge/, tools/v3dp_tests/, tools/blake3_test/,
      tools/etc1_test/, tools/clear_mrt/, tools/check_fpconv.py;
    - in ports/, the build scripts and the files the ports add, except where
@@ -74,6 +75,16 @@ keeps its own. The licence decision is D6 in docs/DEVELOPMENT_PLAN.md
    The game data, demos and other content these programs use are not part
    of this repository.
 
+5. Prebuilt examples (release/prebuilt/): programs shipped in the release's
+   Examples drawer as programs only, without their source, under their own
+   licences.
+   - release/prebuilt/boingfluidstorm/: Boing Fluid Storm, Copyright (c) 2026
+     Ladislav Vojnic and Aleksandar Vojnic, under Creative Commons
+     BY-NC-ND 4.0 (free to use and
+     redistribute with credit; no commercial use; no modified versions): its
+     LICENSE.txt, shipped as Examples/BoingFluidStorm-LICENSE.txt. Not MIT,
+     and not covered by sections 1 to 4.
+
 
 Hyperion MiniGL Open Source License
 -----------------------------------
@@ -99,7 +110,7 @@ including commercial applications, subject to the following conditions:
 MIT License
 -----------
 
-Copyright (c) 2026 R-Typer and Ladislawv
+Copyright (c) 2026 Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

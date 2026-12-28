@@ -1,0 +1,12 @@
+Directory "LIBS:" on Monday 07-Dec-26
+ogles3.library.beta1         434988 ----rwed 28-Oct-26 20:47:28
+ogles3.library vsync         771976 ----rwed 16-Nov-26 21:54:24
+ogles3.library.a1200         764736 ----rwed 27-Nov-26 16:40:38
+ogles3.library bkp           764736 ----rwed Tuesday   21:47:02
+ogles3.library.kept-20261207     764736 ----rwed Tuesday   21:47:02
+ogles3.library               777556 ----rwed Today     15:06:37
+6 files - 4178K bytes - 8365 blocks used
+
+Directory "LIBS:" on Monday 07-Dec-26
+v3dglslc3                  19050476 ----rwed 27-Nov-26 16:41:29
+1 file - 18M bytes - 37209 blocks used

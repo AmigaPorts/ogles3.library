@@ -115,7 +115,7 @@ recipe types below.
 | `str` | name as Mesa stores it (an array of a basic type without `[0]`, struct members as `s.m`, `s[1].m`) |
 | `u32` | GL type (`GL_FLOAT_MAT4`, `GL_SAMPLER_2D`, ...) of one element |
 | `u32` | array elements (0 if not an array) |
-| `u32` | flags: bit 0 sampler, bit 1 built-in (`gl_*`; a state variable, no storage places), bit 2 hidden (not visible to the application) |
+| `u32` | flags: bit 0 sampler, bit 1 built-in (`gl_*`; a state variable, no storage places), bit 2 hidden (not visible to the application), bit 4 (2026-11-16) a sampler some stage reads with `texelFetch` (Mesa's `textures_used_by_txf`: EXT_texture_sRGB_decode's texelFetch decodes whatever `SKIP_DECODE` says; files before have none) |
 | `u32` | number of storage places |
 | per storage place: | where `glUniform*` writes the value; one per stage that uses the uniform |
 | `u32` | stage |
@@ -124,7 +124,7 @@ recipe types below.
 | `u8` | vector stride in **bytes** (between matrix columns) |
 | `u8` | format: 0 native, 1 integer stored as float (Mesa `gl_uniform_driver_format`) |
 | `u8` | pad |
-| `u32[2]` | sampler index for the vertex and the fragment stage (the texture index in that stage's `TMU_CONFIG` recipe data); 0xffffffff where not a sampler or unused there |
+| `u32[2]` | sampler index for the vertex and the fragment stage (the texture index in that stage's `TMU_CONFIG` recipe data); 0xffffffff where not a sampler or unused there. With a geometry stage (format 2, feature bit 5) `u32[3]`, the geometry stage's third |
 
 Samplers have no storage places: the texture unit a sampler reads (`glUniform1i`) is runtime
 state, not part of a constant buffer. Built-in uniforms (`gl_DepthRange.near`, ...) have none
@@ -155,7 +155,7 @@ must know of it, or it gives every active attribute a location of its own and fa
 
 | Type | Field |
 |---|---|
-| `u32` | stage: 0 vertex, 1 vertex binning (coordinate) shader, 4 fragment |
+| `u32` | stage: 0 vertex, 1 vertex binning (coordinate) shader, 4 fragment; format 2: 2 geometry, 3 geometry binning (feature bit 5), 5 compute |
 | key | the variant key, field by field (below) |
 | prog data | the shader's properties, field by field (below) |
 | `u32` | uniform recipe entries |
@@ -169,7 +169,9 @@ to 45 `QUNIFORM_BLEND_CONSTANT_A` at 74b69717c52b, and 46 `QUNIFORM_CLIP_Z_COEFF
 `EXT_clip_control`'s `ZERO_TO_ONE`, else 0; `v3dp_dump.py` lists them); the reader
 checks the commit (header) and rejects types it does not implement (plan section 8.6). For
 `QUNIFORM_UNIFORM` the data word is an index, in 32-bit units, into the stage's constant
-buffer (`STAGE_PARAMS`); for `QUNIFORM_CONSTANT` it is the value itself.
+buffer (`STAGE_PARAMS`); for `QUNIFORM_CONSTANT` it is the value itself. A geometry shader
+that writes `gl_Layer` reads 35 `QUNIFORM_FB_LAYERS`, the job's framebuffer layers (1 when
+not layered; Mesa's compiler sends a layer beyond them to layer 0).
 
 Variants appear in the order the driver compiled them, without duplicates. The runtime uses
 a variant only when its key equals the key the draw computes, field by field; anything else
@@ -223,6 +225,16 @@ Prog data (`struct v3d_vs_prog_data`), after the common part: `u8` each: `uses_i
 `u8 vattr_sizes[16]`, `u32 vpm_input_size`, `u32 vpm_output_size`,
 `i32 driver_location_map[64]`.
 
+### Geometry and geometry binning shaders (format 2, feature bit 5)
+
+Key (`struct v3d_gs_key`), after the common key: `u8 num_used_outputs`, `u8 pad[3]`,
+`u8 used_outputs[64]` (`slot_and_component`), `u8` each: `is_coord`,
+`per_vertex_point_size`, `u8 pad[2]`.
+
+Prog data (`struct v3d_gs_prog_data`), after the common part: `u8` each: `uses_pid`,
+`num_inputs`, `simd_width`, `out_prim_type`, `num_invocations`, `writes_psiz`, `u8 pad[2]`,
+`u8 input_sizes[16]`, `u8 input_slots[64]` (`slot_and_component`), `u32 vpm_output_size`.
+
 ### Fragment shader
 
 Key (`struct v3d_fs_key`), after the common key: `u8` each: `is_points`, `is_lines`,
@@ -272,7 +284,19 @@ its `STORAGE_BLOCKS` section: Mesa makes them storage buffers). Bit 4 (0x10, 202
 3.1): a separable program (`GL_PROGRAM_SEPARABLE`; its hash ends with `"SEPA"`, below): its
 stages 0x11, or one stage alone, 0x01 or 0x10, and then no variants (it draws only with
 another program in a pipeline, whose draws link the two as one program of their own, so it
-has no `.v3dw` either). Images and explicit uniform locations need no bit: their sections and
+has no `.v3dw` either). Bit 5 (0x20, 2026-11-16, `EXT_geometry_shader`): a geometry stage,
+its stages bit 3 with 0 and 4 (Mesa's `MESA_SHADER_GEOMETRY`), its `STAGE_PARAMS` and uniform
+block list of stage 3 after the others, its variants of stages 2 (geometry) and 3 (geometry
+binning), and each uniform's sampler indexes three words (the geometry stage's third); its
+hash has the geometry shader's source after the vertex shader's, as stage 3. Its section
+`ADVANCED_BLEND` (17, format 2, 2026-11-16; after `UNIFORM_LOCATIONS`, outside the layout CRC;
+only when the fragment shader declares `blend_support` modes): one `u32`, Mesa's
+`info.fs.advanced_blend_modes`, bit *m* for `enum gl_advanced_blend_mode` *m* (1 multiply to
+15 HSL luminosity), the modes a draw with that `KHR_blend_equation_advanced` equation needs;
+a reader that does not know it skips it. `GEOMETRY` (16, after `STRINGS`): `u32` each, the input primitive, the output primitive
+(Mesa's `enum mesa_prim`, GL's values: 0 points, 1 lines, 4 triangles, 0xA and 0xC the
+adjacency ones in; 0, 3 and 5 out), the vertices out (`max_vertices`) and the invocations. Images and
+explicit uniform locations need no bit: their sections and
 flags are format 2's.
 
 **The hash** covers the program's link state after the shaders and the bindings, each as a
@@ -350,7 +374,11 @@ elements, `u32[n]` each one's unit (Mesa's storage). Without the section every o
 count (`INTERFACE`'s), then per entry in its order `u32` the identity of the structure it is a
 member of (Mesa's `outermost_struct_type`: FNV-1a of the type's name and its members' names,
 types, array sizes and precisions in order, nested structures' identities included; never 0),
-0 for none. Without the section structures are not compared.
+0 for none. Without the section structures are not compared. An entry of an interface block
+(Mesa's `interface_type`; since 2026-11-16) has instead FNV-1a of that identity and the
+block's array size (0xffffffff: no array; a geometry stage's inputs as their per-vertex
+element), then of the block type's identity (as a structure's): matched words mean the same
+block, its members in the same order.
 
 **`ATOMIC_BUFFERS`**: `u32` count, then per buffer (Mesa's `AtomicBuffers`, in its order):
 `u32` binding, `u32` minimum size in bytes, `u32` stages that reference it (bit per stage),

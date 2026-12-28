@@ -1,0 +1,13 @@
+Directory "M6R10:results" on Monday 07-Dec-26
+00-progress.txt                  99 ----rwed Today     16:34:05
+1-msaa.txt                      790 ----rwed Today     16:34:05
+ogles2.log                    11463 ----rwed Today     16:34:05
+2-draw.txt                     1870 ----rwed Today     16:34:05
+2-texture.txt                  2418 ----rwed Today     16:34:05
+2-fbo.txt                      2949 ----rwed Today     16:34:05
+3-draw-msaa.txt                1870 ----rwed Today     16:34:05
+3-texture-msaa.txt             2418 ----rwed Today     16:34:05
+3-fbo-msaa.txt                 2949 ----rwed Today     16:34:05
+notes.txt                       367 ----rwed Today     16:34:05
+99-files.txt                    588 ----rwed Today     16:34:05
+11 files - 27K bytes - 70 blocks used

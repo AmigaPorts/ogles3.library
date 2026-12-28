@@ -55,7 +55,8 @@ binaries are built there. This port stays for the ogles2 test packages.
   grey for about 90 s and looked stuck.
 
 Output: `$B/ioq3gl2/quake3-gl2` and the game `.dll`s. Package
-`tests/a1200/m6-5` runs the timedemo (`Run-M1`) or the game (`Play-Quake`).
+`tests/a1200/m6-5` runs the timedemo (`Run-M1`) or the game (`Play-Quake`), since 2026-12-07 with
+the released build 298 from ioq3-amiga (`ports/ioq3/sources.sh`, `ioq3_game`), not this build.
 
 ## Notes
 

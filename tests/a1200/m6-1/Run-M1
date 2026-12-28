@@ -62,6 +62,9 @@ EndIf
 
 UnSetEnv OGLES3/LogFile
 Assign OGLES3Cache:
+If EXISTS SYS:OGLES3Cache ; the installed one back (Install-ogles3)
+  Assign OGLES3Cache: SYS:OGLES3Cache
+EndIf
 Assign LIBS: M6R1:libs REMOVE
 If NOT EXISTS M6R1:results/notes.txt
   Copy M6R1:notes-template.txt M6R1:results/notes.txt

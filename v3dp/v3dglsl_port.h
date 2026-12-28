@@ -78,11 +78,33 @@
                                   * (docs/GLES3_PLAN.md stage D item 5). A compiler older than this
                                   * answers 3. */
 #define V3DGLSL_PIPE_MARK "PIPE "
+/* EXT_geometry_shader: a pipeline with a geometry stage (LINK_PIPELINE, a
+ * COMPILE_VARIANT of its): "PIP3 <vertex program's hash> <geometry
+ * program's> <fragment program's> <V, F or G>\n" (the geometry shader in
+ * the vertex program, in the fragment program, or a program of its own; its
+ * source in front, V3DGLSL_GEOM_MARK), then the vertex program's link state.
+ * Its .v3dx's hash: the pseudo-stages PIPV, PIPG and PIPF. A compiler older
+ * than this does not understand it (3). */
+#define V3DGLSL_PIP3_MARK "PIP3 "
+/* EXT_geometry_shader (docs/GLES3_PLAN.md, the ES 3.2 plan's item 9): a
+ * program's geometry shader rides in front of its link state, in any link
+ * op's `bindings`: "GEOM <decimal length>
+" and the source's bytes, then
+ * the rest of the link state (the SEPA mark, bindings, XFBV) as before. */
+#define V3DGLSL_GEOM_MARK "GEOM "
+#define V3DGLSL_COMPILE_GEOMETRY 12 /* as COMPILE, `vs` a geometry shader. A compiler older than this
+                                     * answers 3. */
 #define V3DGLSL_KEY_OUTPUTS_FROM_FS 0x100 /* in a vertex key's stage word: its used outputs are
                                            * the inputs of the fragment variant compiled just
                                            * before it in the same request (Mesa's
                                            * v3d_update_compiled_vs), whatever its bytes say:
                                            * both variants in one request */
+#define V3DGLSL_KEY_PER_SAMPLE 0x200 /* in a fragment key's stage word: the state tracker's
+                                      * per-sample variant of the shader (GL_SAMPLE_SHADING with
+                                      * more than one sample: its inputs a sample's,
+                                      * nir_lower_sample_shading), the variant's prog data
+                                      * saying so (force_per_sample_msaa). A compiler older
+                                      * than this refuses the key (unreadable). */
 
 #ifndef V3DGLSL_OPS_ONLY
 struct V3DGLSLRequest

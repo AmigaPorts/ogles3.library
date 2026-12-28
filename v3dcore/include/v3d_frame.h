@@ -55,7 +55,7 @@
 /* ogles2: the retire list and job sequence numbers below were file statics
  * in v3d_frame.c (one list for the whole process); they are per frame, that
  * is per context, now, so two contexts cannot retire each other's blocks. */
-#define V3D_RETIRE_MAX 128 /* ogles2: was 32; the spill blocks and the binning list's chained blocks of one frame (plan 9 M4) */
+#define V3D_RETIRE_MAX 1024 /* ogles2: was 32, then 128; the spill blocks and the binning list's chained blocks of one frame (plan 9 M4), and the buffers replaced between draws of one job (1024 since 2026-11-17: dEQP drew a 2D array's 136 images in one job, a buffer replaced before each) */
 typedef struct {
     v3d_mem mem;
     v3d_u32 seq;
@@ -71,6 +71,10 @@ typedef struct V3DFrame {
     v3d_u32 build_seq;   /* job the blocks being added now belong to */
     v3d_u32 render_seq;  /* last job whose render was submitted */
     int     job_spills;  /* spills given to the current binning job */
+    /* ogles2: the parking binning's memory (v3d_frame_park_init): its tile
+     * allocation memory, and the list, from park_list to park_end. */
+    v3d_mem park_mem;
+    v3d_u32 park_pool, park_list, park_end;
 } V3DFrame;
 
 /* Event counters, monotonic, never reset. For diagnostics and hardware tests. */
@@ -142,6 +146,11 @@ void v3d_frame_render_submitted(V3DFrame* frame);
  * or earlier. Never call it after a failed wait -- the job may still run. */
 void v3d_frame_retire(V3DDevice* device, V3DFrame* frame);
 
+/* The same up to job `seq` only (render_seq after its render was submitted):
+ * ogles3 has up to two renders on the GPU and retires the older one's blocks
+ * when it has finished, the newer one's still in use (job.c's chain). */
+void v3d_frame_retire_upto(V3DDevice* device, V3DFrame* frame, v3d_u32 seq);
+
 /*
  * Hands out one spill block for the binner (from the pool, or newly
  * allocated: 4096-aligned like tile_alloc, and cache-flushed once) and puts
@@ -163,5 +172,29 @@ v3d_mem* v3d_frame_add_spill_block(V3DDevice* device, V3DFrame* frame);
  * leaked (counted in g_mglv3d_retire_leaks), never freed early.
  */
 void v3d_frame_defer_free(V3DFrame* frame, v3d_mem* mem);
+
+/* ogles2: parking the binner (ogles2 issue 7). The binner keeps the tile
+ * state address of the last binning that had CT0QTS's enable set, and uses
+ * it for every later one without it: the jobs of a program whose driver sets
+ * the enable wrongly, as this backend did until 2026-12-10 (MiniGL 29.1,
+ * ogles2 up to 1.5-beta1, ogles3 up to 1.0.3). Such a program, after one of
+ * ours, would write its tile state into our buffer, or over whoever has that
+ * memory by then: only a reset of the core clears the address. So after each
+ * job's binning a small one without draws puts physical address 0 in force,
+ * where the tile state of those programs goes when the Pi was just switched
+ * on, outside the 68k's memory. Measured with tests/m9_tilestate: about 1 us.
+ *
+ * V3D_PARK_POOL: the parking's own tile allocation memory (the job's is for
+ * the render to read), 4096-aligned: as much as Mesa gives a frame of one
+ * tile before its margin (64 bytes aligned to 4096, and 8192); with 8192 in
+ * all the binner reports out of memory.
+ *
+ * _init allocates it and writes the list, which never changes (its CPU cache
+ * lines are cleaned here, once): 0, or -1 without memory. _free may be called
+ * without _init on a cleared V3DFrame. Both by v3d_context.c; the context's
+ * resize (v3d_frame_end, v3d_frame_begin) does not touch it. */
+#define V3D_PARK_POOL (4096 + 8192)
+int  v3d_frame_park_init(V3DDevice* device, V3DFrame* frame);
+void v3d_frame_park_free(V3DDevice* device, V3DFrame* frame);
 
 #endif /* V3D_FRAME_H */

@@ -66,6 +66,9 @@ Echo "timedemo done" >>M6R2:results/00-progress.txt
 CD M6R2:
 UnSetEnv OGLES3/LogFile
 Assign OGLES3Cache:
+If EXISTS SYS:OGLES3Cache ; the installed one back (Install-ogles3)
+  Assign OGLES3Cache: SYS:OGLES3Cache
+EndIf
 Assign LIBS: M6R2:libs REMOVE
 If NOT EXISTS M6R2:results/notes.txt
   Copy M6R2:notes-template.txt M6R2:results/notes.txt

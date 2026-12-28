@@ -1,0 +1,37 @@
+Writing test log into M8R3:results/multisample.qpa
+dEQP Core unknown (0xcafebabe) starting..
+  target implementation = 'AmigaOS3'
+ogles3.library: 4 functions of the ES 3.0 table not implemented yet: glTexStorage1DEXT glTextureStorage1DEXT glTextureStorage2DEXT glTextureStorage3DEXT
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.sample_position'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.sample_mask_sum_of_inverses'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.proportionality_sample_mask'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.constancy_sample_mask'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.constancy_alpha_to_coverage_sample_mask'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.constancy_sample_coverage_sample_mask'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.constancy_alpha_to_coverage_sample_coverage_sample_mask'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES31.functional.multisample.default_framebuffer.sample_mask_non_effective_bits'..
+  NotSupported (No multisample buffers)
+
+DONE!
+
+Test run totals:
+  Passed:        0/8 (0.0%)
+  Failed:        0/8 (0.0%)
+  Not supported: 8/8 (100.0%)
+  Warnings:      0/8 (0.0%)
+  Waived:        0/8 (0.0%)

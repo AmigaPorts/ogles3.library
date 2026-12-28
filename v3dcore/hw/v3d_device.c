@@ -379,6 +379,12 @@ int v3d_mem_alloc(V3DDevice* device, v3d_mem* m, unsigned size)
     return 0;
 }
 
+/* ogles3: see v3d_mem_allocvec.c. The mailbox's memory is not cleared. */
+int v3d_mem_alloc_dirty(V3DDevice* device, v3d_mem* m, unsigned size)
+{
+    return v3d_mem_alloc(device, m, size);
+}
+
 #endif /* V3D_MEM_USE_MAILBOX */
 
 void v3d_free(V3DDevice* device)

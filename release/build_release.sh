@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds the release: ~/ogles3-build/release/ogles3/ (the tree) and the
 # archives ogles3-<version>.lha (users), ogles3-<version>-sdk.lha (with the
-# SDK) and ogles3-<version>-sdk.zip (the SDK alone). Run inside WSL:
+# SDK), ogles3-<version>-sdk.zip (the SDK alone) and ogles3-<version>-demos.zip
+# (the ES 3 demos, ready to run). Run inside WSL:
 #   bash release/build_release.sh        (into ~/ogles3-build/release)
 #   bash release/build_release.sh dist   (and copies them to release/dist/)
 #   bash release/build_release.sh sdl    (also the SDL archive; with dist too)
@@ -40,6 +41,7 @@ done
 VER=$(sed -n 's/^#define OGLES3_LIB_VERSION *\([0-9]*\).*/\1/p' "$REPO/ogles3/ogles3_internal.h")
 REV=$(sed -n 's/^#define OGLES3_LIB_REVISION *\([0-9]*\).*/\1/p' "$REPO/ogles3/ogles3_internal.h")
 VERSION=$VER.$REV
+CREV=$(sed -n 's/^#define OGLES3_COMPILER_REVISION *\([0-9]*\).*/\1/p' "$REPO/ogles3/ogles3_internal.h")
 # the archives' name: the release (OGLES3_RELEASE), which may be newer than the library's version.revision
 RELEASE=$(sed -n 's/^#define OGLES3_RELEASE *"\([^"]*\)".*/\1/p' "$REPO/ogles3/ogles3_internal.h")
 RELEASE=${RELEASE:-$VERSION}
@@ -53,13 +55,13 @@ make -C "$REPO" B="$B" vbcc > /dev/null
     echo "needs $V/v3dglslc.stripped and $V/host/v3dglslc (tools/v3dglslc/build_m68k.sh, build_host.sh)"
     exit 1
 }
-# The compiler's $VER is the library's version (build_m68k.sh), which
+# The compiler's $VER has its own revision (build_m68k.sh), which
 # Install-ogles3 compares the installed compiler with.
-LC_ALL=C grep -aq "\$VER: v3dglslc3 $VERSION " "$V/v3dglslc.stripped" ||
-    { echo "$V/v3dglslc.stripped is not v3dglslc3 $VERSION: build_m68k.sh again"; exit 1; }
+LC_ALL=C grep -aq "\$VER: v3dglslc3 $VER.$CREV " "$V/v3dglslc.stripped" ||
+    { echo "$V/v3dglslc.stripped is not v3dglslc3 $VER.$CREV: build_m68k.sh again"; exit 1; }
 [ "$(grep -c "Version >NIL: LIBS:" "$HERE/Install-ogles3")" = \
-  "$(grep -cE "Version >NIL: LIBS:(ogles3.library|v3dglslc3) $VER $REV FILE" "$HERE/Install-ogles3")" ] ||
-    { echo "Install-ogles3 compares LIBS: with another version than $VER $REV"; exit 1; }
+  "$(grep -cE "Version >NIL: LIBS:(ogles3.library $VER $REV|v3dglslc3 $VER $CREV) FILE" "$HERE/Install-ogles3")" ] ||
+    { echo "Install-ogles3 compares LIBS: with another version than $VER $REV (v3dglslc3: $VER $CREV)"; exit 1; }
 
 rm -rf "$R" "$OUT/ogles3-$RELEASE.lha" "$OUT/work"
 mkdir -p "$R"/{Libs,C,Examples,SDK/include,SDK/lib,SDK/doc,SDK/examples,licences/Mesa} "$OUT/work"
@@ -177,6 +179,9 @@ python3 "$REPO/v3dp/v3ds_record.py" "$R/Examples/shaders" "$W"/src/*.vert "$W"/s
 make -C "$R/SDK/examples/boing2026-ogles3" shaders V3DGLSLC="$V/host/v3dglslc" OGLES3="$REPO" \
     BUILD="$W/v3dp-b3" > "$W/v3dglslc-b3.txt" 2>&1 || { cat "$W/v3dglslc-b3.txt"; exit 1; }
 cp "$W"/v3dp-b3/* "$R/Examples/shaders/"
+# and the draw-time variants it needs that the default ones lack (made by the
+# library on the A1200, as Boing Swarm's below)
+cp "$B3"/variants/*.v3dx "$R/Examples/shaders/"
 make -C "$R/SDK/examples/boingocean-ogles3" shaders V3DGLSLC="$V/host/v3dglslc" OGLES3="$REPO" \
     BUILD="$W/v3dp-o3" > "$W/v3dglslc-o3.txt" 2>&1 || { cat "$W/v3dglslc-o3.txt"; exit 1; }
 cp "$W"/v3dp-o3/* "$R/Examples/shaders/"
@@ -216,6 +221,18 @@ make -C "$W/sdk/examples/juggler-ogles3" CC="$TC/bin/m68k-amigaos-gcc" >> "$W/ex
 $TC/bin/m68k-amigaos-strip -o "$R/Examples/juggler-ogles3" "$W/sdk/examples/juggler-ogles3/juggler-ogles3" &&
     chmod 755 "$R/Examples/juggler-ogles3"
 text "$J3/ReadMe.txt" "$R/Examples/juggler-ogles3.txt"
+# Boing Fluid Storm: prebuilt, the program only (release/prebuilt/boingfluidstorm:
+# its own licence, CC BY-NC-ND 4.0, LICENSE item 5): copied, not built. Its
+# shaders go in with the others' (named by hash: they cannot collide).
+BF=$HERE/prebuilt/boingfluidstorm
+cp "$BF/BoingFluidStorm" "$R/Examples/BoingFluidStorm" && chmod 755 "$R/Examples/BoingFluidStorm"
+cp "$BF"/shaders/* "$R/Examples/shaders/"
+text "$BF/BoingFluidStorm.looks" "$R/Examples/BoingFluidStorm.looks"
+text "$BF/ReadMe.txt" "$R/Examples/BoingFluidStorm.txt"
+text "$BF/LICENSE.txt" "$R/Examples/BoingFluidStorm-LICENSE.txt"
+# Workbench icons, drawn by make_icons.py (the programs', their texts', the drawer's)
+python3 "$HERE/make_icons.py" examples "$R/Examples"
+python3 "$HERE/make_icons.py" drawer "$R" Examples
 mkdir -p "$W/sdk-vbcc" && cp -r "$R/SDK/." "$W/sdk-vbcc/"
 PATH=$VBCC/bin:$PATH VBCC=$VBCC make -C "$W/sdk-vbcc/examples" vbcc \
     VC="$VBCC/bin/vc +aos68k" VCFLAGS="-c99 -cpu=68020 -fpu=68881 -O1 -I$TC/m68k-amigaos/ndk-include" \
@@ -226,6 +243,8 @@ echo "examples: GCC and vbcc builds ok"
 #   ogles3-<v>.lha      for users: library, compiler, installer, examples
 #   ogles3-<v>-sdk.lha  the same with SDK/
 #   ogles3-<v>-sdk.zip  SDK/ alone (with the licences), for cross development on a PC
+#   ogles3-<v>-demos.zip  the ES 3 demos, to unpack and run: ogles3-demos/ holds
+#                       the library in libs/ and only the demos' own shaders
 # LhA archives: lh5, which every Amiga LhA/LZX/UnArc version reads.
 rm -f "$OUT"/ogles3-$RELEASE*.lha "$OUT"/ogles3-$RELEASE*.zip
 (cd "$OUT" && $LHA -ao5q "ogles3-$RELEASE-sdk.lha" ogles3)
@@ -242,6 +261,58 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(files):
             p = os.path.join(d, f)
             z.write(p, os.path.relpath(p, base))
+EOF
+# The demos zip: the programs and texts as in Examples, their shaders (the
+# builds' above, the variants, Boing Fluid Storm's prebuilt ones),
+# its own ReadMe, the drawer's icons laid out for it, and the drawer's own
+# icon beside it.
+D=$W/demos/ogles3-demos
+rm -rf "$W/demos" && mkdir -p "$D/libs" "$D/licences" "$D/shaders"
+text "$HERE/ReadMe-demos.txt" "$D/ReadMe.txt"
+sed 's/\r$//' "$REPO/LICENSE" > "$D/LICENSE"
+for f in License_MiniGL_Library.txt License_V3D_ThirdParty.txt; do
+    sed 's/\r$//' "$REPO/licences/$f" > "$D/licences/$f"
+done
+cp "$B/ogles3.library" "$D/libs/"
+for p in boing2026-ogles3 boingocean-ogles3 boingswarm-ogles3 juggler-ogles3 BoingFluidStorm; do
+    cp -p "$R/Examples/$p" "$R/Examples/$p.txt" "$D/"
+done
+cp "$R/Examples/BoingFluidStorm-LICENSE.txt" "$R/Examples/BoingFluidStorm.looks" "$D/"
+# (one cp each: a shader two demos share is in both, the same file by its name)
+for s in "$W"/v3dp-b3 "$B3"/variants "$W"/v3dp-o3 "$W"/v3dp-s3 "$S3"/variants "$W"/v3dp-j3 "$BF"/shaders; do
+    cp "$s"/* "$D/shaders/"
+done
+# Boing Ocean for OpenGL ES 3's ES 2.0 way (key E) draws with Boing Ocean's
+# own programs: compiled above with triangle's and cube's, so again alone,
+# with their records
+rm -rf "$W/v3dp-o2" && mkdir -p "$W/v3dp-o2"
+for p in boingocean blit height sky; do
+    "$V/host/v3dglslc" -o "$W/v3dp-o2" "$W/src/$p.vert" "$W/src/$p.frag" > "$W/v3dglslc-o2-$p.txt" 2>&1 || {
+        cat "$W/v3dglslc-o2-$p.txt"; exit 1; }
+done
+python3 "$REPO/v3dp/v3dp_hashname.py" "$W"/v3dp-o2/*.v3dp
+cp "$W"/v3dp-o2/*.v3dp "$D/shaders/"
+python3 "$REPO/v3dp/v3ds_record.py" "$D/shaders" "$W"/src/{boingocean,blit,height,sky}.{vert,frag} > "$W/v3ds-o2.txt"
+python3 "$HERE/make_icons.py" demos "$D"
+python3 "$HERE/make_icons.py" drawer "$W/demos" ogles3-demos
+python3 - "$W/demos" "$OUT/ogles3-$RELEASE-demos.zip" <<'EOF'
+import os, sys, zipfile
+base, out = sys.argv[1:]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    def add(p, name):  # the programs 755, the rest 644 (files from /mnt/c are all 777)
+        zi = zipfile.ZipInfo.from_file(p, name)
+        top = os.path.dirname(name) == "ogles3-demos"
+        prog = top and "." not in os.path.basename(name) and os.path.basename(name) != "LICENSE"
+        zi.external_attr = (0o100755 if prog else 0o100644) << 16
+        zi.compress_type = zipfile.ZIP_DEFLATED
+        with open(p, "rb") as f:
+            z.writestr(zi, f.read(), compresslevel=9)
+    add(os.path.join(base, "ogles3-demos.info"), "ogles3-demos.info")
+    for d, dirs, files in os.walk(os.path.join(base, "ogles3-demos")):
+        dirs.sort()
+        for f in sorted(files):
+            p = os.path.join(d, f)
+            add(p, os.path.relpath(p, base))
 EOF
 (cd "$OUT" && $LHA -l "ogles3-$RELEASE.lha" | tail -3)
 ls -l "$OUT"/ogles3-$RELEASE*.lha "$OUT"/ogles3-$RELEASE*.zip
@@ -309,10 +380,21 @@ fi
 # ---- "dist": the archives into the repository (release/dist/), for those
 # who develop on Windows without WSL's build output at hand. Only on request:
 # each copy is a new 10 MB in the repository's history.
+# What this run built replaces what is there; this release's SDL archives,
+# when not built this time ("sdl" not given), are kept as they are.
 if [ $DIST = 1 ]; then
-    rm -f "$HERE"/dist/ogles3-*.lha "$HERE"/dist/ogles3-*.zip
     mkdir -p "$HERE/dist"
-    cp "$OUT"/ogles3-$RELEASE*.lha "$OUT"/ogles3-$RELEASE*.zip "$HERE/dist/"
+    for f in "$HERE"/dist/ogles3-*.lha "$HERE"/dist/ogles3-*.zip; do
+        [ -e "$f" ] || continue
+        case $(basename "$f") in
+        ogles3-$RELEASE-sdl.*) [ $SDL = 0 ] || rm -f "$f" ;;
+        *) rm -f "$f" ;;
+        esac
+    done
+    for f in "$RELEASE.lha" "$RELEASE-sdk.lha" "$RELEASE-sdk.zip" "$RELEASE-demos.zip"; do
+        cp "$OUT/ogles3-$f" "$HERE/dist/"
+    done
+    [ $SDL = 0 ] || cp "$OUT/ogles3-$RELEASE-sdl.lha" "$OUT/ogles3-$RELEASE-sdl.zip" "$HERE/dist/"
     (cd "$HERE/dist" && sha256sum ogles3-$RELEASE*.lha ogles3-$RELEASE*.zip > SHA256SUMS)
     echo "copied to $HERE/dist"
 fi

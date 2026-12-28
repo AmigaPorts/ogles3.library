@@ -1,0 +1,1 @@
+300 frames in 14.4 s: 20.82 fps at 1280x720 (screen 1280x720)

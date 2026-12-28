@@ -1,0 +1,24 @@
+Directory "DMR:results" on Wednesday 02-Dec-26
+00-progress.txt                 106 ----rwed Today     22:06:19
+00-libs.txt                     341 ----rwed Today     22:05:32
+00-version.txt                   49 ----rwed Today     22:05:32
+1-boing2026.txt                 204 ----rwed Today     22:05:37
+1-boing2026.log                5397 ----rwed Today     22:05:37
+2-boing2026-es2.txt             204 ----rwed Today     22:05:40
+2-boing2026-es2.log            3932 ----rwed Today     22:05:40
+3-boingocean.txt                 59 ----rwed Today     22:05:44
+3-boingocean.log               3370 ----rwed Today     22:05:44
+4-boingocean-es2.txt             59 ----rwed Today     22:05:48
+4-boingocean-es2.log           2795 ----rwed Today     22:05:48
+5-boingswarm.txt                346 ----rwed Today     22:05:51
+5-boingswarm.log               2909 ----rwed Today     22:05:51
+6-boingswarm-es2.txt            346 ----rwed Today     22:06:02
+6-boingswarm-es2.log           2444 ----rwed Today     22:06:02
+7-juggler.txt                   188 ----rwed Today     22:06:04
+7-juggler.log                  1792 ----rwed Today     22:06:04
+8-juggler-modern.txt            188 ----rwed Today     22:06:10
+8-juggler-modern.log           1848 ----rwed Today     22:06:10
+9-juggler-es2.txt               189 ----rwed Today     22:06:19
+9-juggler-es2.log              1797 ----rwed Today     22:06:19
+99-files.txt                   1372 ----rwed Today     22:06:19
+22 files - 29K bytes - 92 blocks used

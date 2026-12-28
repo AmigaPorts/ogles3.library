@@ -1,0 +1,492 @@
+     1 ogles3.library 1.1 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x0836A590
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 aglCreateContext2: probes "PC" (ENV:OGLES3/Probe)
+    13 display: fullscreen, 1920x1080, BGRA
+    14 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    15 device: context pools for 1920x1080, D32F, 26033024 bytes of GPU memory in use
+    16 aglCreateContext2: context 0x091D3E14, OpenGL ES 3.1, 1920x1080
+    17 compiler: CaffeineOS:Libs/v3dglslc3, 19050476 bytes, id F108DBF3
+    18 cache: OGLES3Cache:F108DBF3/1/
+    19 compiler: starting "CaffeineOS:Libs/v3dglslc3" SERVER
+    20 compiler: started (0 s)
+    21 compiler: shader compiled in 1280 ms
+    22 compiler: shader compiled in 20 ms
+    23 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/d/d09de0cdfbc5908225ae40a0.v3dp
+    24 glLinkProgram: OGLES3Cache:F108DBF3/d/d09de0cdfbc5908225ae40a0.v3dp (5 variants, 1880 bytes of code)
+    25 compiler: shader compiled in 20 ms
+    26 compiler: shader compiled in 40 ms
+    27 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/e/e72b268dd4102aca39cf015e.v3dp
+    28 glLinkProgram: OGLES3Cache:F108DBF3/e/e72b268dd4102aca39cf015e.v3dp (5 variants, 2792 bytes of code)
+    29 compiler: shader compiled in 40 ms
+    30 compiler: shader compiled in 40 ms
+    31 compiler: program compiled in 440 ms, OGLES3Cache:F108DBF3/c/c136336fbcdf1760491e03ff.v3dp
+    32 glLinkProgram: OGLES3Cache:F108DBF3/c/c136336fbcdf1760491e03ff.v3dp (5 variants, 2976 bytes of code)
+    33 compiler: shader compiled in 60 ms
+    34 compiler: shader compiled in 40 ms
+    35 compiler: program compiled in 600 ms, OGLES3Cache:F108DBF3/8/8e820df3cb7be3e9ee82a05d.v3dp
+    36 glLinkProgram: OGLES3Cache:F108DBF3/8/8e820df3cb7be3e9ee82a05d.v3dp (5 variants, 3912 bytes of code)
+    37 compiler: shader compiled in 20 ms
+    38 compiler: shader compiled in 40 ms
+    39 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/0/028a3dafbaec4f1981b09cd1.v3dp
+    40 glLinkProgram: OGLES3Cache:F108DBF3/0/028a3dafbaec4f1981b09cd1.v3dp (5 variants, 1992 bytes of code)
+    41 compiler: shader compiled in 20 ms
+    42 compiler: shader compiled in 40 ms
+    43 compiler: program compiled in 400 ms, OGLES3Cache:F108DBF3/e/e8e575076edcc6581c3a3d96.v3dp
+    44 glLinkProgram: OGLES3Cache:F108DBF3/e/e8e575076edcc6581c3a3d96.v3dp (5 variants, 3048 bytes of code)
+    45 compiler: shader compiled in 40 ms
+    46 compiler: shader compiled in 40 ms
+    47 compiler: program compiled in 480 ms, OGLES3Cache:F108DBF3/f/fdfea1e1039be8476fd8e3d6.v3dp
+    48 glLinkProgram: OGLES3Cache:F108DBF3/f/fdfea1e1039be8476fd8e3d6.v3dp (5 variants, 3168 bytes of code)
+    49 compiler: shader compiled in 60 ms
+    50 compiler: shader compiled in 40 ms
+    51 compiler: program compiled in 640 ms, OGLES3Cache:F108DBF3/b/b640ee2bcb0600cf9105f89b.v3dp
+    52 glLinkProgram: OGLES3Cache:F108DBF3/b/b640ee2bcb0600cf9105f89b.v3dp (5 variants, 4160 bytes of code)
+    53 compiler: shader compiled in 20 ms
+    54 compiler: shader compiled in 40 ms
+    55 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/f/f13d21e885abaf0238182eb9.v3dp
+    56 glLinkProgram: OGLES3Cache:F108DBF3/f/f13d21e885abaf0238182eb9.v3dp (5 variants, 2112 bytes of code)
+    57 compiler: shader compiled in 20 ms
+    58 compiler: shader compiled in 40 ms
+    59 compiler: program compiled in 440 ms, OGLES3Cache:F108DBF3/7/7f20522993c6b4a7abfa1f6e.v3dp
+    60 glLinkProgram: OGLES3Cache:F108DBF3/7/7f20522993c6b4a7abfa1f6e.v3dp (5 variants, 3024 bytes of code)
+    61 compiler: shader compiled in 20 ms
+    62 compiler: shader compiled in 40 ms
+    63 compiler: program compiled in 520 ms, OGLES3Cache:F108DBF3/c/c09c76e1b10f6507ee934c59.v3dp
+    64 glLinkProgram: OGLES3Cache:F108DBF3/c/c09c76e1b10f6507ee934c59.v3dp (5 variants, 3216 bytes of code)
+    65 compiler: shader compiled in 60 ms
+    66 compiler: shader compiled in 40 ms
+    67 compiler: program compiled in 680 ms, OGLES3Cache:F108DBF3/9/9472192680aaf09012a62652.v3dp
+    68 glLinkProgram: OGLES3Cache:F108DBF3/9/9472192680aaf09012a62652.v3dp (5 variants, 4128 bytes of code)
+    69 compiler: shader compiled in 20 ms
+    70 compiler: shader compiled in 40 ms
+    71 compiler: program compiled in 320 ms, OGLES3Cache:F108DBF3/b/b83308bacc25602948821844.v3dp
+    72 glLinkProgram: OGLES3Cache:F108DBF3/b/b83308bacc25602948821844.v3dp (5 variants, 2248 bytes of code)
+    73 compiler: shader compiled in 20 ms
+    74 compiler: shader compiled in 40 ms
+    75 compiler: program compiled in 480 ms, OGLES3Cache:F108DBF3/8/8e62125447afd576ff585fa5.v3dp
+    76 glLinkProgram: OGLES3Cache:F108DBF3/8/8e62125447afd576ff585fa5.v3dp (5 variants, 3288 bytes of code)
+    77 compiler: shader compiled in 20 ms
+    78 compiler: shader compiled in 40 ms
+    79 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/f/f2c351f300514d543fb05535.v3dp
+    80 glLinkProgram: OGLES3Cache:F108DBF3/f/f2c351f300514d543fb05535.v3dp (5 variants, 3408 bytes of code)
+    81 compiler: shader compiled in 20 ms
+    82 compiler: shader compiled in 40 ms
+    83 compiler: program compiled in 720 ms, OGLES3Cache:F108DBF3/8/82934c9d779519640e4a1932.v3dp
+    84 glLinkProgram: OGLES3Cache:F108DBF3/8/82934c9d779519640e4a1932.v3dp (5 variants, 4400 bytes of code)
+    85 compiler: shader compiled in 40 ms
+    86 compiler: shader compiled in 40 ms
+    87 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/9/9b81534a02b95ad0aa16ca69.v3dp
+    88 glLinkProgram: OGLES3Cache:F108DBF3/9/9b81534a02b95ad0aa16ca69.v3dp (5 variants, 2384 bytes of code)
+    89 compiler: shader compiled in 20 ms
+    90 compiler: shader compiled in 40 ms
+    91 compiler: program compiled in 520 ms, OGLES3Cache:F108DBF3/4/4d4b6f6401be01c8eab1da93.v3dp
+    92 glLinkProgram: OGLES3Cache:F108DBF3/4/4d4b6f6401be01c8eab1da93.v3dp (5 variants, 3288 bytes of code)
+    93 compiler: shader compiled in 20 ms
+    94 compiler: shader compiled in 20 ms
+    95 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/3/3c00f4f88b9f9be42923b956.v3dp
+    96 glLinkProgram: OGLES3Cache:F108DBF3/3/3c00f4f88b9f9be42923b956.v3dp (5 variants, 3552 bytes of code)
+    97 compiler: shader compiled in 20 ms
+    98 compiler: shader compiled in 20 ms
+    99 compiler: program compiled in 740 ms, OGLES3Cache:F108DBF3/2/23b09c770d651aa185987d14.v3dp
+   100 glLinkProgram: OGLES3Cache:F108DBF3/2/23b09c770d651aa185987d14.v3dp (5 variants, 4448 bytes of code)
+   101 compiler: shader compiled in 20 ms
+   102 compiler: shader compiled in 20 ms
+   103 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/a/a0759e2f0dbc450584c7e6cd.v3dp
+   104 glLinkProgram: OGLES3Cache:F108DBF3/a/a0759e2f0dbc450584c7e6cd.v3dp (5 variants, 2576 bytes of code)
+   105 compiler: shader compiled in 20 ms
+   106 compiler: shader compiled in 20 ms
+   107 compiler: program compiled in 540 ms, OGLES3Cache:F108DBF3/1/1cf3afe30e8eafa5ea3ea205.v3dp
+   108 glLinkProgram: OGLES3Cache:F108DBF3/1/1cf3afe30e8eafa5ea3ea205.v3dp (5 variants, 3512 bytes of code)
+   109 compiler: shader compiled in 20 ms
+   110 compiler: shader compiled in 20 ms
+   111 compiler: program compiled in 600 ms, OGLES3Cache:F108DBF3/4/45cb20f4fb13f81400b1fdb2.v3dp
+   112 glLinkProgram: OGLES3Cache:F108DBF3/4/45cb20f4fb13f81400b1fdb2.v3dp (5 variants, 3744 bytes of code)
+   113 compiler: shader compiled in 40 ms
+   114 compiler: shader compiled in 40 ms
+   115 compiler: program compiled in 800 ms, OGLES3Cache:F108DBF3/a/a0a358242f2a780723441349.v3dp
+   116 glLinkProgram: OGLES3Cache:F108DBF3/a/a0a358242f2a780723441349.v3dp (5 variants, 4712 bytes of code)
+   117 compiler: shader compiled in 40 ms
+   118 compiler: shader compiled in 40 ms
+   119 compiler: program compiled in 400 ms, OGLES3Cache:F108DBF3/5/57aa7f3283ccdc21957b8c4b.v3dp
+   120 glLinkProgram: OGLES3Cache:F108DBF3/5/57aa7f3283ccdc21957b8c4b.v3dp (5 variants, 2664 bytes of code)
+   121 compiler: shader compiled in 40 ms
+   122 compiler: shader compiled in 40 ms
+   123 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/8/8f38c0be84d848006066eeaf.v3dp
+   124 glLinkProgram: OGLES3Cache:F108DBF3/8/8f38c0be84d848006066eeaf.v3dp (5 variants, 3568 bytes of code)
+   125 compiler: shader compiled in 60 ms
+   126 compiler: shader compiled in 40 ms
+   127 compiler: program compiled in 680 ms, OGLES3Cache:F108DBF3/b/b444cb97cfc7e55ec6575063.v3dp
+   128 glLinkProgram: OGLES3Cache:F108DBF3/b/b444cb97cfc7e55ec6575063.v3dp (5 variants, 3832 bytes of code)
+   129 compiler: shader compiled in 40 ms
+   130 compiler: shader compiled in 40 ms
+   131 compiler: program compiled in 840 ms, OGLES3Cache:F108DBF3/0/07dc9f6b839341b0d2b6440e.v3dp
+   132 glLinkProgram: OGLES3Cache:F108DBF3/0/07dc9f6b839341b0d2b6440e.v3dp (5 variants, 4728 bytes of code)
+   133 compiler: shader compiled in 40 ms
+   134 compiler: shader compiled in 40 ms
+   135 compiler: program compiled in 440 ms, OGLES3Cache:F108DBF3/e/ecf1231fd95f70ae1efa6ef3.v3dp
+   136 glLinkProgram: OGLES3Cache:F108DBF3/e/ecf1231fd95f70ae1efa6ef3.v3dp (5 variants, 2856 bytes of code)
+   137 compiler: shader compiled in 20 ms
+   138 compiler: shader compiled in 40 ms
+   139 compiler: program compiled in 640 ms, OGLES3Cache:F108DBF3/a/a90079511a1b560a2ca1854e.v3dp
+   140 glLinkProgram: OGLES3Cache:F108DBF3/a/a90079511a1b560a2ca1854e.v3dp (5 variants, 3792 bytes of code)
+   141 compiler: shader compiled in 60 ms
+   142 compiler: shader compiled in 40 ms
+   143 compiler: program compiled in 680 ms, OGLES3Cache:F108DBF3/c/c0b556a94f883e126edd4112.v3dp
+   144 glLinkProgram: OGLES3Cache:F108DBF3/c/c0b556a94f883e126edd4112.v3dp (5 variants, 4024 bytes of code)
+   145 compiler: shader compiled in 40 ms
+   146 compiler: shader compiled in 40 ms
+   147 compiler: program compiled in 880 ms, OGLES3Cache:F108DBF3/e/e279e74f13478f36dbe646dd.v3dp
+   148 glLinkProgram: OGLES3Cache:F108DBF3/e/e279e74f13478f36dbe646dd.v3dp (5 variants, 4992 bytes of code)
+   149 compiler: shader compiled in 40 ms
+   150 compiler: shader compiled in 40 ms
+   151 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/1/1d8759c4d93ba92ad96aef78.v3dp
+   152 glLinkProgram: OGLES3Cache:F108DBF3/1/1d8759c4d93ba92ad96aef78.v3dp (5 variants, 3704 bytes of code)
+   153 compiler: shader compiled in 40 ms
+   154 compiler: shader compiled in 40 ms
+   155 compiler: program compiled in 960 ms, OGLES3Cache:F108DBF3/c/c5bbfd135231c4286f9b4ef2.v3dp
+   156 glLinkProgram: OGLES3Cache:F108DBF3/c/c5bbfd135231c4286f9b4ef2.v3dp (5 variants, 5328 bytes of code)
+   157 compiler: shader compiled in 40 ms
+   158 compiler: shader compiled in 40 ms
+   159 compiler: program compiled in 920 ms, OGLES3Cache:F108DBF3/7/77003e611558f91521830206.v3dp
+   160 glLinkProgram: OGLES3Cache:F108DBF3/7/77003e611558f91521830206.v3dp (5 variants, 5088 bytes of code)
+   161 compiler: shader compiled in 20 ms
+   162 compiler: shader compiled in 20 ms
+   163 compiler: program compiled in 1240 ms, OGLES3Cache:F108DBF3/a/a5c6152d60ecd7c4ab3dd90a.v3dp
+   164 glLinkProgram: OGLES3Cache:F108DBF3/a/a5c6152d60ecd7c4ab3dd90a.v3dp (5 variants, 6408 bytes of code)
+   165 compiler: shader compiled in 20 ms
+   166 compiler: shader compiled in 20 ms
+   167 compiler: program compiled in 620 ms, OGLES3Cache:F108DBF3/6/60a2d5e3794c66fa01f0be85.v3dp
+   168 glLinkProgram: OGLES3Cache:F108DBF3/6/60a2d5e3794c66fa01f0be85.v3dp (5 variants, 4160 bytes of code)
+   169 compiler: shader compiled in 20 ms
+   170 compiler: shader compiled in 20 ms
+   171 compiler: program compiled in 1040 ms, OGLES3Cache:F108DBF3/9/93f82bfcee987a7bcc4f5bb4.v3dp
+   172 glLinkProgram: OGLES3Cache:F108DBF3/9/93f82bfcee987a7bcc4f5bb4.v3dp (5 variants, 5576 bytes of code)
+   173 compiler: shader compiled in 40 ms
+   174 compiler: shader compiled in 40 ms
+   175 compiler: program compiled in 1040 ms, OGLES3Cache:F108DBF3/a/a20d73fac22d97acb70a892b.v3dp
+   176 glLinkProgram: OGLES3Cache:F108DBF3/a/a20d73fac22d97acb70a892b.v3dp (5 variants, 5328 bytes of code)
+   177 compiler: shader compiled in 40 ms
+   178 compiler: shader compiled in 40 ms
+   179 compiler: program compiled in 1360 ms, OGLES3Cache:F108DBF3/d/d58bb4a2ce47f9ddb5a2be32.v3dp
+   180 glLinkProgram: OGLES3Cache:F108DBF3/d/d58bb4a2ce47f9ddb5a2be32.v3dp (5 variants, 6656 bytes of code)
+   181 compiler: shader compiled in 40 ms
+   182 compiler: shader compiled in 40 ms
+   183 compiler: program compiled in 800 ms, OGLES3Cache:F108DBF3/b/b71a2ebc0ae3097ac83cdc5e.v3dp
+   184 glLinkProgram: OGLES3Cache:F108DBF3/b/b71a2ebc0ae3097ac83cdc5e.v3dp (5 variants, 4560 bytes of code)
+   185 compiler: shader compiled in 40 ms
+   186 compiler: shader compiled in 40 ms
+   187 compiler: program compiled in 1140 ms, OGLES3Cache:F108DBF3/c/cfb37585b4a3a7eeadf742a9.v3dp
+   188 glLinkProgram: OGLES3Cache:F108DBF3/c/cfb37585b4a3a7eeadf742a9.v3dp (5 variants, 5792 bytes of code)
+   189 compiler: shader compiled in 40 ms
+   190 compiler: shader compiled in 40 ms
+   191 compiler: program compiled in 1120 ms, OGLES3Cache:F108DBF3/9/98f090086ecb54ff5e1f4340.v3dp
+   192 glLinkProgram: OGLES3Cache:F108DBF3/9/98f090086ecb54ff5e1f4340.v3dp (5 variants, 5664 bytes of code)
+   193 compiler: shader compiled in 40 ms
+   194 compiler: shader compiled in 40 ms
+   195 compiler: program compiled in 1440 ms, OGLES3Cache:F108DBF3/5/583ae99a0647184023d14984.v3dp
+   196 glLinkProgram: OGLES3Cache:F108DBF3/5/583ae99a0647184023d14984.v3dp (5 variants, 6992 bytes of code)
+   197 compiler: shader compiled in 20 ms
+   198 compiler: shader compiled in 40 ms
+   199 compiler: program compiled in 880 ms, OGLES3Cache:F108DBF3/6/6bbd08d19296d6037df05fb4.v3dp
+   200 glLinkProgram: OGLES3Cache:F108DBF3/6/6bbd08d19296d6037df05fb4.v3dp (5 variants, 4840 bytes of code)
+   201 compiler: shader compiled in 40 ms
+   202 compiler: shader compiled in 40 ms
+   203 compiler: program compiled in 1240 ms, OGLES3Cache:F108DBF3/4/41f01dadd387438f3513506c.v3dp
+   204 glLinkProgram: OGLES3Cache:F108DBF3/4/41f01dadd387438f3513506c.v3dp (5 variants, 6072 bytes of code)
+   205 compiler: shader compiled in 20 ms
+   206 compiler: shader compiled in 20 ms
+   207 compiler: program compiled in 1220 ms, OGLES3Cache:F108DBF3/d/d26b463d0ac09ece367eb811.v3dp
+   208 glLinkProgram: OGLES3Cache:F108DBF3/d/d26b463d0ac09ece367eb811.v3dp (5 variants, 5944 bytes of code)
+   209 compiler: shader compiled in 20 ms
+   210 compiler: shader compiled in 20 ms
+   211 compiler: program compiled in 1520 ms, OGLES3Cache:F108DBF3/f/f49fb2b9978708cbc572af39.v3dp
+   212 glLinkProgram: OGLES3Cache:F108DBF3/f/f49fb2b9978708cbc572af39.v3dp (5 variants, 7272 bytes of code)
+   213 compiler: shader compiled in 40 ms
+   214 compiler: shader compiled in 40 ms
+   215 compiler: program compiled in 200 ms, OGLES3Cache:F108DBF3/e/e9a6ea57f01e2b2a224af05a.v3dp
+   216 glLinkProgram: OGLES3Cache:F108DBF3/e/e9a6ea57f01e2b2a224af05a.v3dp (5 variants, 1032 bytes of code)
+   217 compiler: shader compiled in 40 ms
+   218 compiler: shader compiled in 40 ms
+   219 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/0/06f2810f1295adfd762f51b2.v3dp
+   220 glLinkProgram: OGLES3Cache:F108DBF3/0/06f2810f1295adfd762f51b2.v3dp (5 variants, 1080 bytes of code)
+   221 compiler: shader compiled in 20 ms
+   222 compiler: shader compiled in 40 ms
+   223 compiler: program compiled in 400 ms, OGLES3Cache:F108DBF3/1/14436f59bb4d447d1d3b4dda.v3dp
+   224 glLinkProgram: OGLES3Cache:F108DBF3/1/14436f59bb4d447d1d3b4dda.v3dp (5 variants, 2144 bytes of code)
+   225 compiler: shader compiled in 20 ms
+   226 compiler: shader compiled in 40 ms
+   227 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/4/45aa73ced69c5da20ee414c9.v3dp
+   228 glLinkProgram: OGLES3Cache:F108DBF3/4/45aa73ced69c5da20ee414c9.v3dp (5 variants, 1216 bytes of code)
+   229 compiler: shader compiled in 20 ms
+   230 compiler: shader compiled in 40 ms
+   231 compiler: program compiled in 440 ms, OGLES3Cache:F108DBF3/a/a7c1aa286f7aee0354d57f23.v3dp
+   232 glLinkProgram: OGLES3Cache:F108DBF3/a/a7c1aa286f7aee0354d57f23.v3dp (5 variants, 2376 bytes of code)
+   233 compiler: shader compiled in 20 ms
+   234 compiler: shader compiled in 40 ms
+   235 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/0/0e379b096c17fde83a720208.v3dp
+   236 glLinkProgram: OGLES3Cache:F108DBF3/0/0e379b096c17fde83a720208.v3dp (5 variants, 3120 bytes of code)
+   237 compiler: shader compiled in 40 ms
+   238 compiler: shader compiled in 40 ms
+   239 compiler: program compiled in 960 ms, OGLES3Cache:F108DBF3/9/94f064f615d311d7cbec3914.v3dp
+   240 glLinkProgram: OGLES3Cache:F108DBF3/9/94f064f615d311d7cbec3914.v3dp (5 variants, 4472 bytes of code)
+   241 compiler: shader compiled in 40 ms
+   242 compiler: shader compiled in 40 ms
+   243 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/2/2c7f1b96eb8c0b13f8984e6b.v3dp
+   244 glLinkProgram: OGLES3Cache:F108DBF3/2/2c7f1b96eb8c0b13f8984e6b.v3dp (5 variants, 1928 bytes of code)
+   245 compiler: shader compiled in 20 ms
+   246 compiler: shader compiled in 40 ms
+   247 compiler: program compiled in 440 ms, OGLES3Cache:F108DBF3/a/a278c002b77c3c764fb0d798.v3dp
+   248 glLinkProgram: OGLES3Cache:F108DBF3/a/a278c002b77c3c764fb0d798.v3dp (5 variants, 2984 bytes of code)
+   249 compiler: shader compiled in 20 ms
+   250 compiler: shader compiled in 40 ms
+   251 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/f/faecd067baa089a01edf7c9f.v3dp
+   252 glLinkProgram: OGLES3Cache:F108DBF3/f/faecd067baa089a01edf7c9f.v3dp (5 variants, 1832 bytes of code)
+   253 compiler: shader compiled in 20 ms
+   254 compiler: shader compiled in 40 ms
+   255 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/4/4541018631f032a04e2c7b31.v3dp
+   256 glLinkProgram: OGLES3Cache:F108DBF3/4/4541018631f032a04e2c7b31.v3dp (5 variants, 1976 bytes of code)
+   257 compiler: shader compiled in 20 ms
+   258 compiler: shader compiled in 40 ms
+   259 compiler: program compiled in 320 ms, OGLES3Cache:F108DBF3/f/fb660cf832679225c33a3b6c.v3dp
+   260 glLinkProgram: OGLES3Cache:F108DBF3/f/fb660cf832679225c33a3b6c.v3dp (5 variants, 2144 bytes of code)
+   261 compiler: shader compiled in 20 ms
+   262 compiler: shader compiled in 40 ms
+   263 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/5/53fee0e37423bd2d5c622395.v3dp
+   264 glLinkProgram: OGLES3Cache:F108DBF3/5/53fee0e37423bd2d5c622395.v3dp (5 variants, 1832 bytes of code)
+   265 compiler: shader compiled in 20 ms
+   266 compiler: shader compiled in 40 ms
+   267 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/e/ec43d835e6da020103d7e715.v3dp
+   268 glLinkProgram: OGLES3Cache:F108DBF3/e/ec43d835e6da020103d7e715.v3dp (5 variants, 1952 bytes of code)
+   269 compiler: shader compiled in 20 ms
+   270 compiler: shader compiled in 40 ms
+   271 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/d/d95cf0efbdf7114d61477969.v3dp
+   272 glLinkProgram: OGLES3Cache:F108DBF3/d/d95cf0efbdf7114d61477969.v3dp (5 variants, 2112 bytes of code)
+   273 compiler: shader compiled in 20 ms
+   274 compiler: shader compiled in 40 ms
+   275 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/f/f1d7b4aa6059c20959d4dfab.v3dp
+   276 glLinkProgram: OGLES3Cache:F108DBF3/f/f1d7b4aa6059c20959d4dfab.v3dp (5 variants, 2496 bytes of code)
+   277 compiler: shader compiled in 20 ms
+   278 compiler: shader compiled in 40 ms
+   279 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/7/7e9e61431f95a0c319c32e77.v3dp
+   280 glLinkProgram: OGLES3Cache:F108DBF3/7/7e9e61431f95a0c319c32e77.v3dp (5 variants, 1952 bytes of code)
+   281 compiler: shader compiled in 20 ms
+   282 compiler: shader compiled in 40 ms
+   283 compiler: program compiled in 440 ms, OGLES3Cache:F108DBF3/b/b1b4f69639bb90c19eec1ddb.v3dp
+   284 glLinkProgram: OGLES3Cache:F108DBF3/b/b1b4f69639bb90c19eec1ddb.v3dp (5 variants, 2928 bytes of code)
+   285 compiler: shader compiled in 40 ms
+   286 compiler: shader compiled in 40 ms
+   287 compiler: program compiled in 480 ms, OGLES3Cache:F108DBF3/c/c44a5c2c986f1ae04b391680.v3dp
+   288 glLinkProgram: OGLES3Cache:F108DBF3/c/c44a5c2c986f1ae04b391680.v3dp (5 variants, 3096 bytes of code)
+   289 compiler: shader compiled in 40 ms
+   290 compiler: shader compiled in 20 ms
+   291 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/f/f0aefc682087c5389996d957.v3dp
+   292 glLinkProgram: OGLES3Cache:F108DBF3/f/f0aefc682087c5389996d957.v3dp (5 variants, 3272 bytes of code)
+   293 compiler: shader compiled in 40 ms
+   294 compiler: shader compiled in 40 ms
+   295 compiler: program compiled in 460 ms, OGLES3Cache:F108DBF3/9/9e3e8a2eff9dc1fe3b950b7b.v3dp
+   296 glLinkProgram: OGLES3Cache:F108DBF3/9/9e3e8a2eff9dc1fe3b950b7b.v3dp (5 variants, 2928 bytes of code)
+   297 compiler: shader compiled in 60 ms
+   298 compiler: shader compiled in 20 ms
+   299 compiler: program compiled in 460 ms, OGLES3Cache:F108DBF3/2/2d831419e7339a250b95f72b.v3dp
+   300 glLinkProgram: OGLES3Cache:F108DBF3/2/2d831419e7339a250b95f72b.v3dp (5 variants, 3096 bytes of code)
+   301 compiler: shader compiled in 40 ms
+   302 compiler: shader compiled in 20 ms
+   303 compiler: program compiled in 500 ms, OGLES3Cache:F108DBF3/b/b0f3b2c962505f9fabf16eda.v3dp
+   304 glLinkProgram: OGLES3Cache:F108DBF3/b/b0f3b2c962505f9fabf16eda.v3dp (5 variants, 3264 bytes of code)
+   305 compiler: shader compiled in 40 ms
+   306 compiler: shader compiled in 20 ms
+   307 compiler: program compiled in 640 ms, OGLES3Cache:F108DBF3/a/a78c9ceb27084a7aae147817.v3dp
+   308 glLinkProgram: OGLES3Cache:F108DBF3/a/a78c9ceb27084a7aae147817.v3dp (5 variants, 3592 bytes of code)
+   309 compiler: shader compiled in 40 ms
+   310 compiler: shader compiled in 40 ms
+   311 compiler: program compiled in 480 ms, OGLES3Cache:F108DBF3/4/4d3922f50556a90ce0df470b.v3dp
+   312 glLinkProgram: OGLES3Cache:F108DBF3/4/4d3922f50556a90ce0df470b.v3dp (5 variants, 3096 bytes of code)
+   313 compiler: shader compiled in 40 ms
+   314 compiler: shader compiled in 40 ms
+   315 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/7/752b6d07393ae6d27b1960fc.v3dp
+   316 glLinkProgram: OGLES3Cache:F108DBF3/7/752b6d07393ae6d27b1960fc.v3dp (5 variants, 1984 bytes of code)
+   317 compiler: shader compiled in 20 ms
+   318 compiler: shader compiled in 40 ms
+   319 compiler: program compiled in 320 ms, OGLES3Cache:F108DBF3/b/b5a498b5b098ac64be822d45.v3dp
+   320 glLinkProgram: OGLES3Cache:F108DBF3/b/b5a498b5b098ac64be822d45.v3dp (5 variants, 2144 bytes of code)
+   321 compiler: shader compiled in 40 ms
+   322 compiler: shader compiled in 40 ms
+   323 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/4/4b7632fcdfd82b925e92871e.v3dp
+   324 glLinkProgram: OGLES3Cache:F108DBF3/4/4b7632fcdfd82b925e92871e.v3dp (5 variants, 1832 bytes of code)
+   325 compiler: shader compiled in 40 ms
+   326 compiler: shader compiled in 40 ms
+   327 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/6/6912a8625173722ac1219cf3.v3dp
+   328 glLinkProgram: OGLES3Cache:F108DBF3/6/6912a8625173722ac1219cf3.v3dp (5 variants, 2112 bytes of code)
+   329 compiler: shader compiled in 40 ms
+   330 compiler: shader compiled in 40 ms
+   331 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/2/27e400929d232fb09f497bb3.v3dp
+   332 glLinkProgram: OGLES3Cache:F108DBF3/2/27e400929d232fb09f497bb3.v3dp (5 variants, 2496 bytes of code)
+   333 compiler: shader compiled in 20 ms
+   334 compiler: shader compiled in 40 ms
+   335 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/2/25df1f5d19fe0a0bfd08fff8.v3dp
+   336 glLinkProgram: OGLES3Cache:F108DBF3/2/25df1f5d19fe0a0bfd08fff8.v3dp (5 variants, 1952 bytes of code)
+   337 compiler: shader compiled in 20 ms
+   338 compiler: shader compiled in 40 ms
+   339 compiler: program compiled in 480 ms, OGLES3Cache:F108DBF3/3/3e5cec922809ef2dc7cf1e5d.v3dp
+   340 glLinkProgram: OGLES3Cache:F108DBF3/3/3e5cec922809ef2dc7cf1e5d.v3dp (5 variants, 3096 bytes of code)
+   341 compiler: shader compiled in 60 ms
+   342 compiler: shader compiled in 40 ms
+   343 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/0/0d8d39d952eee92703775595.v3dp
+   344 glLinkProgram: OGLES3Cache:F108DBF3/0/0d8d39d952eee92703775595.v3dp (5 variants, 3272 bytes of code)
+   345 compiler: shader compiled in 20 ms
+   346 compiler: shader compiled in 40 ms
+   347 compiler: program compiled in 440 ms, OGLES3Cache:F108DBF3/3/31217579f287ea57d9337c85.v3dp
+   348 glLinkProgram: OGLES3Cache:F108DBF3/3/31217579f287ea57d9337c85.v3dp (5 variants, 2928 bytes of code)
+   349 compiler: shader compiled in 40 ms
+   350 compiler: shader compiled in 40 ms
+   351 compiler: program compiled in 520 ms, OGLES3Cache:F108DBF3/f/fd603a0b885f9319bbbb8020.v3dp
+   352 glLinkProgram: OGLES3Cache:F108DBF3/f/fd603a0b885f9319bbbb8020.v3dp (5 variants, 3264 bytes of code)
+   353 compiler: shader compiled in 40 ms
+   354 compiler: shader compiled in 40 ms
+   355 compiler: program compiled in 640 ms, OGLES3Cache:F108DBF3/5/576275ad95e0cf350a60a8e0.v3dp
+   356 glLinkProgram: OGLES3Cache:F108DBF3/5/576275ad95e0cf350a60a8e0.v3dp (5 variants, 3592 bytes of code)
+   357 compiler: shader compiled in 40 ms
+   358 compiler: shader compiled in 40 ms
+   359 compiler: program compiled in 480 ms, OGLES3Cache:F108DBF3/a/a5bc9281f0a84295b85fda73.v3dp
+   360 glLinkProgram: OGLES3Cache:F108DBF3/a/a5bc9281f0a84295b85fda73.v3dp (5 variants, 3096 bytes of code)
+   361 compiler: shader compiled in 40 ms
+   362 compiler: shader compiled in 40 ms
+   363 compiler: program compiled in 600 ms, OGLES3Cache:F108DBF3/3/38cc285bff07554a9073811b.v3dp
+   364 glLinkProgram: OGLES3Cache:F108DBF3/3/38cc285bff07554a9073811b.v3dp (5 variants, 3712 bytes of code)
+   365 compiler: shader compiled in 40 ms
+   366 compiler: shader compiled in 40 ms
+   367 compiler: program compiled in 600 ms, OGLES3Cache:F108DBF3/3/3e2492da9a03ed6df4e0aac0.v3dp
+   368 glLinkProgram: OGLES3Cache:F108DBF3/3/3e2492da9a03ed6df4e0aac0.v3dp (5 variants, 3824 bytes of code)
+   369 compiler: shader compiled in 40 ms
+   370 compiler: shader compiled in 40 ms
+   371 compiler: program compiled in 760 ms, OGLES3Cache:F108DBF3/7/7849cf26bce0e5317ac839a6.v3dp
+   372 glLinkProgram: OGLES3Cache:F108DBF3/7/7849cf26bce0e5317ac839a6.v3dp (5 variants, 4416 bytes of code)
+   373 compiler: shader compiled in 40 ms
+   374 compiler: shader compiled in 40 ms
+   375 compiler: program compiled in 600 ms, OGLES3Cache:F108DBF3/0/0be3610314182b584e5aee0a.v3dp
+   376 glLinkProgram: OGLES3Cache:F108DBF3/0/0be3610314182b584e5aee0a.v3dp (5 variants, 3712 bytes of code)
+   377 compiler: shader compiled in 20 ms
+   378 compiler: shader compiled in 40 ms
+   379 compiler: program compiled in 960 ms, OGLES3Cache:F108DBF3/d/ddbf9a4fd8665f3158605726.v3dp
+   380 glLinkProgram: OGLES3Cache:F108DBF3/d/ddbf9a4fd8665f3158605726.v3dp (5 variants, 5016 bytes of code)
+   381 compiler: shader compiled in 20 ms
+   382 compiler: shader compiled in 20 ms
+   383 compiler: program compiled in 940 ms, OGLES3Cache:F108DBF3/5/5a47a36bb7c263ebf7b53b67.v3dp
+   384 glLinkProgram: OGLES3Cache:F108DBF3/5/5a47a36bb7c263ebf7b53b67.v3dp (5 variants, 5176 bytes of code)
+   385 compiler: shader compiled in 20 ms
+   386 compiler: shader compiled in 20 ms
+   387 compiler: program compiled in 1120 ms, OGLES3Cache:F108DBF3/a/a5287ddc9da68e5d3f2f5810.v3dp
+   388 glLinkProgram: OGLES3Cache:F108DBF3/a/a5287ddc9da68e5d3f2f5810.v3dp (5 variants, 5504 bytes of code)
+   389 compiler: shader compiled in 40 ms
+   390 compiler: shader compiled in 40 ms
+   391 compiler: program compiled in 960 ms, OGLES3Cache:F108DBF3/f/f1fd4ce1f61b854dbb00be9c.v3dp
+   392 glLinkProgram: OGLES3Cache:F108DBF3/f/f1fd4ce1f61b854dbb00be9c.v3dp (5 variants, 5016 bytes of code)
+   393 compiler: shader compiled in 40 ms
+   394 compiler: shader compiled in 40 ms
+   395 compiler: program compiled in 600 ms, OGLES3Cache:F108DBF3/5/59a5c5a62de1b8415ead33e5.v3dp
+   396 glLinkProgram: OGLES3Cache:F108DBF3/5/59a5c5a62de1b8415ead33e5.v3dp (5 variants, 3824 bytes of code)
+   397 compiler: shader compiled in 40 ms
+   398 compiler: shader compiled in 40 ms
+   399 compiler: program compiled in 760 ms, OGLES3Cache:F108DBF3/4/4632107981a6f09d101a0725.v3dp
+   400 glLinkProgram: OGLES3Cache:F108DBF3/4/4632107981a6f09d101a0725.v3dp (5 variants, 4416 bytes of code)
+   401 compiler: shader compiled in 40 ms
+   402 compiler: shader compiled in 40 ms
+   403 compiler: program compiled in 560 ms, OGLES3Cache:F108DBF3/6/658af09e535072e458d88e2b.v3dp
+   404 glLinkProgram: OGLES3Cache:F108DBF3/6/658af09e535072e458d88e2b.v3dp (5 variants, 3712 bytes of code)
+   405 compiler: shader compiled in 40 ms
+   406 compiler: shader compiled in 40 ms
+   407 compiler: program compiled in 960 ms, OGLES3Cache:F108DBF3/c/c84b2462f0c18275b9c9e4b8.v3dp
+   408 glLinkProgram: OGLES3Cache:F108DBF3/c/c84b2462f0c18275b9c9e4b8.v3dp (5 variants, 5176 bytes of code)
+   409 compiler: shader compiled in 40 ms
+   410 compiler: shader compiled in 40 ms
+   411 compiler: program compiled in 1120 ms, OGLES3Cache:F108DBF3/e/ee38a514f062d99c687b64b8.v3dp
+   412 glLinkProgram: OGLES3Cache:F108DBF3/e/ee38a514f062d99c687b64b8.v3dp (5 variants, 5504 bytes of code)
+   413 compiler: shader compiled in 40 ms
+   414 compiler: shader compiled in 40 ms
+   415 compiler: program compiled in 960 ms, OGLES3Cache:F108DBF3/e/e071dfa091fd034711017d49.v3dp
+   416 glLinkProgram: OGLES3Cache:F108DBF3/e/e071dfa091fd034711017d49.v3dp (5 variants, 5016 bytes of code)
+   417 compiler: shader compiled in 40 ms
+   418 compiler: shader compiled in 40 ms
+   419 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/3/33738b6f827332f367c39a23.v3dp
+   420 glLinkProgram: OGLES3Cache:F108DBF3/3/33738b6f827332f367c39a23.v3dp (5 variants, 1912 bytes of code)
+   421 compiler: shader compiled in 20 ms
+   422 compiler: shader compiled in 40 ms
+   423 compiler: program compiled in 400 ms, OGLES3Cache:F108DBF3/0/0066fc275c86d953a918cb93.v3dp
+   424 glLinkProgram: OGLES3Cache:F108DBF3/0/0066fc275c86d953a918cb93.v3dp (5 variants, 2152 bytes of code)
+   425 compiler: shader compiled in 20 ms
+   426 compiler: shader compiled in 40 ms
+   427 compiler: program compiled in 880 ms, OGLES3Cache:F108DBF3/7/7dc236fdad4935aa4c07cbab.v3dp
+   428 glLinkProgram: OGLES3Cache:F108DBF3/7/7dc236fdad4935aa4c07cbab.v3dp (5 variants, 4232 bytes of code)
+   429 compiler: shader compiled in 40 ms
+   430 compiler: shader compiled in 40 ms
+   431 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/4/42b2dfaa3a22b98adb6ad4e6.v3dp
+   432 glLinkProgram: OGLES3Cache:F108DBF3/4/42b2dfaa3a22b98adb6ad4e6.v3dp (5 variants, 2656 bytes of code)
+   433 compiler: shader compiled in 20 ms
+   434 compiler: shader compiled in 40 ms
+   435 compiler: program compiled in 360 ms, OGLES3Cache:F108DBF3/2/2489446d6f4bc7e4716ac3cb.v3dp
+   436 glLinkProgram: OGLES3Cache:F108DBF3/2/2489446d6f4bc7e4716ac3cb.v3dp (5 variants, 3168 bytes of code)
+   437 compiler: shader compiled in 20 ms
+   438 compiler: program compiled in 380 ms, OGLES3Cache:F108DBF3/2/2606a0ec51c33023f6fc764f.v3dp
+   439 glLinkProgram: OGLES3Cache:F108DBF3/2/2606a0ec51c33023f6fc764f.v3dp (5 variants, 3504 bytes of code)
+   440 compiler: shader compiled in 20 ms
+   441 compiler: shader compiled in 20 ms
+   442 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/9/9375d7c8242018dd5cd26ba2.v3dp
+   443 glLinkProgram: OGLES3Cache:F108DBF3/9/9375d7c8242018dd5cd26ba2.v3dp (5 variants, 2512 bytes of code)
+   444 compiler: shader compiled in 20 ms
+   445 compiler: shader compiled in 20 ms
+   446 compiler: program compiled in 180 ms, OGLES3Cache:F108DBF3/1/198190dcaee14c99ec75507d.v3dp
+   447 glLinkProgram: OGLES3Cache:F108DBF3/1/198190dcaee14c99ec75507d.v3dp (5 variants, 1224 bytes of code)
+   448 compiler: shader compiled in 40 ms
+   449 compiler: program compiled in 340 ms, OGLES3Cache:F108DBF3/8/88ba62dc38105acd35b79ce5.v3dp
+   450 glLinkProgram: OGLES3Cache:F108DBF3/8/88ba62dc38105acd35b79ce5.v3dp (5 variants, 2928 bytes of code)
+   451 compiler: shader compiled in 20 ms
+   452 compiler: shader compiled in 20 ms
+   453 compiler: program compiled in 580 ms, OGLES3Cache:F108DBF3/1/18e41eaac603f54715a883a2.v3dp
+   454 glLinkProgram: OGLES3Cache:F108DBF3/1/18e41eaac603f54715a883a2.v3dp (5 variants, 7568 bytes of code)
+   455 compiler: shader compiled in 20 ms
+   456 compiler: shader compiled in 20 ms
+   457 compiler: program compiled in 180 ms, OGLES3Cache:F108DBF3/8/8f030377767f0acb89593bd0.v3dp
+   458 glLinkProgram: OGLES3Cache:F108DBF3/8/8f030377767f0acb89593bd0.v3dp (5 variants, 1056 bytes of code)
+   459 compiler: shader compiled in 20 ms
+   460 compiler: shader compiled in 20 ms
+   461 compiler: program compiled in 320 ms, OGLES3Cache:F108DBF3/8/80a3d9826ee8cadac5308cc5.v3dp
+   462 glLinkProgram: OGLES3Cache:F108DBF3/8/80a3d9826ee8cadac5308cc5.v3dp (5 variants, 3544 bytes of code)
+   463 compiler: shader compiled in 40 ms
+   464 compiler: shader compiled in 40 ms
+   465 compiler: program compiled in 400 ms, OGLES3Cache:F108DBF3/b/b4d0f5316ca5e697fc59b324.v3dp
+   466 glLinkProgram: OGLES3Cache:F108DBF3/b/b4d0f5316ca5e697fc59b324.v3dp (5 variants, 4424 bytes of code)
+   467 compiler: shader compiled in 40 ms
+   468 compiler: shader compiled in 40 ms
+   469 compiler: program compiled in 400 ms, OGLES3Cache:F108DBF3/8/8b1d711e6dad706fbfd5a585.v3dp
+   470 glLinkProgram: OGLES3Cache:F108DBF3/8/8b1d711e6dad706fbfd5a585.v3dp (5 variants, 4472 bytes of code)
+   471 compiler: shader compiled in 40 ms
+   472 compiler: shader compiled in 40 ms
+   473 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/a/a4efdf8dc203351b7d8da99a.v3dp
+   474 glLinkProgram: OGLES3Cache:F108DBF3/a/a4efdf8dc203351b7d8da99a.v3dp (5 variants, 1904 bytes of code)
+   475 compiler: shader compiled in 40 ms
+   476 compiler: shader compiled in 40 ms
+   477 compiler: program compiled in 240 ms, OGLES3Cache:F108DBF3/d/de492960858ec2a0b12bd856.v3dp
+   478 glLinkProgram: OGLES3Cache:F108DBF3/d/de492960858ec2a0b12bd856.v3dp (5 variants, 1904 bytes of code)
+   479 job: depth and stencil kept across a mid-frame flush (logged once)
+   480 job: frame 0, clear colour, ARGB FF000000, packet ABGR FF000000; colour cleared, early Z on (state 2)
+   481 texture 2 changed after a draw used it in the same frame: renamed (logged once)
+   482 aglDestroyContext: context 0x091D3E14: freeing
+   483 device: context freed, 0 bytes of GPU memory still in use
+   484 aglDestroyContext: context 0x091D3E14 (238 frames, 0 dropped, 0 binning blocks added)
+   485 timing: 238 jobs, each on average: 382438 us of CPU work before its flush, 275 us waiting for binning, 7304 us for the render
+   486 timing: and in each flush 116 us building the render list, 72 us for the CPU cache before the GPU, 2 us after
+   487 timing: 236 swaps, 77440 us from one to the next on average, 1 us of it presenting
+   488 timing: per frame 69 draws, 2542 us in them; in all 170 ms in glBuffer(Sub)Data, 385 ms in glTex(Sub)Image2D
+   489 timing: per frame in draws: 366 us checks, 119 shaders, 198 textures, 346 uniforms, 891 vertex data, 152 record, 122 indices, 392 binning list
+   490 timing: per draw 69 uniform stream words, 1058 bytes of vertex data, 171 indices
+   491 timing: per 100 draws 68 index scans, 52 state packet updates, 0 variant choices
+   492 timing: per 100 draws attributes: 134 current values, 14 stream copies reused, 145 stream copies made, 130 static buffers' copies, 3 client arrays

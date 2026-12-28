@@ -1,4 +1,4 @@
-# ogles3.library: OpenGL ES 3.1 for the classic Amiga
+# ogles3.library: OpenGL ES 3.1 with ES 3.2 features for the classic Amiga
 
 An OpenGL ES library for 68k applications on AmigaOS 3.x. It offers GLES 3.1 on V3D
 and a programmable rendering backend on the GTX 960.
@@ -8,18 +8,134 @@ and a programmable rendering backend on the GTX 960.
 | GPU | Platform | Status and requirements |
 |---|---|---|
 | Broadcom V3D 4.2 (Raspberry Pi 4B and CM4) | PiStorm with Emu68 | GLES 3.1 including compute shaders. Use `LIBS:v3dglslc3` and a 32-bit RTG screen. |
-| GeForce GTX 960 (GM206) | x86ume with Picasso96 | Programmable rendering in windows and framebuffer objects. Use `nvidia.card` 1.11 or later and `LIBS:gm206glslc` 1.2.0. Compute and GLES 3.1 conformance are pending. |
+| GeForce GTX 960 (GM206) | x86ume with Picasso96 | Programmable rendering in windows and framebuffer objects. Use `nvidia.card` 1.32 or later and `LIBS:gm206glslc` 1.4.1. Compute and GLES 3.1 conformance are pending. |
 | Intel UHD Graphics 620 (Gen9) | x86ume with Picasso96 | In development. Prototype shader compilation and GPU rendering are verified. Application integration is pending. |
 
 GTX 960 rendering supports uniforms, fragment discard, RGBA8 mipmaps with trilinear filtering,
 pixel readback, 24-bit depth and two-sided 8-bit stencil. The driver supports queued draws
 and clears, face culling and front-face winding.
-[NVIDIA driver](https://github.com/AmigaPorts/nvidia.card#readme) · [Shader compiler](https://github.com/AmigaPorts/ogles2.library/releases/tag/gm206glslc-1.2.0)
+[NVIDIA driver](https://github.com/AmigaPorts/nvidia.card#readme) · [Shader compiler](https://github.com/AmigaPorts/ogles2.library/releases/tag/gm206glslc-1.4.1)
+
+## Upstream release for Raspberry Pi
+
+**Upstream release 1.1** (library 1.3): [download it](https://github.com/ladislawv/ogles3/releases/latest),
+or take the archives from [`release/dist/`](release/dist/).
+
+## New: OpenGL ES 3.2 features
+
+OpenGL ES 3.2 is OpenGL ES 3.1 with some twenty extensions made part of the standard. ogles3 has
+all of them but two, tessellation shaders and `EXT_gpu_shader5`, which the Pi 4's GPU driver does
+not have either ([below](#what-is-not-there)).
+
+New since release 1.0:
+
+| Feature | What a program can do with it | Extensions |
+|---|---|---|
+| **Geometry shaders** | Make, change or drop whole primitives on the GPU: sprites and sparks from points, trails, grass, outlines. Up to 256 vertices from each primitive, 32 invocations, lines and triangles with adjacency, transform feedback of the result | `EXT_`/`OES_geometry_shader`, `EXT_`/`OES_geometry_point_size` |
+| **Layered rendering** | Draw into all layers of an array texture (up to 256), the six faces of a cube map or the slices of a 3D texture in one pass; the geometry shader picks the layer with `gl_Layer` | the same (`glFramebufferTextureEXT`) |
+| **ASTC textures** | Compressed textures the GPU reads as they are, from 8 down to 0.9 bits a texel: all 14 block sizes from 4x4 to 12x12, linear and sRGB, in 2D, array and cube map textures | `KHR_texture_compression_astc_ldr` |
+| **Texture buffers** | Read a buffer object in a shader as one long array of texels, for data too large for a uniform block | `EXT_`/`OES_texture_buffer` |
+| **Cube map arrays** | Many cube maps in one texture: reflections or point light shadows without changing textures | `EXT_`/`OES_texture_cube_map_array` |
+| **Advanced blending** | The 15 blend modes of paint programs: multiply, screen, overlay, colour dodge, soft light, hue, luminosity and the others. Coherent: no barrier between draws | `KHR_blend_equation_advanced`, `_coherent` |
+| **Blending for each target** | With several render targets, a blend mode and a colour mask for each one | `EXT_`/`OES_draw_buffers_indexed` |
+| **Image copies** | Copy between textures and renderbuffers with one call, `glCopyImageSubData`: also compressed, depth, stencil and multisample ones | `EXT_`/`OES_copy_image` |
+| **Sample shading** | Run the fragment shader for each sample, so that 4x MSAA also smooths what is inside a triangle; `gl_SampleID`, `gl_SampleMask`, `interpolateAtSample` | `OES_sample_shading`, `OES_sample_variables`, `OES_shader_multisample_interpolation` |
+| **Multisample array textures** | 4x multisampled 2D array textures, read sample by sample in a shader | `OES_texture_storage_multisample_2d_array` |
+| **Stencil textures** | Stencil-only textures, to draw into and to read in a shader | `OES_texture_stencil8` |
+| **Border colour** | `GL_CLAMP_TO_BORDER`: a colour of your own outside the texture, for shadow maps and decals | `EXT_`/`OES_texture_border_clamp` |
+| **Robustness** | Reads that cannot run past the program's own memory: `glReadnPixels`, `glGetnUniform*` | `KHR_`/`EXT_robustness` |
+
+Two extensions that are not in OpenGL ES 3.2 came with them: `EXT_shader_framebuffer_fetch` (a
+fragment shader reads the pixel it is about to write, for blending of your own) and
+`EXT_texture_sRGB_decode`.
+
+The rest of OpenGL ES 3.2 was in 1.0 already: debug output (`KHR_debug`), rendering into float
+textures (`EXT_color_buffer_float`), image atomics (`OES_shader_image_atomic`), draws with a base
+vertex (`EXT_`/`OES_draw_elements_base_vertex`), shader interface blocks
+(`EXT_`/`OES_shader_io_blocks`), implicit conversions in shaders
+(`EXT_shader_implicit_conversions`) and bounding boxes (`EXT_`/`OES_primitive_bounding_box`; kept
+and answered, but this GPU has no use for them).
+
+**Tested on a real A1200.** Of the 37,802 cases in our dEQP-GLES31 list (Khronos' conformance
+tests), 1.0 passed 13,746; now 30,334 pass and none fails. The others report "not supported". (The
+whole list ran with 1.1's first beta, and what later changes touch was run again.)
+
+**See it run:** the demo Boing Fluid Storm draws its trails with geometry shaders.
+
+### Using them
+
+A context is OpenGL ES 3.1, which it is by default, and these features are its extensions. So a
+program looks for the extension in `glGetString(GL_EXTENSIONS)`, calls the functions by their
+extension names (`glTexBufferEXT`, not `glTexBuffer`; all are in `<proto/ogles3.h>`), and its
+shaders name the extension under `#version 310 es`. This geometry shader turns every point into a
+square:
+
+```glsl
+#version 310 es
+#extension GL_EXT_geometry_shader : require
+layout(points) in;
+layout(triangle_strip, max_vertices = 4) out;
+uniform vec2 size;
+out vec2 uv;
+void main()
+{
+    for (int i = 0; i < 4; i++) {
+        uv = vec2(i & 1, i >> 1);
+        gl_Position = gl_in[0].gl_Position + vec4((uv - 0.5) * size, 0.0, 0.0);
+        EmitVertex();
+    }
+}
+```
+
+It is compiled with `glCreateShader(GL_GEOMETRY_SHADER_EXT)` and attached to the program beside the
+vertex and the fragment shader; `glDrawArrays(GL_POINTS, ...)` then draws the squares.
+
+### What is not there
+
+- **Tessellation shaders and `EXT_gpu_shader5`.** Mesa's driver for this GPU has neither.
+- **OpenGL ES 3.2 contexts.** The standard asks for tessellation, so `GL_VERSION` says OpenGL ES 3.1,
+  a request for a 3.2 context is refused, and so are shaders that begin with `#version 320 es`.
+- **A few formats:** ASTC HDR and 3D textures, and texture buffers of three 32-bit components
+  (`GL_RGB32F` and the integer ones).
+
+## Also new in 1.1
+
+Since 1.0.3 (the whole list: [`release/ReadMe`](release/ReadMe)):
+
+- **Safe beside other GPU programs.** A program drawing with ogles3 no longer writes over the GPU
+  memory of another program using the GPU at the same time, a fault of all earlier releases.
+- **Scenes of many meshes twice as fast.** 400 meshes, each with its own vertex array object, went
+  from 15.2 to about 7.5 us a draw on our A1200.
+- **Slow paths made fast.** `glBlitFramebuffer` drawn by the GPU (640x480: 104 to 2.8 ms),
+  `glReadPixels` (12 to 3 ms), uploads of float, integer and 10-bit textures (up to 30 times),
+  draws into framebuffer objects, 16-bit vertex arrays.
+- **Loading ahead.** New tags make a texture or a mesh ready for the GPU before its first draw.
+- **Sharing without locks.** A new tag for contexts that share objects but are all used by one task.
+- **Right pictures.** Textures of OpenGL ES 3 programs are kept in the sized format asked for
+  (`GL_RGBA16F` given as floats is filtered and has mipmaps), 4x MSAA keeps its edges in a frame
+  that is read from or flushed, and indices written by the GPU draw right with a base vertex.
+
+*One change to know:* in OpenGL ES 3 programs `GL_RGB565`, `GL_RGBA4` and `GL_RGB5_A1` textures given
+as bytes are really 16-bit now, as asked for. Ask for `GL_RGB8` or `GL_RGBA8` to keep all colours.
+
+## New in 1.0.1 to 1.0.3
+
+- **1.0.3:** double and triple buffering full screen without tearing (off by default:
+  `ENV:OGLES3/Buffers auto`). What a fragment shader writes into storage buffers, counters or images
+  is no longer lost in some frames.
+- **1.0.2:** faster frames for programs that do not clear each one (Quake III at 1920x1080: 60 to
+  65 fps), and faster compute on large buffers.
+- **1.0.1:** the OpenGL ES 3.2 features above; vsync without lost refreshes; 16-bit textures
+  uploaded 3.4 times faster; a compiled-shader cache for each compiler version.
+
+## Good to know
+
+*Known issue:* a few times, hours into conformance runs, the whole Amiga stopped on a case that
+passes when run again; that is still being looked at. Please report what goes wrong.
 
 Upgrading from 1.0-beta1: ogles3's shader compiler now has its own message port (beta1's shared
 ogles2's, so with both libraries in use one sent its shaders to the other's compiler). Install
-the library and `v3dglslc3` together (the installer does). 1.0 is 1.0-beta2's library and
-compiler, unchanged.
+the library and `v3dglslc3` together (the installer does).
 
 ogles3.library is the successor of [ogles2.library](https://github.com/ladislawv/ogles2) 1.x
 (OpenGL ES 2.0), built from the same source, as a library of its own: both can be installed at
@@ -30,7 +146,8 @@ once, and programs written for ogles2 keep using it.
 The performance and conformance figures below were measured on PiStorm with V3D 4.2.
 Two long conformance runs stopped on cases that passed when rerun individually.
 
-- **OpenGL ES 3.1.** Compute shaders, shader storage buffers, image load/store, atomic
+- **OpenGL ES 3.1, and 3.2's features.** Geometry shaders, ASTC, texture buffers and the rest of the
+  table above; compute shaders, shader storage buffers, image load/store, atomic
   counters, indirect draws, separate shader programs, multisample textures; and all of OpenGL
   ES 3.0: instancing, uniform buffers, vertex array objects, transform feedback, multisampled
   framebuffer objects, integer and float render targets, 3D and array textures, sampler
@@ -43,12 +160,13 @@ Two long conformance runs stopped on cases that passed when rerun individually.
   renderer runs about **30% faster** than on MiniGL (timedemo `four` at 640x480: 80.4 against
   61.3 fps); the gears scene at 1734 fps against MiniGL's 791, and with 32,000 triangles 445 fps
   against 47.
-- **Proven against the standard.** Khronos' dEQP-GLES31 tests on a real A1200, group by group:
-  every case that applies passes (only those of OpenGL ES 3.2 and of extensions not offered report
-  "not supported"). dEQP-GLES3 passed group by group as OpenGL ES 3.0 was built, and all 17,165
-  dEQP-GLES2 cases passed in ogles2 1.3, but for 25 cube-map cases where the GPU filters edges
-  seamlessly (as GLES 3 requires).
-- **Complete.** All of OpenGL ES 3.1 (366 GL entry points) and 51 extensions: KHR_debug,
+- **Proven against the standard.** Khronos' dEQP tests, each list run whole on a real A1200:
+  dEQP-GLES31 30,334 passed and none failed, dEQP-GLES3 44,281 passed and one failed once (it passes
+  when run again), both with 1.1's first beta, the groups later changes touch run again since;
+  dEQP-GLES2 passes but for 25 cube-map cases, where the GPU filters edges seamlessly (as GLES 3
+  requires). Cases that need what this GPU or the library does not have report "not supported".
+- **Complete.** All 314 functions of OpenGL ES 3.1 and 112 more, for extensions; 83 extensions
+  listed in an OpenGL ES 3.1 context, 53 in a 2.0 one: OpenGL ES 3.2's above, KHR_debug,
   float and half-float render targets, S3TC/DXT and ETC1 compression, clip control, anisotropic
   filtering, 4x MSAA with alpha-to-coverage, debug markers and more. OpenGL ES 2.0 contexts get
   ES 3.0's features as GLES2 extensions (OES_texture_3D, EXT_texture_storage, EXT_texture_rg,
@@ -62,7 +180,7 @@ Two long conformance runs stopped on cases that passed when rerun individually.
 
 ## Raspberry Pi demos
 
-Four demos made for OpenGL ES 3 come with the library (and in `ogles3-1.0-demos.zip`):
+Five demos made for OpenGL ES 3 come with the library (and in `ogles3-1.1-demos.zip`):
 
 - **Juggler RT**: Eric Graham's 1987 Juggler ray traced in real time. In 1987 one picture took
   his Amiga about an hour; here compute shaders trace every pixel of every frame, with shadows
@@ -73,10 +191,24 @@ Four demos made for OpenGL ES 3 come with the library (and in `ogles3-1.0-demos.
 - **Boing 2026**: the ball dives into a pool with real waves; caustics shimmer underwater and on
   the walls.
 - **Boing Ocean**: the ball floats on an HDR sea with clouds and sun glints.
+- **Boing Fluid Storm**: fire and smoke as a real 3D fluid, simulated every frame by compute
+  shaders, with the ball bouncing through it, sparks carried by the flow and trails drawn by
+  geometry shaders. A program only, by Ladislav and Aleksandar Vojnic, free to use and pass on
+  under CC BY-NC-ND 4.0 (`release/prebuilt/boingfluidstorm`).
 
 Compute shaders are what make them possible: general programs on the GPU, not only for drawing
 pixels. Physics, particles, animation and ray tracing run on the V3D in parallel, leaving the 68k
-free. Each demo also has its ES 2.0 way (key E) to compare.
+free. The first four also have their ES 2.0 way (key E) to compare.
+
+## What it opens up
+
+Most graphics software written in the last fifteen years targets OpenGL ES or something it maps
+onto: game engines, emulators with shader-based video, SDL games, and the GPU paths of large
+applications such as web-browser engines. OpenGL ES 3.x adds what newer engines expect: instanced
+drawing, uniform buffers, multiple render targets for deferred shading, compute, and from 3.2
+geometry shaders, texture buffers and ASTC. With ogles3
+the graphics side of such a port to the classic Amiga is solved; what remains is the CPU and OS
+code.
 
 ## Getting it
 
@@ -84,10 +216,11 @@ free. Each demo also has its ES 2.0 way (key E) to compare.
 
 | Archive | For | Contents |
 |---|---|---|
-| `ogles3-1.0.lha` | users | the library, the shader compiler, `Install-ogles3`, `OGLES3Log`, eight examples |
-| `ogles3-1.0-sdk.lha` | Amiga programmers | the same plus the SDK: headers, import libraries for GCC and vbcc, the autodoc `ogles3.doc`, the guide `GettingStarted.txt`, example sources |
-| `ogles3-1.0-sdk.zip` | cross-development on a PC | the SDK alone |
-| `ogles3-1.0-sdl.lha` / `.zip` | SDL programmers | SDL2 and SDL3 with the ogles3 backend, the MiniGL SDK SDL links, two examples; unpacks over the SDK |
+| `ogles3-1.1.lha` | users | the library, the shader compiler, `Install-ogles3`, `OGLES3Log`, nine examples |
+| `ogles3-1.1-sdk.lha` | Amiga programmers | the same plus the SDK: headers, import libraries for GCC and vbcc, the autodoc `ogles3.doc`, the guide `GettingStarted.txt`, example sources |
+| `ogles3-1.1-sdk.zip` | cross-development on a PC | the SDK alone |
+| `ogles3-1.1-demos.zip` | trying it out | the five demos, ready to run from their drawer: the library beside them in `libs/`, their shaders, Workbench icons |
+| `ogles3-1.1-sdl.lha` / `.zip` | SDL programmers | SDL2 and SDL3 with the ogles3 backend, the MiniGL SDK SDL links, two examples; unpacks over the SDK |
 
 The earlier Pi archives above are in [`release/dist/`](release/dist/).
 
@@ -103,12 +236,12 @@ Source written for ogles2 builds against the ogles3 SDK with its `#include` line
 ## Writing a program
 
 ```c
-#include <proto/ogles3.h>        /* OpenGL ES 3.1 and agl*, through the library */
+#include <proto/ogles3.h>        /* OpenGL ES 3.1+ and agl*, through the library */
 #include <GLES3/gl31.h>          /* the ES 3.x enumerants */
 
 if (OGLES3Open()) {              /* libogles3.a: opens ogles3.library */
     ULONG err;
-    void *ctx = aglCreateContextTags2(&err, OGLES3_CCT_DEPTH, 24, TAG_DONE); /* ES 3.1 */
+    void *ctx = aglCreateContextTags2(&err, OGLES3_CCT_DEPTH, 24, TAG_DONE); /* ES 3.1+ */
     aglMakeCurrent(ctx);
     /* ... GL calls, aglSwapBuffers() per frame ... */
     aglDestroyContext(ctx);
@@ -182,9 +315,9 @@ point for the Pi shader compiler. For current builds, use the Docker CMake setup
 ## Testing
 
 The Pi backend is tested on a real A1200, either by hand (copy a package from `tests/a1200/out/`,
-run its `Run-*` script, send back `results/`) or remotely through the test station in
-`tools/amictl` (a small server on the Amiga, reached over the LAN with a token and an address
-allow list). Each package's `ReadMe.txt` says what it does and what to look for; the results of
+run its `Run-*` script, send back `results/`) or remotely with `tests/a1200/a_run.sh`, through a
+test station on the LAN (amigent, a small server on the Amiga, which took over from
+`tools/amictl`). Each package's `ReadMe.txt` says what it does and what to look for; the results of
 every run are in `tests/a1200/results/`. The dEQP conformance tests run watched from the PC
 (`ports/deqp/run_pc.sh`, `ports/deqp/run_full.sh` for whole lists, `tools/amictl/deqp_watch.py`), with the shaders compiled on the PC.
 Real programs are checked against Mesa's reference images (`tests/corpus`).
@@ -226,7 +359,7 @@ link them. Third-party code and the ports keep their own licences and notices (`
 
 ## Credits
 
-ogles3 is developed by R-Typer and Ladislawv, with Claude Opus 5.5 (Anthropic's AI assistant).
+ogles3 is developed by Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer).
 
 It builds on: PiStorm3D (`minigl.library` for PiStorm) by Steffen "MagicSN" Haeuser, and its V3D
 backend, which this library builds on, by Dennis van der Boon; the V3D assembler and V3D

@@ -1,8 +1,17 @@
 /*
  * glBlitFramebuffer (ES 3.0 4.3.3; docs/GLES3_PLAN.md stage B item 11).
  *
- * Colour on the CPU, for every format and either filter: the source
- * rectangle of the read buffer is read back (the read framebuffer's
+ * Colour on the GPU where it can (blit_gpu): the source, a 2D texture's
+ * level, a colour renderbuffer or the default framebuffer's picture, as a
+ * textured quad over the destination, as glCopyTexSubImage2D copies
+ * (copy.c), in the job the draws before it opened; 640x480 took 106 ms on
+ * the CPU. A multisampled renderbuffer is resolved so too: its image
+ * holds each pixel's four samples as a 2x2 square, whose average the
+ * linear filter gives at its centre.
+ *
+ * The rest (integers, 32-bit floats, cube faces and layers as the source,
+ * an image blitted into itself) on the CPU, for every format and either
+ * filter: the source rectangle of the read buffer is read back (the read framebuffer's
  * colour image, or the default framebuffer's bitmap) as RGBA floats or
  * integers, each destination pixel inside the scissor box takes its
  * sample (nearest, or the four texels around it for GL_LINEAR, clamped to
@@ -14,8 +23,7 @@
  *
  * Depth and stencil between renderbuffers of the same format, nearest, on
  * the CPU through their images (fbo.c, ogles2_fbo_blit_zs); the default
- * framebuffer's and depth textures are not blitted (logged once). Mesa's
- * GPU paths (TLB and TFU blits, a textured quad) come later.
+ * framebuffer's and depth textures are not blitted (logged once).
  */
 #include <exec/memory.h>
 #include <proto/exec.h>
@@ -242,6 +250,168 @@ static BOOL dst_box(struct OGLES3Context *ctx, GLint dx0, GLint dy0, GLint dx1, 
     return b[0] < b[2] && b[1] < b[3];
 }
 
+/* The pixels x of *lo..*hi - 1 whose centre's sample is one of the `n`
+ * texels of the read framebuffer, by blit_color's own sum (the others are
+ * left as they are); they are neighbours: the ends come in. */
+static BOOL sampled(LONG *lo, LONG *hi, GLint s0, GLint d0, GLfloat sc, ULONG n)
+{
+    GLfloat f = (GLfloat)n;
+    while (*lo < *hi) {
+        GLfloat u = (GLfloat)s0 + ((GLfloat)*lo + 0.5f - (GLfloat)d0) * sc;
+        if (u >= 0.0f && u < f)
+            break;
+        ++*lo;
+    }
+    while (*lo < *hi) {
+        GLfloat u = (GLfloat)s0 + ((GLfloat)(*hi - 1) + 0.5f - (GLfloat)d0) * sc;
+        if (u >= 0.0f && u < f)
+            break;
+        --*hi;
+    }
+    return *lo < *hi;
+}
+
+/* A sample on the edge between two texels is the upper one's (floor); the
+ * coordinates interpolated over the quad may fall short by a rounding:
+ * this much of a texel more for GL_NEAREST. */
+#define NEAREST_BIAS (1.0f / 2048.0f)
+
+/* The colour blit drawn by the GPU, in the draw framebuffer's job. FALSE:
+ * nothing drawn, or not every draw buffer: the CPU blits (blit_color). The
+ * framebuffers are complete, the formats checked. */
+static BOOL blit_gpu(struct OGLES3Context *ctx, GLint sx0, GLint sy0, GLint sx1, GLint sy1, GLint dx0, GLint dy0,
+                     GLint dx1, GLint dy1, BOOL linear)
+{
+    struct OGLES3Framebuffer *draw = ctx->draw_fb, *saved;
+    struct OGLES3Texture *src = 0, *t[OGLES3_MAX_DRAW_BUFFERS];
+    struct OGLES3TexParams params;
+    struct OGLES3RtFormat rf;
+    GLfloat scx = (GLfloat)(sx1 - sx0) / (GLfloat)(dx1 - dx0), scy = (GLfloat)(sy1 - sy0) / (GLfloat)(dy1 - dy0);
+    GLfloat e[4], tc[4], bias;
+    int face[OGLES3_MAX_DRAW_BUFFERS], level[OGLES3_MAX_DRAW_BUFFERS], sk = 0, sl = 0, comps = 4, rt, i;
+    ULONG rw, rh;
+    UBYTE mask = ctx->fb_draw_mask, samples = ogles2_fbo_samples(ctx->read_fb);
+    BOOL direct, ok = TRUE;
+    UWORD sw, sh;
+    LONG b[4];
+
+    if (!ctx->v3d || (ctx->probe & OGLES3_PROBE_CPU_COPY))
+        return FALSE;
+    /* the destination: what the copy's program can write (copy.c) */
+    direct = !draw || (mask == 1 && ctx->fb_nrt == 1);
+    for (rt = 0; rt < OGLES3_MAX_DRAW_BUFFERS; rt++) {
+        if (!(mask & (1 << rt)))
+            continue;
+        if (ctx->fb_rt[rt].kind != OGLES3_RT_UNORM && ctx->fb_rt[rt].kind != OGLES3_RT_F16)
+            return FALSE;
+        if (draw && !ogles2_fbo_draw_image(ctx, rt, &t[rt], &face[rt], &level[rt]))
+            return FALSE;
+    }
+    if (!mask || !dst_box(ctx, dx0, dy0, dx1, dy1, b))
+        return TRUE;
+
+    /* the source */
+    saved = ogles2_fbo_read_begin(ctx);
+    rw = ctx->fb_w;
+    rh = ctx->fb_h;
+    if (ctx->read_fb) {
+        GLenum f, ty;
+        ok = ogles2_fbo_read_format(ctx, &rf) && (rf.kind == OGLES3_RT_UNORM || rf.kind == OGLES3_RT_F16) &&
+             ogles2_fbo_color_image(ctx, &src, &sk, &sl) && !sk && ogles2_texture_target(src) == GL_TEXTURE_2D &&
+             ogles2_texture_image(src, 0, sl, &sw, &sh, &f, &ty);
+        comps = ogles2_fbo_color_comps(ctx);
+    }
+    ogles2_fbo_read_end(ctx, saved);
+    for (rt = 0; ok && draw && ctx->read_fb && rt < OGLES3_MAX_DRAW_BUFFERS; rt++)
+        if ((mask & (1 << rt)) && t[rt] == src && level[rt] == sl)
+            ok = FALSE; /* into itself */
+    if (!ok)
+        return FALSE;
+    if (!sampled(&b[0], &b[2], sx0, dx0, scx, rw) || !sampled(&b[1], &b[3], sy0, dy0, scy, rh))
+        return TRUE;
+
+    /* the box's edges in the source, in pixels: left, bottom, right, top */
+    bias = linear || samples ? 0.0f : NEAREST_BIAS;
+    e[0] = (GLfloat)sx0 + (GLfloat)(b[0] - dx0) * scx + bias;
+    e[1] = (GLfloat)sy0 + (GLfloat)(b[1] - dy0) * scy + bias;
+    e[2] = (GLfloat)sx0 + (GLfloat)(b[2] - dx0) * scx + bias;
+    e[3] = (GLfloat)sy0 + (GLfloat)(b[3] - dy0) * scy + bias;
+    if (ctx->read_fb) {
+        if (samples) {
+            rw = sw / 2;
+            rh = sh / 2;
+        } else {
+            rw = sw;
+            rh = sh;
+        }
+        tc[0] = e[0] / (GLfloat)rw;
+        tc[1] = e[1] / (GLfloat)rh;
+        tc[2] = e[2] / (GLfloat)rw;
+        tc[3] = e[3] / (GLfloat)rh;
+    } else {
+        /* The default framebuffer's picture, finished, through the scratch
+         * texture: the part of it the box samples, its top row first. */
+        struct OGLES3Display *d = &ctx->display;
+        LONG r[4];
+        if (!d->bitmap || d->bprow < (ULONG)d->width * 4 || (d->base & 3))
+            return FALSE;
+        for (i = 0; i < 2; i++) {
+            GLfloat lo = e[i] < e[i + 2] ? e[i] : e[i + 2], hi = e[i] < e[i + 2] ? e[i + 2] : e[i];
+            LONG n = (LONG)(i ? rh : rw);
+            r[i] = lo < 1.0f ? 0 : (LONG)lo - 1; /* a texel more for the linear filter */
+            r[i + 2] = hi + 2.0f > (GLfloat)n ? n : (LONG)hi + 2;
+            if (r[i] >= r[i + 2])
+                return FALSE;
+        }
+        ogles2_job_flush(ctx, FALSE);
+        ogles2_job_finish(ctx);
+        ogles2_display_ready(d, TRUE); /* screen buffers: the one drawn into, with its picture */
+        if (!ogles2_display_lock(d))
+            return FALSE;
+        src = ogles2_texture_scratch(ctx, (UWORD)(r[2] - r[0]), (UWORD)(r[3] - r[1]),
+                                     d->base + (ULONG)(d->height - r[3]) * d->bprow + (ULONG)r[0] * 4, d->bprow,
+                                     d->rb_swap != 0);
+        ogles2_display_unlock(d);
+        if (!src)
+            return FALSE;
+        tc[0] = (e[0] - (GLfloat)r[0]) / (GLfloat)(r[2] - r[0]);
+        tc[1] = ((GLfloat)r[3] - e[1]) / (GLfloat)(r[3] - r[1]);
+        tc[2] = (e[2] - (GLfloat)r[0]) / (GLfloat)(r[2] - r[0]);
+        tc[3] = ((GLfloat)r[3] - e[3]) / (GLfloat)(r[3] - r[1]);
+    }
+
+    ogles2_texture_params_copy(src, &params);
+    ogles2_texture_params_blit(src, sl, linear || samples, comps);
+    if (direct) {
+        ok = ogles2_draw_copy(ctx, src, tc, b[0], b[1], b[2] - b[0], b[3] - b[1]);
+    } else {
+        /* each draw buffer's image in a job of its own */
+        for (rt = 0; ok && rt < OGLES3_MAX_DRAW_BUFFERS; rt++) {
+            struct OGLES3Surface surf;
+            struct OGLES3Framebuffer *fb;
+            if (!(mask & (1 << rt)))
+                continue;
+            if (!ogles2_texture_surface(ctx, t[rt], face[rt], level[rt], &surf) ||
+                !(fb = ogles2_fbo_copy_target(ctx, t[rt], face[rt], level[rt]))) {
+                ok = FALSE;
+                break;
+            }
+            ctx->draw_fb = fb;
+            ogles2_fb_update(ctx);
+            ok = ogles2_draw_copy(ctx, src, tc, b[0], b[1], b[2] - b[0], b[3] - b[1]);
+            ctx->draw_fb = draw;
+            ogles2_fb_update(ctx);
+        }
+    }
+    ogles2_texture_params_restore(src, &params);
+    if (ok && !(ctx->copy_logged & 4)) {
+        ctx->copy_logged |= 4;
+        ogles2_log("glBlitFramebuffer: colour drawn by the GPU (the first: %ldx%ld)", (LONG)(b[2] - b[0]),
+                   (LONG)(b[3] - b[1]));
+    }
+    return ok;
+}
+
 /* A colour image's kind for the format checks (integers against the
  * rest): the read buffer's, or draw buffer rt's. */
 static UBYTE kind_of(struct OGLES3Context *ctx, int rt)
@@ -333,17 +503,25 @@ void ogles2_glBlitFramebuffer(struct OGLES3Context *ctx, GLint srcX0, GLint srcY
     }
     if (srcX0 == srcX1 || srcY0 == srcY1 || dstX0 == dstX1 || dstY0 == dstY1)
         return;
-    /* the jobs that draw into either framebuffer render first */
-    ogles2_job_flush(ctx, FALSE);
-    ogles2_job_finish(ctx);
-    if (mask & GL_COLOR_BUFFER_BIT)
-        blit_color(ctx, srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, filter == GL_LINEAR);
+    /* depth and stencil first: the colour's quad opens a job */
     if (mask & (GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)) {
         LONG b[4];
-        if (dst_box(ctx, dstX0, dstY0, dstX1, dstY1, b))
+        /* the jobs that draw into either framebuffer render first */
+        ogles2_job_flush(ctx, FALSE);
+        ogles2_job_finish(ctx);
+        if (dst_box(ctx, dstX0, dstY0, dstX1, dstY1, b)) {
+            BOOL both = (mask & GL_DEPTH_BUFFER_BIT) && (mask & GL_STENCIL_BUFFER_BIT) &&
+                        ogles2_fbo_zs_packed(ctx, ctx->read_fb) && ogles2_fbo_zs_packed(ctx, ctx->draw_fb);
             for (rt = 0; rt < 2; rt++)
-                if (mask & (rt ? GL_STENCIL_BUFFER_BIT : GL_DEPTH_BUFFER_BIT))
-                    ogles2_fbo_blit_zs(ctx, rt, srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, b[0], b[1],
-                                       b[2], b[3]);
+                if ((mask & (rt ? GL_STENCIL_BUFFER_BIT : GL_DEPTH_BUFFER_BIT)) && !(both && rt))
+                    ogles2_fbo_blit_zs(ctx, both ? 2 : rt, srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1,
+                                       b[0], b[1], b[2], b[3]);
+        }
+    }
+    if ((mask & GL_COLOR_BUFFER_BIT) &&
+        !blit_gpu(ctx, srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, filter == GL_LINEAR)) {
+        ogles2_job_flush(ctx, FALSE);
+        ogles2_job_finish(ctx);
+        blit_color(ctx, srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, filter == GL_LINEAR);
     }
 }

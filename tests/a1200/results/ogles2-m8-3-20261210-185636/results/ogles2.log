@@ -1,0 +1,149 @@
+     1 ogles3.library 1.99 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x082617A8
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+    13 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    14 display: own window, 256x256, BGRA
+    15 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    16 device: context pools for 256x256, D32F, 17799232 bytes of GPU memory in use
+    17 aglCreateContext2: context 0x092B60B4, OpenGL ES 3.1, 256x256
+    18 compiler: CaffeineOS:Libs/v3dglslc3, 19050488 bytes, id 2CD22AC8
+    19 cache: OGLES3Cache:2CD22AC8/e/
+    20 compiler: shader compiled in 160 ms
+    21 compiler: shader compiled in 40 ms
+    22 compiler: program compiled in 40 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    23 glLinkProgram: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp (5 variants, 1144 bytes of code)
+    24 compiler: shader compiled in 40 ms
+    25 compiler: shader compiled in 40 ms
+    26 compiler: program compiled in 80 ms, OGLES3Cache:2CD22AC8/2/2926e890d007515360b6e661.v3dp
+    27 glLinkProgram: OGLES3Cache:2CD22AC8/2/2926e890d007515360b6e661.v3dp (5 variants, 1384 bytes of code)
+    28 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    29 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (2 variants)
+    30 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/2/2926e890d007515360b6e661.v3dp
+    31 draw: OGLES3Cache:2CD22AC8/2/2926e890d007515360b6e661.v3dx (2 variants)
+    32 job: depth and stencil kept across a mid-frame flush (logged once)
+    33 compiler: shader compiled in 60 ms
+    34 compiler: program compiled in 80 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    35 glLinkProgram: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp (5 variants, 1144 bytes of code)
+    36 compiler: shader compiled in 60 ms
+    37 compiler: program compiled in 80 ms, OGLES3Cache:2CD22AC8/b/be986bf3cce44b5b46d7d390.v3dp
+    38 glLinkProgram: OGLES3Cache:2CD22AC8/b/be986bf3cce44b5b46d7d390.v3dp (5 variants, 1336 bytes of code)
+    39 compiler: variants compiled in 60 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    40 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (2 variants)
+    41 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/b/be986bf3cce44b5b46d7d390.v3dp
+    42 draw: OGLES3Cache:2CD22AC8/b/be986bf3cce44b5b46d7d390.v3dx (2 variants)
+    43 compiler: variants compiled in 60 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    44 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (3 variants)
+    45 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    46 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (3 variants)
+    47 compiler: shader compiled in 20 ms
+    48 compiler: program compiled in 40 ms, OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dp
+    49 glLinkProgram: OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dp (5 variants, 1048 bytes of code)
+    50 compiler: shader compiled in 20 ms
+    51 compiler: program compiled in 40 ms, OGLES3Cache:2CD22AC8/6/6f8818d79c9e90ab6fa750df.v3dp
+    52 glLinkProgram: OGLES3Cache:2CD22AC8/6/6f8818d79c9e90ab6fa750df.v3dp (5 variants, 1192 bytes of code)
+    53 compiler: variants compiled in 60 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    54 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (4 variants)
+    55 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    56 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (4 variants)
+    57 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    58 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (5 variants)
+    59 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    60 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (5 variants)
+    61 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    62 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (6 variants)
+    63 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    64 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (6 variants)
+    65 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    66 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (7 variants)
+    67 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    68 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (7 variants)
+    69 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    70 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (8 variants)
+    71 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    72 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (8 variants)
+    73 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    74 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (9 variants)
+    75 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dp
+    76 draw: OGLES3Cache:2CD22AC8/9/9b734ef7f3f99c2a40cf3113.v3dx (9 variants)
+    77 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dp
+    78 draw: OGLES3Cache:2CD22AC8/5/5e47237b1f7ae2c2f46143ca.v3dx (10 variants)
+    79 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dp
+    80 draw: OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dx (2 variants)
+    81 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/6/6f8818d79c9e90ab6fa750df.v3dp
+    82 draw: OGLES3Cache:2CD22AC8/6/6f8818d79c9e90ab6fa750df.v3dx (2 variants)
+    83 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dp
+    84 draw: OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dx (3 variants)
+    85 compiler: variants compiled in 40 ms, OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dp
+    86 draw: OGLES3Cache:2CD22AC8/a/a5d9a9e7be79414369e3e48e.v3dx (4 variants)
+    87 compiler: shader compiled in 40 ms
+    88 compiler: shader compiled in 20 ms
+    89 compiler: program compiled in 40 ms, OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dp
+    90 glLinkProgram: OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dp (5 variants, 464 bytes of code)
+    91 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dp
+    92 draw: OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dx (2 variants)
+    93 compiler: shader compiled in 20 ms
+    94 compiler: program compiled in 20 ms, OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dp
+    95 glLinkProgram: OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dp (5 variants, 680 bytes of code)
+    96 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dp
+    97 draw: OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dx (2 variants)
+    98 framebuffer 1: tile pools of its own for 256x1024
+    99 framebuffer 1: tile pools of its own for 1024x256
+   100 framebuffer 1: tile pools of its own for 1024x1024
+   101 framebuffer 1: tile pools of its own for 257x257
+   102 framebuffer 1: tile pools of its own for 511x511
+   103 framebuffer 1: tile pools of its own for 513x513
+   104 framebuffer 1: tile pools of its own for 1023x1023
+   105 framebuffer 1: tile pools of its own for 1025x1025
+   106 framebuffer 1: tile pools of its own for 2047x2047
+   107 framebuffer 1: tile pools of its own for 2047x1025
+   108 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dp
+   109 draw: OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dx (3 variants)
+   110 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dp
+   111 draw: OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dx (3 variants)
+   112 framebuffer 1: tile pools of its own for 460x238
+   113 framebuffer 1: tile pools of its own for 1574x1529
+   114 framebuffer 1: tile pools of its own for 1224x1336
+   115 framebuffer 1: tile pools of its own for 2009x1643
+   116 framebuffer 1: tile pools of its own for 1390x263
+   117 framebuffer 1: tile pools of its own for 980x1424
+   118 framebuffer 1: tile pools of its own for 678x925
+   119 framebuffer 1: tile pools of its own for 36x433
+   120 framebuffer 1: tile pools of its own for 738x214
+   121 framebuffer 1: tile pools of its own for 1840x155
+   122 framebuffer 1: tile pools of its own for 1376x212
+   123 framebuffer 1: tile pools of its own for 249x854
+   124 framebuffer 1: tile pools of its own for 414x1886
+   125 framebuffer 1: tile pools of its own for 1505x529
+   126 framebuffer 1: tile pools of its own for 454x1077
+   127 framebuffer 1: tile pools of its own for 1981x1163
+   128 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dp
+   129 draw: OGLES3Cache:2CD22AC8/a/a36e4b8bf8b36f0993c1423a.v3dx (4 variants)
+   130 framebuffer 1: tile pools of its own for 256x256
+   131 compiler: variants compiled in 20 ms, OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dp
+   132 draw: OGLES3Cache:2CD22AC8/8/8e8f40b9144b155175559f84.v3dx (4 variants)
+   133 framebuffer 1: tile pools of its own for 256x256
+   134 framebuffer 1: tile pools of its own for 2048x2048
+   135 framebuffer 1: tile pools of its own for 4096x128
+   136 framebuffer 1: tile pools of its own for 128x4096
+   137 framebuffer 1: tile pools of its own for 4096x4096
+   138 framebuffer 1: tile pools of its own for 4096x4096
+   139 glGetBooleanv: pname 0x8DB9 not supported yet
+   140 glGetFloatv: pname 0x8DB9 not supported yet
+   141 glGetIntegerv: pname 0x8DB9 not supported yet
+   142 glGetInteger64v: pname 0x8DB9 not supported yet
+   143 aglDestroyContext: context 0x092B60B4: freeing
+   144 device: context freed, 0 bytes of GPU memory still in use
+   145 aglDestroyContext: context 0x092B60B4 (1152 frames, 0 dropped, 0 binning blocks added)
+   146 timing: 1152 jobs, each on average: 1791 us of CPU work before its flush, 44 us waiting for binning, 354 us for the render
+   147 timing: and in each flush 119 us building the render list, 71 us for the CPU cache before the GPU, 38 us after
+   148 timing: 110 swaps, 516521 us from one to the next on average, 388 us of it presenting
+   149 timing: per frame 10 draws, 18519 us in them; in all 13 ms in glBuffer(Sub)Data, 228 ms in glTex(Sub)Image2D

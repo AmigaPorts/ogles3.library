@@ -1,0 +1,205 @@
+Writing test log into M8R2:results/multisample.qpa
+dEQP Core unknown (0xcafebabe) starting..
+  target implementation = 'AmigaOS3'
+ogles3.library: 4 functions of the ES 3.0 table not implemented yet: glTexStorage1DEXT glTextureStorage1DEXT glTextureStorage2DEXT glTextureStorage3DEXT
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.num_samples_polygon'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.num_samples_line'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_small_quads'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_big_quad'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.common_edge_viewport_quad'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.depth'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.stencil'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.sample_coverage_invert'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_alpha_to_coverage'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_sample_coverage'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.proportionality_sample_coverage_inverted'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.constancy_alpha_to_coverage'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.constancy_sample_coverage'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.constancy_sample_coverage_inverted'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.constancy_both'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.default_framebuffer.constancy_both_inverted'..
+  NotSupported (No multisample buffers)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.num_samples_polygon'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.num_samples_line'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_small_quads'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_big_quad'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.common_edge_viewport_quad'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.depth'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.stencil'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.sample_coverage_invert'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_alpha_to_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_sample_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.proportionality_sample_coverage_inverted'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_alpha_to_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_sample_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_sample_coverage_inverted'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_both'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_4_samples.constancy_both_inverted'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.num_samples_polygon'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.num_samples_line'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_small_quads'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_big_quad'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.common_edge_viewport_quad'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.depth'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.stencil'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.sample_coverage_invert'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_alpha_to_coverage'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_sample_coverage'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.proportionality_sample_coverage_inverted'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_alpha_to_coverage'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_sample_coverage'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_sample_coverage_inverted'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_both'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_8_samples.constancy_both_inverted'..
+  NotSupported (Maximum sample count returned by glGetInternalformativ() for GL_RGBA8 is only 4)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.num_samples_polygon'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.num_samples_line'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_small_quads'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_big_quad'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.common_edge_viewport_quad'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.depth'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.stencil'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.sample_coverage_invert'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_alpha_to_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_sample_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.proportionality_sample_coverage_inverted'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_alpha_to_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_sample_coverage'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_sample_coverage_inverted'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_both'..
+  Pass (Passed)
+
+Test case 'dEQP-GLES3.functional.multisample.fbo_max_samples.constancy_both_inverted'..
+  Pass (Passed)
+
+DONE!
+
+Test run totals:
+  Passed:        32/64 (50.0%)
+  Failed:        0/64 (0.0%)
+  Not supported: 32/64 (50.0%)
+  Warnings:      0/64 (0.0%)
+  Waived:        0/64 (0.0%)

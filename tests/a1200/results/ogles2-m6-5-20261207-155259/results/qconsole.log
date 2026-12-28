@@ -1,0 +1,1417 @@
+logfile opened on Mon Dec 07 15:53:05 2026
+
+----- Client Initialization -----
+----- Initializing Renderer ----
+-------------------------------
+QKEY found.
+----- Client Initialization Complete -----
+----- R_Init -----
+===== quake3-68k, renderergl2 on ogles3.library =====
+...setting mode -1: 1920 1080 fullscreen
+...ogles2 context 1920x1080
+Available modes: '640x480 640x512 720x480 704x513 672x544 800x480 848x480 854x480 768x572 768x576 800x600 960x540 1280x546 1024x768 1025x833 1280x720 1366x768 1400x900 1280x1024 1400x1050 1496x1000 1680x1050 1600x1200 1920x1080 1920x1200 2560x1440'
+... Sys_EventPort at 0x8395038
+...using GL_EXT_occlusion_query_boolean
+...GL_NV_read_depth not found
+...GL_NV_read_stencil not found
+...using GL_EXT_shadow_samplers
+...using GL_OES_standard_derivatives
+...using GL_OES_element_index_uint
+...using GLSL version OpenGL ES GLSL ES 3.10
+------- GLSL_InitGPUShaders -------
+Using GPU vertex animation
+loaded 115 GLSL shaders (48 gen 42 light 25 etc) in  2.23 seconds
+------- R_InitVaos -------
+Initializing Shaders
+
+GL_VENDOR: ogles3.library
+GL_RENDERER: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM
+GL_VERSION: OpenGL ES 3.1 ogles3.library 1.1
+GL_EXTENSIONS: GL_OES_element_index_uint GL_OES_compressed_ETC1_RGB8_texture GL_EXT_texture_format_BGRA8888 GL_OES_mapbuffer GL_EXT_blend_minmax GL_OES_draw_elements_base_vertex GL_OES_rgb8_rgba8 GL_OES_packed_depth_stencil GL_OES_fbo_render_mipmap GL_EXT_discard_framebuffer GL_OES_texture_npot GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_SGIS_texture_lod GL_ARB_texture_mirror_clamp_to_edge GL_OES_standard_derivatives GL_OES_get_program_binary GL_OES_texture_float GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_depth_texture GL_ARB_texture_rectangle GL_EXT_debug_marker GL_KHR_debug GL_EXT_texture_compression_dxt1 GL_EXT_texture_compression_s3tc GL_ANGLE_texture_compression_dxt3 GL_ANGLE_texture_compression_dxt5 GL_EXT_clip_control GL_EXT_draw_buffers GL_NV_fbo_color_attachments GL_OES_required_internalformat GL_EXT_color_buffer_half_float GL_EXT_frag_depth GL_OES_vertex_array_object GL_EXT_instanced_arrays GL_OES_texture_3D GL_EXT_texture_storage GL_EXT_texture_rg GL_OES_depth24 GL_EXT_map_buffer_range GL_EXT_occlusion_query_boolean GL_EXT_shadow_samplers GL_EXT_unpack_subimage GL_OES_vertex_half_float GL_EXT_texture_type_2_10_10_10_REV GL_EXT_multi_draw_arrays GL_EXT_color_buffer_float GL_EXT_conservative_depth GL_OES_shader_image_atomic GL_EXT_draw_elements_base_vertex GL_OES_primitive_bounding_box GL_EXT_primitive_bounding_box GL_EXT_shader_io_blocks GL_OES_shader_io_blocks GL_EXT_shader_implicit_conversions GL_EXT_texture_border_clamp GL_OES_texture_border_clamp GL_EXT_texture_sRGB_decode GL_EXT_draw_buffers_indexed GL_OES_draw_buffers_indexed GL_EXT_robustness GL_KHR_robustness GL_EXT_copy_image GL_OES_copy_image GL_EXT_texture_cube_map_array GL_OES_texture_cube_map_array GL_EXT_texture_buffer GL_OES_texture_buffer GL_OES_texture_storage_multisample_2d_array GL_EXT_shader_framebuffer_fetch GL_OES_texture_stencil8 GL_KHR_texture_compression_astc_ldr GL_OES_sample_shading GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_EXT_geometry_shader GL_OES_geometry_shader GL_EXT_geometry_point_size GL_OES_geometry_point_size
+GL_MAX_TEXTURE_SIZE: 4096
+GL_MAX_TEXTURE_IMAGE_UNITS: 16
+
+PIXELFORMAT: color(32-bits) Z(24-bit) stencil(8-bits)
+MODE: -1, 1920 x 1080 fullscreen hz:60
+GAMMA: software w/ 1 overbright bits
+texturemode: GL_LINEAR_MIPMAP_LINEAR
+picmip: 0
+texture bits: 32
+compiled vertex arrays: disabled
+texenv add: enabled
+compressed textures: disabled
+----- finished R_Init -----
+------ Initializing Sound ------
+Sound disabled.
+--------------------------------
+Try loading dll file M6R5:home/baseq3/ui68k.dll
+Sys_LoadDll(M6R5:home/baseq3/ui68k.dll)... 
+35 arenas parsed
+32 bots parsed
+--- Common Initialization Complete ---
+Hostname: localhost
+IP: 127.0.0.1
+Opening IP socket: 0.0.0.0:27960
+Demo file: demos/four.dm_68
+We are looking in the current search path:
+M6R5:home/baseq3
+Stuff:Quake3-GLES3/baseq3
+Stuff:Quake3-GLES3/baseq3/pak8.pk3 (9 files)
+Stuff:Quake3-GLES3/baseq3/pak7.pk3 (4 files)
+Stuff:Quake3-GLES3/baseq3/pak6.pk3 (64 files)
+Stuff:Quake3-GLES3/baseq3/pak5.pk3 (7 files)
+Stuff:Quake3-GLES3/baseq3/pak4.pk3 (272 files)
+Stuff:Quake3-GLES3/baseq3/pak3.pk3 (4 files)
+Stuff:Quake3-GLES3/baseq3/pak2.pk3 (148 files)
+Stuff:Quake3-GLES3/baseq3/pak1.pk3 (26 files)
+Stuff:Quake3-GLES3/baseq3/pak0.pk3 (3539 files)
+
+handle 1: qconsole.log
+handle 2: demos/four.dm_68
+----------------------
+8146 files in pk3 files
+RE_Shutdown( 0 )
+------- R_ShutdownVaos -------
+------- GLSL_ShutdownGPUShaders -------
+Hunk_Clear: reset the hunk ok
+----- R_Init -----
+------- GLSL_InitGPUShaders -------
+Using GPU vertex animation
+loaded 115 GLSL shaders (48 gen 42 light 25 etc) in  1.63 seconds
+------- R_InitVaos -------
+Initializing Shaders
+
+GL_VENDOR: ogles3.library
+GL_RENDERER: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM
+GL_VERSION: OpenGL ES 3.1 ogles3.library 1.1
+GL_EXTENSIONS: GL_OES_element_index_uint GL_OES_compressed_ETC1_RGB8_texture GL_EXT_texture_format_BGRA8888 GL_OES_mapbuffer GL_EXT_blend_minmax GL_OES_draw_elements_base_vertex GL_OES_rgb8_rgba8 GL_OES_packed_depth_stencil GL_OES_fbo_render_mipmap GL_EXT_discard_framebuffer GL_OES_texture_npot GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_SGIS_texture_lod GL_ARB_texture_mirror_clamp_to_edge GL_OES_standard_derivatives GL_OES_get_program_binary GL_OES_texture_float GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_depth_texture GL_ARB_texture_rectangle GL_EXT_debug_marker GL_KHR_debug GL_EXT_texture_compression_dxt1 GL_EXT_texture_compression_s3tc GL_ANGLE_texture_compression_dxt3 GL_ANGLE_texture_compression_dxt5 GL_EXT_clip_control GL_EXT_draw_buffers GL_NV_fbo_color_attachments GL_OES_required_internalformat GL_EXT_color_buffer_half_float GL_EXT_frag_depth GL_OES_vertex_array_object GL_EXT_instanced_arrays GL_OES_texture_3D GL_EXT_texture_storage GL_EXT_texture_rg GL_OES_depth24 GL_EXT_map_buffer_range GL_EXT_occlusion_query_boolean GL_EXT_shadow_samplers GL_EXT_unpack_subimage GL_OES_vertex_half_float GL_EXT_texture_type_2_10_10_10_REV GL_EXT_multi_draw_arrays GL_EXT_color_buffer_float GL_EXT_conservative_depth GL_OES_shader_image_atomic GL_EXT_draw_elements_base_vertex GL_OES_primitive_bounding_box GL_EXT_primitive_bounding_box GL_EXT_shader_io_blocks GL_OES_shader_io_blocks GL_EXT_shader_implicit_conversions GL_EXT_texture_border_clamp GL_OES_texture_border_clamp GL_EXT_texture_sRGB_decode GL_EXT_draw_buffers_indexed GL_OES_draw_buffers_indexed GL_EXT_robustness GL_KHR_robustness GL_EXT_copy_image GL_OES_copy_image GL_EXT_texture_cube_map_array GL_OES_texture_cube_map_array GL_EXT_texture_buffer GL_OES_texture_buffer GL_OES_texture_storage_multisample_2d_array GL_EXT_shader_framebuffer_fetch GL_OES_texture_stencil8 GL_KHR_texture_compression_astc_ldr GL_OES_sample_shading GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_EXT_geometry_shader GL_OES_geometry_shader GL_EXT_geometry_point_size GL_OES_geometry_point_size
+GL_MAX_TEXTURE_SIZE: 4096
+GL_MAX_TEXTURE_IMAGE_UNITS: 16
+
+PIXELFORMAT: color(32-bits) Z(24-bit) stencil(8-bits)
+MODE: -1, 1920 x 1080 fullscreen hz:60
+GAMMA: software w/ 1 overbright bits
+texturemode: GL_LINEAR_MIPMAP_LINEAR
+picmip: 0
+texture bits: 32
+compiled vertex arrays: disabled
+texenv add: enabled
+compressed textures: disabled
+----- finished R_Init -----
+Try loading dll file M6R5:home/baseq3/ui68k.dll
+Sys_LoadDll(M6R5:home/baseq3/ui68k.dll)... 
+35 arenas parsed
+32 bots parsed
+Try loading dll file M6R5:home/baseq3/cgame68k.dll
+Sys_LoadDll(M6R5:home/baseq3/cgame68k.dll)... 
+stitched 0 LoD cracks
+...loaded 3728 faces, 358 meshes, 180 trisurfs, 52 flares
+Failed to load model file models/players/characters/james/lower.md3
+CL_InitCGame: 14.13 seconds
+19 msec to draw all images
+frame:0 all: 19 sv:  0 ev:22311 cl:  1 gm:  0 rf:  0 bk: 18
+frame:1 all: 61 sv:  0 ev:  0 cl: 11 gm:  0 rf:  2 bk: 48
+frame:2 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:3 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:4 all: 14 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 12
+frame:5 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 13
+frame:6 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:7 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 16
+frame:8 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:9 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 16
+frame:10 all: 17 sv:  0 ev:  1 cl:  4 gm:  0 rf:  1 bk: 12
+frame:11 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:12 all: 21 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 19
+frame:13 all: 21 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 19
+frame:14 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:15 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 19
+frame:16 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 18
+frame:17 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:18 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 11
+frame:19 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 12
+frame:20 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:21 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 10
+frame:22 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:23 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:24 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk:  9
+frame:25 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  9
+frame:26 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:27 all: 10 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  8
+frame:28 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  8
+frame:29 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:30 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk:  7
+frame:31 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  7
+frame:32 all:  8 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  6
+frame:33 all:  8 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk:  6
+frame:34 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  8
+frame:35 all:  8 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  6
+frame:36 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  7
+frame:37 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  7
+frame:38 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:39 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  6
+frame:40 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk:  7
+frame:41 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  7
+frame:42 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:43 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  6
+frame:44 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 15
+frame:45 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk: 15
+frame:46 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 18
+frame:47 all: 29 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 27
+frame:48 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:49 all: 23 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 21
+frame:50 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 11
+frame:51 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:52 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:53 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 14
+frame:54 all: 20 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 18
+frame:55 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:56 all: 11 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  9
+frame:57 all: 18 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 16
+frame:58 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  7
+frame:59 all: 17 sv:  0 ev:  1 cl:  4 gm:  0 rf:  0 bk: 13
+frame:60 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 15
+frame:61 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:62 all: 10 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  8
+frame:63 all: 18 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 16
+frame:64 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:65 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 17
+frame:66 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 11
+frame:67 all: 22 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 19
+frame:68 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:69 all: 23 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 21
+frame:70 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:71 all: 21 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 18
+frame:72 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 19
+frame:73 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:74 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 12
+frame:75 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 19
+frame:76 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:77 all: 21 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 19
+frame:78 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:79 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:80 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  6
+frame:81 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 17
+frame:82 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:83 all: 18 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 16
+frame:84 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  8
+marty^7 almost dodged Thanatar^7's rocket
+frame:85 all: 18 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 15
+frame:86 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  7
+frame:87 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 14
+frame:88 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:89 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:90 all:  9 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  7
+frame:91 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 14
+frame:92 all:  9 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  6
+frame:93 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk: 14
+frame:94 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:95 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:96 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  7
+frame:97 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk: 15
+frame:98 all: 10 sv:  1 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:99 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 14
+frame:100 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  7
+frame:101 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 20
+frame:102 all: 11 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  9
+frame:103 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 17
+frame:104 all: 12 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  9
+frame:105 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 14
+frame:106 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:107 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 15
+frame:108 all: 12 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  9
+frame:109 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 17
+frame:110 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 10
+frame:111 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:112 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  9
+frame:113 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 15
+frame:114 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  7
+frame:115 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 14
+frame:116 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 14
+frame:117 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:118 all: 10 sv:  1 ev:  0 cl:  1 gm:  0 rf:  1 bk:  7
+frame:119 all: 17 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 14
+frame:120 all: 16 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 11
+frame:121 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:122 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 12
+frame:123 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 21
+frame:124 all: 32 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 30
+frame:125 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 19
+frame:126 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 14
+frame:127 all: 23 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 21
+frame:128 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:129 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 18
+frame:130 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:131 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 14
+frame:132 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:133 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 14
+frame:134 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  7
+frame:135 all: 17 sv:  1 ev:  0 cl:  1 gm:  0 rf:  1 bk: 14
+frame:136 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:137 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:138 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:139 all: 21 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 17
+^2F^7red^2o^7 was gunned down by THEINDIGO^7
+frame:140 all: 17 sv:  0 ev:  0 cl:  7 gm:  0 rf:  1 bk:  9
+frame:141 all: 40 sv:  0 ev:  1 cl:  5 gm:  0 rf:  0 bk: 35
+frame:142 all: 34 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 31
+frame:143 all: 36 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 33
+frame:144 all: 35 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 32
+frame:145 all: 34 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 31
+frame:146 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 30
+frame:147 all: 32 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 29
+frame:148 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 29
+frame:149 all: 32 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 28
+frame:150 all: 31 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk: 27
+frame:151 all: 31 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 27
+frame:152 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 24
+frame:153 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  7
+frame:154 all: 12 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk:  8
+frame:155 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:156 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:157 all: 12 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  8
+frame:158 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:159 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:160 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:161 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:162 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  8
+frame:163 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk:  6
+frame:164 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  6
+frame:165 all:  9 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  6
+frame:166 all:  9 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  6
+frame:167 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  6
+frame:168 all: 14 sv:  0 ev:  0 cl:  9 gm:  0 rf:  0 bk:  5
+frame:169 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:170 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:171 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  6
+frame:172 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  7
+frame:173 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:174 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:175 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  6
+Willits^7 ate Asuka^7's rocket
+frame:176 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  7
+frame:177 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 16
+frame:178 all: 19 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 15
+frame:179 all: 18 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 14
+frame:180 all: 13 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk:  9
+frame:181 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:182 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:183 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:184 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 11
+frame:185 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:186 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:187 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:188 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:189 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 11
+frame:190 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:191 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:192 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:193 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:194 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk:  9
+frame:195 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:196 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:197 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+frame:198 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:199 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+Thanatar^7 was machinegunned by Duffy^7
+frame:200 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:201 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:202 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk:  7
+frame:203 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:204 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:205 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:206 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 10
+frame:207 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 10
+frame:208 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:209 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 10
+frame:210 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:211 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:212 all: 14 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 10
+frame:213 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:214 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 12
+frame:215 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:216 all: 18 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 15
+frame:217 all: 26 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 23
+frame:218 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:219 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 18
+frame:220 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:221 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:222 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:223 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:224 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:225 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:226 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:227 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:228 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:229 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:230 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:231 all: 11 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  9
+frame:232 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:233 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:234 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 11
+frame:235 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  8
+frame:236 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk: 19
+frame:237 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:238 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 14
+frame:239 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:240 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 29
+Asuka^7 almost dodged ^2F^7red^2o^7's rocket
+frame:241 all: 25 sv:  0 ev:  0 cl:  5 gm:  0 rf:  1 bk: 19
+frame:242 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 26
+frame:243 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 30
+frame:244 all: 34 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 31
+frame:245 all: 38 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 34
+frame:246 all: 38 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 35
+frame:247 all: 30 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 27
+frame:248 all: 32 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 29
+frame:249 all: 32 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 29
+frame:250 all: 33 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 30
+frame:251 all: 35 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 32
+frame:252 all: 32 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 28
+frame:253 all: 32 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 29
+frame:254 all: 28 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 25
+frame:255 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  5 bk: 22
+frame:256 all: 48 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 44
+frame:257 all: 36 sv:  1 ev:  0 cl:  2 gm:  0 rf:  1 bk: 32
+frame:258 all: 36 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 32
+frame:259 all: 37 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 33
+frame:260 all: 34 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 30
+frame:261 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:262 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:263 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:264 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 16
+frame:265 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:266 all: 19 sv:  0 ev:  0 cl:  4 gm:  0 rf:  2 bk: 13
+frame:267 all: 18 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 15
+frame:268 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 14
+frame:269 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:270 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 12
+frame:271 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 11
+frame:272 all: 33 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 28
+frame:273 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 12
+frame:274 all: 22 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 17
+frame:275 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:276 all: 24 sv:  0 ev:  0 cl:  4 gm:  0 rf:  2 bk: 18
+frame:277 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:278 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:279 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 12
+frame:280 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:281 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:282 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:283 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 14
+frame:284 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+Duffy^7 melted himself.
+frame:285 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:286 all: 18 sv:  0 ev:  0 cl:  6 gm:  0 rf:  1 bk: 11
+frame:287 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:288 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:289 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 16
+frame:290 all: 20 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 16
+frame:291 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 18
+frame:292 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:293 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 18
+frame:294 all: 27 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:295 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 24
+frame:296 all: 24 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 21
+frame:297 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 19
+frame:298 all: 24 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 19
+frame:299 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 20
+frame:300 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:301 all: 23 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 20
+Trillian^7 was machinegunned by Asuka^7
+frame:302 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 20
+frame:303 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:304 all: 18 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 15
+frame:305 all: 18 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 15
+frame:306 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:307 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:308 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:309 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 18
+frame:310 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 23
+frame:311 all: 29 sv:  0 ev:  0 cl:  1 gm:  0 rf:  4 bk: 24
+frame:312 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:313 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:314 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 17
+frame:315 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 18
+frame:316 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+Thanatar^7 was melted by Willits^7's plasmagun
+frame:317 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:318 all: 19 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 15
+frame:319 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:320 all: 16 sv:  0 ev:  1 cl:  8 gm:  0 rf:  1 bk:  7
+frame:321 all: 18 sv:  1 ev:  0 cl:  1 gm:  0 rf:  2 bk: 14
+frame:322 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:323 all: 17 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 13
+frame:324 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 24
+frame:325 all: 20 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 16
+marty^7 was gunned down by THEINDIGO^7
+frame:326 all: 24 sv:  0 ev:  0 cl:  6 gm:  0 rf:  2 bk: 16
+frame:327 all: 27 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 24
+frame:328 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 21
+frame:329 all: 28 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk: 23
+frame:330 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:331 all: 36 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 32
+frame:332 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 29
+frame:333 all: 29 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 25
+frame:334 all: 27 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 24
+frame:335 all: 28 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 23
+frame:336 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:337 all: 26 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 22
+frame:338 all: 25 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 21
+frame:339 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 21
+THEINDIGO^7 almost dodged ^2F^7red^2o^7's rocket
+frame:340 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:341 all: 23 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 19
+frame:342 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 18
+frame:343 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:344 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:345 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 12
+frame:346 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:347 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:348 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 10
+frame:349 all: 14 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk:  9
+frame:350 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:351 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:352 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 14
+frame:353 all: 32 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 28
+frame:354 all: 19 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 14
+frame:355 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 16
+frame:356 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:357 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+Willits^7 was melted by Asuka^7's plasmagun
+frame:358 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:359 all: 20 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 17
+frame:360 all: 20 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 17
+frame:361 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 16
+frame:362 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 17
+frame:363 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 17
+frame:364 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 16
+frame:365 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:366 all: 20 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 15
+frame:367 all: 25 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 21
+frame:368 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:369 all: 33 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 29
+frame:370 all: 18 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 15
+frame:371 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:372 all: 21 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 16
+frame:373 all: 29 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 24
+frame:374 all: 22 sv:  0 ev:  0 cl:  5 gm:  0 rf:  0 bk: 17
+frame:375 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 19
+frame:376 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:377 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 21
+frame:378 all: 22 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk: 18
+frame:379 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 22
+frame:380 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 18
+frame:381 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:382 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 19
+frame:383 all: 25 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 22
+frame:384 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 18
+frame:385 all: 19 sv:  0 ev:  1 cl:  3 gm:  0 rf:  0 bk: 16
+frame:386 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:387 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:388 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:389 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:390 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:391 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:392 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 16
+frame:393 all: 16 sv:  0 ev:  1 cl:  3 gm:  0 rf:  0 bk: 13
+frame:394 all: 17 sv:  0 ev:  1 cl:  3 gm:  0 rf:  0 bk: 14
+frame:395 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:396 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 14
+frame:397 all: 18 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 14
+frame:398 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:399 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:400 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:401 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 16
+Duffy^7 ate ^2F^7red^2o^7's rocket
+frame:402 all: 20 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 16
+frame:403 all: 39 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 36
+frame:404 all: 36 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 33
+frame:405 all: 30 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 27
+frame:406 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 31
+frame:407 all: 27 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk: 23
+frame:408 all: 27 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk: 23
+frame:409 all: 28 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 24
+frame:410 all: 29 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 25
+frame:411 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:412 all: 36 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 32
+frame:413 all: 40 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk: 35
+frame:414 all: 38 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 33
+frame:415 all: 39 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 35
+frame:416 all: 38 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 34
+frame:417 all: 42 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 38
+frame:418 all: 46 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 42
+frame:419 all: 64 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 60
+frame:420 all: 70 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 66
+frame:421 all: 69 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 65
+frame:422 all: 59 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 55
+frame:423 all: 47 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 44
+frame:424 all: 41 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 38
+frame:425 all: 37 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 33
+frame:426 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 31
+frame:427 all: 36 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 33
+frame:428 all: 38 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 35
+frame:429 all: 42 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 38
+frame:430 all: 44 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 41
+frame:431 all: 45 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 41
+frame:432 all: 43 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 40
+frame:433 all: 47 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 44
+frame:434 all: 31 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 28
+frame:435 all: 23 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 20
+frame:436 all: 21 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 17
+frame:437 all: 22 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 18
+frame:438 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:439 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:440 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:441 all: 24 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 21
+frame:442 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:443 all: 24 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 21
+frame:444 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 21
+frame:445 all: 22 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 19
+frame:446 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 17
+frame:447 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:448 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:449 all: 20 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 17
+frame:450 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 15
+frame:451 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:452 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:453 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:454 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:455 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:456 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 11
+frame:457 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 11
+frame:458 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:459 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:460 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:461 all: 16 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 14
+frame:462 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:463 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:464 all: 13 sv:  0 ev:  0 cl:  8 gm:  0 rf:  0 bk:  5
+frame:465 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:466 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:467 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 10
+frame:468 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:469 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:470 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:471 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:472 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:473 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk:  7
+frame:474 all: 10 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  8
+frame:475 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:476 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  9
+frame:477 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:478 all: 10 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  8
+frame:479 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:480 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 11
+Trillian^7 was melted by Asuka^7's plasmagun
+frame:481 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:482 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:483 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 12
+frame:484 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 12
+frame:485 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:486 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 23
+frame:487 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 24
+frame:488 all: 29 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 26
+frame:489 all: 28 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 24
+frame:490 all: 27 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 24
+frame:491 all: 28 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 25
+Asuka^7 was machinegunned by Willits^7
+frame:492 all: 27 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 22
+frame:493 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:494 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 23
+frame:495 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 23
+frame:496 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:497 all: 23 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 20
+frame:498 all: 22 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 18
+frame:499 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 18
+frame:500 all: 22 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 19
+frame:501 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:502 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 19
+frame:503 all: 25 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 22
+frame:504 all: 25 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 21
+frame:505 all: 24 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 21
+frame:506 all: 24 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 19
+frame:507 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 18
+frame:508 all: 21 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 17
+frame:509 all: 20 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 17
+frame:510 all: 20 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 16
+frame:511 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:512 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:513 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+Thanatar^7 was machinegunned by THEINDIGO^7
+frame:514 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:515 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 13
+frame:516 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 13
+Willits^7 was machinegunned by Duffy^7
+frame:517 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:518 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:519 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 14
+frame:520 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 14
+frame:521 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 12
+frame:522 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:523 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:524 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:525 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:526 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 12
+frame:527 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 11
+frame:528 all: 13 sv:  0 ev:  2 cl:  1 gm:  0 rf:  1 bk: 10
+frame:529 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+frame:530 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 10
+frame:531 all: 13 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk:  8
+frame:532 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:533 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:534 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:535 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  7
+frame:536 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  8
+frame:537 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  7
+frame:538 all: 10 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  8
+frame:539 all: 10 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk:  5
+frame:540 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:541 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:542 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:543 all: 11 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk:  7
+frame:544 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:545 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  7
+frame:546 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 10
+frame:547 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:548 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:549 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk:  8
+frame:550 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:551 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:552 all: 14 sv:  1 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:553 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+frame:554 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:555 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 10
+frame:556 all: 26 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 22
+frame:557 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:558 all: 16 sv:  0 ev:  1 cl:  4 gm:  0 rf:  1 bk: 11
+frame:559 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:560 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:561 all: 20 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 17
+frame:562 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:563 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  3 bk: 17
+frame:564 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:565 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:566 all: 25 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 20
+frame:567 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 23
+frame:568 all: 25 sv:  0 ev:  0 cl:  5 gm:  0 rf:  1 bk: 19
+frame:569 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 23
+frame:570 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:571 all: 27 sv:  0 ev:  1 cl:  4 gm:  0 rf:  1 bk: 22
+frame:572 all: 40 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk: 35
+frame:573 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 19
+frame:574 all: 24 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 20
+frame:575 all: 30 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 25
+frame:576 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 22
+frame:577 all: 25 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 21
+frame:578 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 13
+frame:579 all: 17 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 12
+frame:580 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 12
+frame:581 all: 17 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 11
+frame:582 all: 17 sv:  0 ev:  0 cl:  5 gm:  0 rf:  1 bk: 11
+frame:583 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:584 all: 18 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 13
+frame:585 all: 18 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 13
+frame:586 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:587 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:588 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:589 all: 20 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 15
+frame:590 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 16
+frame:591 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:592 all: 22 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 17
+frame:593 all: 22 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 18
+frame:594 all: 38 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 33
+frame:595 all: 25 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 21
+frame:596 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:597 all: 23 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 20
+frame:598 all: 21 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 16
+frame:599 all: 24 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 20
+frame:600 all: 21 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 16
+frame:601 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 20
+frame:602 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 14
+frame:603 all: 24 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 20
+frame:604 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:605 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:606 all: 19 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 15
+frame:607 all: 25 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 21
+frame:608 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 17
+frame:609 all: 26 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 22
+frame:610 all: 33 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 30
+frame:611 all: 29 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 25
+frame:612 all: 25 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 22
+frame:613 all: 30 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 26
+frame:614 all: 24 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 19
+frame:615 all: 36 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 33
+frame:616 all: 28 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 25
+frame:617 all: 34 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 31
+frame:618 all: 26 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 23
+frame:619 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 29
+Duffy^7 was machinegunned by Trillian^7
+frame:620 all: 25 sv:  0 ev:  1 cl:  8 gm:  0 rf:  1 bk: 16
+Trillian^7 was melted by marty^7's plasmagun
+frame:621 all: 31 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 26
+frame:622 all: 26 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 21
+frame:623 all: 32 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 28
+frame:624 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 21
+frame:625 all: 32 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 28
+frame:626 all: 43 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 39
+frame:627 all: 39 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 35
+frame:628 all: 32 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 27
+frame:629 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 30
+frame:630 all: 33 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 29
+frame:631 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 31
+frame:632 all: 34 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 31
+frame:633 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 31
+frame:634 all: 32 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 28
+frame:635 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 27
+frame:636 all: 29 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 25
+frame:637 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 26
+frame:638 all: 25 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 22
+frame:639 all: 24 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 20
+frame:640 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:641 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 22
+frame:642 all: 43 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 40
+frame:643 all: 31 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 28
+frame:644 all: 33 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 30
+frame:645 all: 33 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 29
+frame:646 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 29
+frame:647 all: 30 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 27
+frame:648 all: 28 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 25
+frame:649 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 22
+frame:650 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 25
+frame:651 all: 29 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 26
+frame:652 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 23
+frame:653 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:654 all: 25 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 22
+frame:655 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 22
+frame:656 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 23
+frame:657 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 22
+frame:658 all: 22 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 19
+frame:659 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:660 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 29
+frame:661 all: 19 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 17
+frame:662 all: 20 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 17
+frame:663 all: 20 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 17
+frame:664 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:665 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:666 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:667 all: 30 sv:  1 ev:  0 cl:  2 gm:  0 rf:  1 bk: 26
+frame:668 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 22
+frame:669 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 18
+frame:670 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:671 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  3 bk: 17
+frame:672 all: 22 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 19
+frame:673 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:674 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:675 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 12
+frame:676 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 11
+frame:677 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 10
+frame:678 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+frame:679 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 11
+frame:680 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:681 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:682 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:683 all: 15 sv:  1 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:684 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 12
+frame:685 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 14
+frame:686 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 13
+frame:687 all: 16 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 12
+frame:688 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 14
+frame:689 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+THEINDIGO^7 almost dodged marty^7's rocket
+frame:690 all: 19 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 15
+frame:691 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 14
+frame:692 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 13
+frame:693 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 12
+frame:694 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 11
+frame:695 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:696 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  7
+frame:697 all: 12 sv:  1 ev:  0 cl:  1 gm:  0 rf:  2 bk:  8
+frame:698 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+frame:699 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 10
+frame:700 all: 16 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 13
+frame:701 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:702 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 13
+frame:703 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:704 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:705 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:706 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:707 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:708 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:709 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 10
+frame:710 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 12
+frame:711 all: 14 sv:  0 ev:  1 cl:  0 gm:  0 rf:  2 bk: 12
+frame:712 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 12
+frame:713 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 10
+frame:714 all: 11 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  9
+frame:715 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  7
+frame:716 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:717 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:718 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:719 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:720 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:721 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  8
+frame:722 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:723 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:724 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:725 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk:  7
+frame:726 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 19
+frame:727 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 10
+frame:728 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:729 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:730 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:731 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:732 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 13
+frame:733 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:734 all: 20 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 18
+frame:735 all: 16 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 13
+frame:736 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 19
+frame:737 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:738 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 20
+frame:739 all: 18 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 14
+frame:740 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk: 19
+frame:741 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:742 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 22
+frame:743 all: 23 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 19
+frame:744 all: 24 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 21
+frame:745 all: 25 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 22
+frame:746 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:747 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 19
+frame:748 all: 20 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 17
+frame:749 all: 18 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 15
+frame:750 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 13
+frame:751 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 12
+frame:752 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 12
+frame:753 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 11
+frame:754 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:755 all: 14 sv:  1 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+Trillian^7 was machinegunned by THEINDIGO^7
+frame:756 all: 14 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 10
+frame:757 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:758 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 10
+Willits^7 almost dodged marty^7's rocket
+frame:759 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:760 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 12
+frame:761 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 12
+frame:762 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 12
+frame:763 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 11
+frame:764 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 11
+frame:765 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 11
+frame:766 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:767 all: 14 sv:  0 ev:  1 cl:  4 gm:  0 rf:  1 bk:  9
+frame:768 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 10
+frame:769 all: 26 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 22
+frame:770 all: 16 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 12
+frame:771 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 14
+frame:772 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:773 all: 18 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 13
+frame:774 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 14
+frame:775 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 14
+frame:776 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:777 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 11
+frame:778 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  7
+frame:779 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:780 all: 26 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 22
+frame:781 all: 16 sv:  0 ev:  0 cl:  4 gm:  0 rf:  2 bk: 10
+frame:782 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk:  9
+frame:783 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:784 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 10
+frame:785 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:786 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 10
+frame:787 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:788 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:789 all: 18 sv:  0 ev:  1 cl:  8 gm:  0 rf:  2 bk:  8
+frame:790 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:791 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:792 all: 14 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+Thanatar^7 melted himself.
+frame:793 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk:  8
+frame:794 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 10
+frame:795 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:796 all: 14 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk:  9
+frame:797 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 10
+frame:798 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:799 all: 14 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 10
+frame:800 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 13
+frame:801 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:802 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 11
+frame:803 all: 33 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 29
+frame:804 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:805 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 19
+frame:806 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 14
+frame:807 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:808 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:809 all: 11 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk:  7
+frame:810 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:811 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:812 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 13
+frame:813 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:814 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:815 all: 18 sv:  0 ev:  0 cl:  5 gm:  0 rf:  1 bk: 12
+frame:816 all: 18 sv:  0 ev:  1 cl:  3 gm:  0 rf:  3 bk: 12
+frame:817 all: 19 sv:  1 ev:  0 cl:  1 gm:  0 rf:  2 bk: 15
+frame:818 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:819 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 31
+frame:820 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:821 all: 23 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 20
+frame:822 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 19
+frame:823 all: 21 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 18
+frame:824 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:825 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 18
+frame:826 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 16
+frame:827 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:828 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 13
+frame:829 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:830 all: 17 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 13
+frame:831 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:832 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 24
+frame:833 all: 35 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 30
+frame:834 all: 40 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 37
+frame:835 all: 31 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 28
+frame:836 all: 48 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 44
+frame:837 all: 34 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 30
+frame:838 all: 33 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 30
+frame:839 all: 34 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 30
+frame:840 all: 26 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 23
+frame:841 all: 20 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 16
+frame:842 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 17
+Duffy^7 was melted by Willits^7's plasmagun
+frame:843 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:844 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 17
+frame:845 all: 25 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 21
+frame:846 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:847 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:848 all: 20 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk: 16
+frame:849 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 19
+frame:850 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 18
+frame:851 all: 23 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 18
+frame:852 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 19
+frame:853 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 19
+frame:854 all: 41 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 37
+frame:855 all: 29 sv:  0 ev:  0 cl:  4 gm:  0 rf:  0 bk: 25
+frame:856 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:857 all: 30 sv:  1 ev:  0 cl:  1 gm:  0 rf:  1 bk: 27
+frame:858 all: 31 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 28
+frame:859 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 29
+frame:860 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 25
+Willits^7 ate ^2F^7red^2o^7's rocket
+frame:861 all: 30 sv:  0 ev:  1 cl:  4 gm:  0 rf:  1 bk: 25
+frame:862 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 23
+frame:863 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 25
+frame:864 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:865 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:866 all: 26 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 22
+frame:867 all: 26 sv:  0 ev:  0 cl:  5 gm:  0 rf:  0 bk: 21
+frame:868 all: 28 sv:  1 ev:  0 cl:  2 gm:  0 rf:  1 bk: 24
+frame:869 all: 28 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 24
+frame:870 all: 46 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 42
+frame:871 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 31
+frame:872 all: 37 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 32
+frame:873 all: 41 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 37
+frame:874 all: 34 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 29
+frame:875 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:876 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 18
+frame:877 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:878 all: 36 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 32
+frame:879 all: 43 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 40
+frame:880 all: 40 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 37
+frame:881 all: 39 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 36
+frame:882 all: 36 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 32
+frame:883 all: 32 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 27
+frame:884 all: 29 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 25
+frame:885 all: 29 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 26
+frame:886 all: 31 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 27
+frame:887 all: 31 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 27
+frame:888 all: 39 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 35
+frame:889 all: 32 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 27
+frame:890 all: 36 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 32
+frame:891 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:892 all: 28 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 25
+frame:893 all: 32 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 28
+^2F^7red^2o^7 was melted by THEINDIGO^7's plasmagun
+frame:894 all: 29 sv:  0 ev:  0 cl:  5 gm:  0 rf:  1 bk: 23
+frame:895 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 29
+frame:896 all: 31 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 27
+frame:897 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 25
+frame:898 all: 31 sv:  0 ev:  1 cl:  9 gm:  0 rf:  2 bk: 20
+frame:899 all: 31 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 26
+frame:900 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 25
+frame:901 all: 30 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 26
+frame:902 all: 30 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 26
+frame:903 all: 29 sv:  1 ev:  0 cl:  2 gm:  0 rf:  1 bk: 25
+frame:904 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 25
+frame:905 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 23
+frame:906 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 21
+frame:907 all: 22 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 19
+frame:908 all: 21 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 16
+frame:909 all: 19 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 15
+frame:910 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 14
+frame:911 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 12
+frame:912 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 11
+frame:913 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 12
+frame:914 all: 13 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk:  9
+frame:915 all: 17 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 14
+frame:916 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:917 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 13
+frame:918 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 13
+frame:919 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 15
+frame:920 all: 16 sv:  1 ev:  0 cl:  2 gm:  0 rf:  1 bk: 12
+frame:921 all: 14 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 11
+frame:922 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 11
+Thanatar^7 ate Asuka^7's rocket
+Asuka^7 blew itself up.
+frame:923 all: 15 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 10
+frame:924 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 11
+frame:925 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 14
+frame:926 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 12
+frame:927 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:928 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 12
+frame:929 all: 16 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 13
+frame:930 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk:  9
+frame:931 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+frame:932 all: 21 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 18
+frame:933 all: 22 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 19
+frame:934 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 18
+marty^7 blew himself up.
+frame:935 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:936 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:937 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:938 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:939 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:940 all: 15 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 12
+frame:941 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:942 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  9
+frame:943 all: 13 sv:  1 ev:  0 cl:  1 gm:  0 rf:  1 bk: 10
+frame:944 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:945 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  7
+frame:946 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:947 all: 10 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk:  7
+frame:948 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  9
+frame:949 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:950 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:951 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  9
+frame:952 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:953 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:954 all: 11 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  8
+frame:955 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk: 10
+frame:956 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk: 10
+frame:957 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:958 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:959 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:960 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  8
+frame:961 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  7
+frame:962 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:963 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  7
+frame:964 all:  9 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  7
+frame:965 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk:  8
+frame:966 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:967 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk:  7
+frame:968 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:969 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:970 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  9
+frame:971 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:972 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:973 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:974 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  7
+frame:975 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  8
+frame:976 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  7
+frame:977 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:978 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk:  8
+frame:979 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  0 bk:  8
+frame:980 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:981 all: 10 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  8
+frame:982 all: 10 sv:  0 ev:  1 cl:  0 gm:  0 rf:  2 bk:  8
+frame:983 all: 10 sv:  0 ev:  1 cl:  0 gm:  0 rf:  2 bk:  8
+frame:984 all: 10 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  6
+frame:985 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:986 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:987 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  8
+frame:988 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  0 bk:  9
+frame:989 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  1 bk: 10
+frame:990 all: 11 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  9
+frame:991 all: 11 sv:  1 ev:  0 cl:  1 gm:  0 rf:  1 bk:  8
+frame:992 all: 10 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  7
+frame:993 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:994 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+frame:995 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:996 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 10
+frame:997 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:998 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:999 all: 10 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:1000 all: 11 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  8
+frame:1001 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:1002 all: 11 sv:  1 ev:  0 cl:  3 gm:  0 rf:  1 bk:  6
+frame:1003 all:  9 sv:  0 ev:  1 cl:  1 gm:  0 rf:  1 bk:  7
+frame:1004 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  7
+frame:1005 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  6
+frame:1006 all: 10 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  6
+frame:1007 all: 10 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  7
+Trillian^7 was machinegunned by marty^7
+frame:1008 all:  9 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  5
+frame:1009 all:  9 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  6
+frame:1010 all:  9 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  6
+frame:1011 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  7
+frame:1012 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:1013 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:1014 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 13
+frame:1015 all: 12 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  8
+frame:1016 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 14
+Thanatar^7 was melted by THEINDIGO^7's plasmagun
+frame:1017 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1018 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:1019 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 10
+frame:1020 all: 13 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 10
+frame:1021 all: 16 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 13
+frame:1022 all: 15 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 11
+frame:1023 all: 30 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 26
+frame:1024 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:1025 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 13
+frame:1026 all: 28 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 25
+frame:1027 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 24
+frame:1028 all: 23 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 18
+frame:1029 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 25
+frame:1030 all: 32 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 28
+frame:1031 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 28
+frame:1032 all: 29 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 24
+frame:1033 all: 34 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 30
+frame:1034 all: 21 sv:  0 ev:  2 cl:  2 gm:  0 rf:  1 bk: 17
+frame:1035 all: 28 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 24
+frame:1036 all: 27 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 23
+Duffy^7 ate Willits^7's rocket
+frame:1037 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 22
+frame:1038 all: 29 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 25
+frame:1039 all: 30 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 25
+frame:1040 all: 30 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 26
+frame:1041 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 25
+frame:1042 all: 36 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 32
+frame:1043 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:1044 all: 36 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 31
+frame:1045 all: 34 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 29
+frame:1046 all: 36 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 32
+frame:1047 all: 32 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 28
+frame:1048 all: 38 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 35
+frame:1049 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 29
+frame:1050 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 24
+frame:1051 all: 21 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 17
+frame:1052 all: 27 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 23
+frame:1053 all: 22 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 18
+frame:1054 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 23
+frame:1055 all: 22 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 18
+frame:1056 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 22
+frame:1057 all: 24 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 19
+frame:1058 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 23
+frame:1059 all: 34 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 31
+frame:1060 all: 34 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 30
+frame:1061 all: 47 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 43
+frame:1062 all: 44 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 40
+frame:1063 all: 42 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 38
+frame:1064 all: 40 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 35
+frame:1065 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:1066 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 24
+frame:1067 all: 24 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 20
+frame:1068 all: 20 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:1069 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:1070 all: 35 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 31
+frame:1071 all: 29 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 24
+frame:1072 all: 36 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 32
+frame:1073 all: 31 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 26
+frame:1074 all: 25 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 21
+frame:1075 all: 37 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 31
+frame:1076 all: 37 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 32
+frame:1077 all: 41 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 37
+frame:1078 all: 44 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 40
+frame:1079 all: 35 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 30
+frame:1080 all: 41 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 36
+frame:1081 all: 42 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 37
+frame:1082 all: 35 sv:  0 ev:  0 cl:  9 gm:  0 rf:  3 bk: 23
+frame:1083 all: 48 sv:  0 ev:  1 cl:  2 gm:  0 rf:  3 bk: 43
+frame:1084 all: 37 sv:  0 ev:  1 cl:  2 gm:  0 rf:  3 bk: 32
+frame:1085 all: 43 sv:  0 ev:  0 cl:  3 gm:  0 rf:  3 bk: 37
+frame:1086 all: 34 sv:  0 ev:  0 cl:  3 gm:  0 rf:  3 bk: 28
+frame:1087 all: 41 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 36
+frame:1088 all: 40 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 35
+frame:1089 all: 45 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 41
+frame:1090 all: 39 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 35
+frame:1091 all: 46 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 41
+frame:1092 all: 38 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 33
+frame:1093 all: 46 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 41
+frame:1094 all: 47 sv:  0 ev:  0 cl:  3 gm:  0 rf:  3 bk: 41
+frame:1095 all: 52 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 48
+frame:1096 all: 39 sv:  0 ev:  0 cl:  4 gm:  0 rf:  2 bk: 33
+Asuka^7 ate Willits^7's rocket
+frame:1097 all: 47 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 42
+frame:1098 all: 32 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 27
+frame:1099 all: 36 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 31
+frame:1100 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 22
+frame:1101 all: 43 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 38
+frame:1102 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 23
+frame:1103 all: 34 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 30
+frame:1104 all: 25 sv:  1 ev:  0 cl:  2 gm:  0 rf:  2 bk: 20
+frame:1105 all: 33 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 29
+Willits^7 almost dodged marty^7's rocket
+frame:1106 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 17
+frame:1107 all: 36 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 31
+frame:1108 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 17
+frame:1109 all: 32 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 27
+frame:1110 all: 25 sv:  0 ev:  0 cl:  3 gm:  0 rf:  4 bk: 18
+frame:1111 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 29
+frame:1112 all: 19 sv:  0 ev:  1 cl:  4 gm:  0 rf:  1 bk: 14
+frame:1113 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 23
+frame:1114 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:1115 all: 26 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 22
+frame:1116 all: 31 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 26
+frame:1117 all: 22 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 17
+frame:1118 all: 30 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 24
+frame:1119 all: 29 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 24
+frame:1120 all: 20 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 15
+frame:1121 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 23
+frame:1122 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 18
+frame:1123 all: 32 sv:  0 ev:  0 cl:  4 gm:  0 rf:  2 bk: 26
+frame:1124 all: 27 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 22
+frame:1125 all: 25 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 20
+frame:1126 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 30
+frame:1127 all: 31 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 27
+frame:1128 all: 26 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 21
+frame:1129 all: 25 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 21
+frame:1130 all: 39 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 34
+frame:1131 all: 36 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 31
+frame:1132 all: 33 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 28
+frame:1133 all: 37 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 32
+frame:1134 all: 32 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk: 28
+frame:1135 all: 29 sv:  0 ev:  0 cl:  4 gm:  0 rf:  2 bk: 23
+frame:1136 all: 33 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 29
+frame:1137 all: 23 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 19
+frame:1138 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 24
+frame:1139 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 11
+frame:1140 all: 15 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 10
+frame:1141 all: 11 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk:  7
+frame:1142 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:1143 all: 15 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 11
+frame:1144 all: 32 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 27
+frame:1145 all: 23 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 18
+frame:1146 all: 37 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 33
+frame:1147 all: 25 sv:  0 ev:  1 cl:  3 gm:  0 rf:  2 bk: 20
+Trillian^7 almost dodged marty^7's rocket
+frame:1148 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk: 30
+frame:1149 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:1150 all: 31 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 28
+frame:1151 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  0 bk: 13
+frame:1152 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:1153 all: 12 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  8
+frame:1154 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 16
+frame:1155 all: 11 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  8
+frame:1156 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:1157 all: 12 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  8
+frame:1158 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 14
+frame:1159 all: 11 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:1160 all: 19 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 15
+frame:1161 all: 16 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 12
+frame:1162 all: 21 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 18
+frame:1163 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:1164 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 24
+frame:1165 all: 24 sv:  0 ev:  0 cl:  2 gm:  0 rf:  3 bk: 19
+frame:1166 all: 28 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 24
+frame:1167 all: 21 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 18
+frame:1168 all: 38 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 34
+frame:1169 all: 29 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 25
+frame:1170 all: 33 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk: 29
+frame:1171 all: 30 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 26
+frame:1172 all: 35 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 31
+frame:1173 all: 30 sv:  0 ev:  0 cl: 15 gm:  0 rf:  2 bk: 13
+frame:1174 all: 35 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 31
+frame:1175 all: 24 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 19
+frame:1176 all: 29 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 25
+frame:1177 all: 20 sv:  0 ev:  1 cl:  1 gm:  0 rf:  3 bk: 16
+frame:1178 all: 28 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 24
+frame:1179 all: 20 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 17
+frame:1180 all: 27 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 24
+THEINDIGO^7 hit the fraglimit.
+marty^7 was melted by THEINDIGO^7's plasmagun
+frame:1181 all: 21 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 16
+frame:1182 all: 27 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 24
+frame:1183 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 17
+frame:1184 all: 29 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 25
+frame:1185 all: 20 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 16
+frame:1186 all: 28 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 25
+frame:1187 all: 19 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 16
+frame:1188 all: 25 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 21
+frame:1189 all: 17 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 14
+frame:1190 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 10
+frame:1191 all: 14 sv:  0 ev:  0 cl:  3 gm:  0 rf:  2 bk:  9
+frame:1192 all: 14 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 11
+frame:1193 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 12
+frame:1194 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 12
+frame:1195 all: 15 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 12
+frame:1196 all: 23 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 20
+frame:1197 all: 15 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk: 12
+frame:1198 all: 23 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 19
+frame:1199 all: 11 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  7
+frame:1200 all: 12 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk:  8
+frame:1201 all: 19 sv:  0 ev:  0 cl:  4 gm:  0 rf:  2 bk: 13
+frame:1202 all: 18 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 14
+frame:1203 all: 18 sv:  0 ev:  0 cl:  4 gm:  0 rf:  1 bk: 13
+frame:1204 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk: 13
+frame:1205 all: 17 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk: 14
+frame:1206 all: 13 sv:  0 ev:  1 cl:  1 gm:  0 rf:  3 bk:  9
+frame:1207 all: 17 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 13
+frame:1208 all: 17 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk: 13
+frame:1209 all: 17 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 14
+frame:1210 all: 18 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk: 14
+frame:1211 all: 18 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 15
+frame:1212 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1213 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1214 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  8
+frame:1215 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk:  8
+frame:1216 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:1217 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  3 bk:  8
+frame:1218 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  8
+frame:1219 all: 12 sv:  0 ev:  1 cl:  0 gm:  0 rf:  3 bk:  9
+frame:1220 all: 12 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  8
+frame:1221 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  8
+frame:1222 all: 13 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 10
+frame:1223 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1224 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:1225 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1226 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  8
+frame:1227 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1228 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1229 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  3 bk:  8
+frame:1230 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+frame:1231 all: 12 sv:  1 ev:  0 cl:  2 gm:  0 rf:  1 bk:  8
+frame:1232 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1233 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1234 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk:  8
+frame:1235 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1236 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1237 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  3 bk:  8
+frame:1238 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+frame:1239 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1240 all: 13 sv:  0 ev:  0 cl:  3 gm:  0 rf:  1 bk:  9
+frame:1241 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1242 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1243 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1244 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1245 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  2 bk:  8
+frame:1246 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1247 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1248 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1249 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+frame:1250 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1251 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1252 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1253 all: 12 sv:  0 ev:  1 cl:  2 gm:  0 rf:  2 bk:  8
+frame:1254 all: 13 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk: 10
+frame:1255 all: 12 sv:  0 ev:  0 cl:  1 gm:  0 rf:  2 bk:  9
+frame:1256 all: 12 sv:  0 ev:  1 cl:  3 gm:  0 rf:  1 bk:  7
+frame:1257 all: 14 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk: 11
+frame:1258 all: 12 sv:  0 ev:  0 cl:  2 gm:  0 rf:  1 bk:  9
+frame:1259 all: 12 sv:  0 ev:  1 cl:  1 gm:  0 rf:  2 bk:  9
+1260 frames 26.4 seconds 47.8 fps 8.0/20.9/71.0/9.1 ms
+----- Client Shutdown (Client quit) -----
+RE_Shutdown( 1 )
+------- R_ShutdownVaos -------
+------- GLSL_ShutdownGPUShaders -------
+GLimp_Shutdown: input
+GLimp_Shutdown: the context
+GLimp_Shutdown: done
+Hunk_Clear: reset the hunk ok
+-----------------------

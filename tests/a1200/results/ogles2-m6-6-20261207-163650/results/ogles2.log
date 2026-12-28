@@ -1,0 +1,420 @@
+     1 ogles3.library 1.1 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x0836B040
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 aglCreateContext2: probes "T" (ENV:OGLES3/Probe)
+    13 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+    14 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    15 display: application bitmap, 256x128, BGRA
+    16 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+    17 device: context pools for 256x128, D32F, 17645952 bytes of GPU memory in use
+    18 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+    19 compiler: CaffeineOS:Libs/v3dglslc3, 19050476 bytes, id F108DBF3
+    20 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    21 glLinkProgram: PROGDIR:1656c863a995438bf1702079.v3dp (5 variants, 640 bytes of code)
+    22 glLinkProgram: PROGDIR:fefb2ddbea600443ecbddbd7.v3dp (5 variants, 808 bytes of code)
+    23 glLinkProgram: PROGDIR:20eb75f38febbc45b4acb470.v3dp (5 variants, 736 bytes of code)
+    24 glLinkProgram: PROGDIR:82b090295244c1a5b86feecf.v3dp (5 variants, 672 bytes of code)
+    25 job: depth and stencil kept across a mid-frame flush (logged once)
+    26 trace: glDeleteTextures #1: 1 names from 1
+    27 trace: glDeleteTextures #2: 1 names from 1
+    28 texture 1 sampled while incomplete (it reads black): mip chain, level 0 4x4, min filter 0x2600, level 1 of 1 missing or inconsistent (logged once a texture)
+    29 trace: glDeleteTextures #3: 1 names from 1
+    30 trace: glDeleteTextures #4: 1 names from 1
+    31 glLinkProgram: PROGDIR:d539b785b0d8a841564cc9c5.v3dp (5 variants, 720 bytes of code)
+    32 trace: glDeleteTextures #5: 1 names from 1
+    33 trace: glDeleteBuffers #6: 1 names from 1
+    34 glProgramBinaryOES: refused: CRC mismatch (damaged file)
+    35 trace: glDeleteTextures #7: 1 names from 1
+    36 draw: program 20eb75f38febbc45b4acb470: its 32-bit sampler variants (5)
+    37 draw: program fefb2ddbea600443ecbddbd7: its 32-bit sampler variants (5)
+    38 texture 1: 32-bit float or depth texels are sampled nearest (no linear filtering for them; logged once a texture)
+    39 trace: glDeleteTextures #8: 1 names from 1
+    40 trace: glDeleteTextures #9: 1 names from 2
+    41 trace: glDeleteTextures #10: 1 names from 1
+    42 trace: glDeleteTextures #11: 1 names from 1
+    43 trace: glDeleteTextures #12: 1 names from 1
+    44 trace: glDeleteTextures #13: 1 names from 1
+    45 trace: glDeleteTextures #14: 1 names from 2
+    46 trace: glDeleteTextures #15: 1 names from 1
+    47 trace: glDeleteTextures #16: 1 names from 2
+    48 trace: glDeleteTextures #17: 1 names from 1
+    49 trace: glDeleteTextures #18: 1 names from 2
+    50 trace: glDeleteTextures #19: 1 names from 1
+    51 draw: program 82b090295244c1a5b86feecf: its 32-bit sampler variants (5)
+    52 trace: glDeleteTextures #20: 1 names from 2
+    53 trace: glDeleteTextures #21: 1 names from 1
+    54 marker: event "m6_ext: an event marker"
+    55 marker: group "m6_ext: a group"
+    56 marker:   event "inside "
+    57 marker:   group "nested"
+    58 marker:   end of group ""
+    59 marker: end of group ""
+    60 marker: group "deep"
+    61 marker:   group "deep"
+    62 marker:     group "deep"
+    63 marker:       group "deep"
+    64 marker:         group "deep"
+    65 marker:           group "deep"
+    66 marker:             group "deep"
+    67 marker:               group "deep"
+    68 marker:                 group "deep"
+    69 marker:                   group "deep"
+    70 marker:                     group "deep"
+    71 marker:                       group "deep"
+    72 marker:                         group "deep"
+    73 marker:                           group "deep"
+    74 marker:                             group "deep"
+    75 marker:                               group "deep"
+    76 marker:                                 group "deep"
+    77 marker:                                   group "deep"
+    78 marker:                                     group "deep"
+    79 marker:                                       group "deep"
+    80 marker:                                         group "deep"
+    81 marker:                                           group "deep"
+    82 marker:                                             group "deep"
+    83 marker:                                               group "deep"
+    84 marker:                                                 group "deep"
+    85 marker:                                                   group "deep"
+    86 marker:                                                     group "deep"
+    87 marker:                                                       group "deep"
+    88 marker:                                                         group "deep"
+    89 marker:                                                           group "deep"
+    90 marker:                                                             group "deep"
+    91 marker:                                                               group "deep"
+    92 marker:                                                                 group "deep"
+    93 marker:                                                                 group "deep"
+    94 marker:                                                                 group "deep"
+    95 marker:                                                                 group "deep"
+    96 marker:                                                                 group "deep"
+    97 marker:                                                                 group "deep"
+    98 marker:                                                                 group "deep"
+    99 marker:                                                                 group "deep"
+   100 marker:                                                                 group "deep"
+   101 marker:                                                                 group "deep"
+   102 marker:                                                                 group "deep"
+   103 marker:                                                                 group "deep"
+   104 marker:                                                                 group "deep"
+   105 marker:                                                                 group "deep"
+   106 marker:                                                                 group "deep"
+   107 marker:                                                                 group "deep"
+   108 marker:                                                                 group "deep"
+   109 marker:                                                                 group "deep"
+   110 marker:                                                                 group "deep"
+   111 marker:                                                                 group "deep"
+   112 marker:                                                                 group "deep"
+   113 marker:                                                                 group "deep"
+   114 marker:                                                                 group "deep"
+   115 marker:                                                                 group "deep"
+   116 marker:                                                                 group "deep"
+   117 marker:                                                                 group "deep"
+   118 marker:                                                                 group "deep"
+   119 marker:                                                                 group "deep"
+   120 marker:                                                                 group "deep"
+   121 marker:                                                                 group "deep"
+   122 marker:                                                                 group "deep"
+   123 marker:                                                                 group "deep"
+   124 marker:                                                                 group "deep"
+   125 marker:                                                                 group "deep"
+   126 marker:                                                                 group "deep"
+   127 marker:                                                                 group "deep"
+   128 marker:                                                                 group "deep"
+   129 marker:                                                                 group "deep"
+   130 marker:                                                                 end of group ""
+   131 marker:                                                                 end of group ""
+   132 marker:                                                                 end of group ""
+   133 marker:                                                                 end of group ""
+   134 marker:                                                                 end of group ""
+   135 marker:                                                                 end of group ""
+   136 marker:                                                                 end of group ""
+   137 marker:                                                                 end of group ""
+   138 marker:                                                                 end of group ""
+   139 marker:                                                                 end of group ""
+   140 marker:                                                                 end of group ""
+   141 marker:                                                                 end of group ""
+   142 marker:                                                                 end of group ""
+   143 marker:                                                                 end of group ""
+   144 marker:                                                                 end of group ""
+   145 marker:                                                                 end of group ""
+   146 marker:                                                                 end of group ""
+   147 marker:                                                                 end of group ""
+   148 marker:                                                                 end of group ""
+   149 marker:                                                                 end of group ""
+   150 marker:                                                                 end of group ""
+   151 marker:                                                                 end of group ""
+   152 marker:                                                                 end of group ""
+   153 marker:                                                                 end of group ""
+   154 marker:                                                                 end of group ""
+   155 marker:                                                                 end of group ""
+   156 marker:                                                                 end of group ""
+   157 marker:                                                                 end of group ""
+   158 marker:                                                                 end of group ""
+   159 marker:                                                                 end of group ""
+   160 marker:                                                                 end of group ""
+   161 marker:                                                                 end of group ""
+   162 marker:                                                               end of group ""
+   163 marker:                                                             end of group ""
+   164 marker:                                                           end of group ""
+   165 marker:                                                         end of group ""
+   166 marker:                                                       end of group ""
+   167 marker:                                                     end of group ""
+   168 marker:                                                   end of group ""
+   169 marker:                                                 end of group ""
+   170 marker:                                               end of group ""
+   171 marker:                                             end of group ""
+   172 marker:                                           end of group ""
+   173 marker:                                         end of group ""
+   174 marker:                                       end of group ""
+   175 marker:                                     end of group ""
+   176 marker:                                   end of group ""
+   177 marker:                                 end of group ""
+   178 marker:                               end of group ""
+   179 marker:                             end of group ""
+   180 marker:                           end of group ""
+   181 marker:                         end of group ""
+   182 marker:                       end of group ""
+   183 marker:                     end of group ""
+   184 marker:                   end of group ""
+   185 marker:                 end of group ""
+   186 marker:               end of group ""
+   187 marker:             end of group ""
+   188 marker:           end of group ""
+   189 marker:         end of group ""
+   190 marker:       end of group ""
+   191 marker:     end of group ""
+   192 marker:   end of group ""
+   193 marker: end of group ""
+   194 marker: event ""
+   195 aglDestroyContext: context 0x0837A254: freeing
+   196 trace: aglDestroyContext: the job finished
+   197 trace: aglDestroyContext: draw and job state freed
+   198 trace: aglDestroyContext: programs and shaders freed
+   199 trace: aglDestroyContext: framebuffers and textures freed
+   200 trace: aglDestroyContext: buffers freed
+   201 device: context freed, 0 bytes of GPU memory still in use
+   202 aglDestroyContext: context 0x0837A254 (48 frames, 0 dropped, 0 binning blocks added)
+   203 timing: 48 jobs, each on average: 558 us of CPU work before its flush, 7 us waiting for binning, 93 us for the render
+   204 timing: and in each flush 88 us building the render list, 65 us for the CPU cache before the GPU, 74 us after
+   205 close (count 0)
+   206 open (count 1)
+   207 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   208 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   209 display: application bitmap, 256x128, BGRA
+   210 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   211 device: context pools for 256x128, D16, 17580416 bytes of GPU memory in use
+   212 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+   213 glLinkProgram: PROGDIR:1656c863a995438bf1702079.v3dp (5 variants, 640 bytes of code)
+   214 glLinkProgram: PROGDIR:fefb2ddbea600443ecbddbd7.v3dp (5 variants, 808 bytes of code)
+   215 texture 1 sampled while incomplete (it reads black): mip chain, level 0 4x4, min filter 0x2703, level 1 of 3 missing or inconsistent (logged once a texture)
+   216 texture 1 changed after a draw used it in the same frame: renamed (logged once)
+   217 job: depth and stencil kept across a mid-frame flush (logged once)
+   218 glCopyTexSubImage2D: copies from the default framebuffer drawn by the GPU (the first: 4x1)
+   219 aglDestroyContext: context 0x0837A254: freeing
+   220 device: context freed, 0 bytes of GPU memory still in use
+   221 aglDestroyContext: context 0x0837A254 (31 frames, 0 dropped, 0 binning blocks added)
+   222 timing: 31 jobs, each on average: 450 us of CPU work before its flush, 7 us waiting for binning, 57 us for the render
+   223 timing: and in each flush 70 us building the render list, 66 us for the CPU cache before the GPU, 97 us after
+   224 timing: 27 swaps, 1541 us from one to the next on average, 1 us of it presenting
+   225 timing: per frame 1 draws, 309 us in them; in all 0 ms in glBuffer(Sub)Data, 3 ms in glTex(Sub)Image2D
+   226 close (count 0)
+   227 open (count 1)
+   228 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   229 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   230 display: application bitmap, 320x240, BGRA
+   231 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   232 device: context pools for 320x240, D16, 17683840 bytes of GPU memory in use
+   233 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 320x240
+   234 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   235 aglDestroyContext: context 0x0837A254: freeing
+   236 device: context freed, 0 bytes of GPU memory still in use
+   237 aglDestroyContext: context 0x0837A254 (118 frames, 0 dropped, 0 binning blocks added)
+   238 timing: 118 jobs, each on average: 146 us of CPU work before its flush, 9 us waiting for binning, 134 us for the render
+   239 timing: and in each flush 58 us building the render list, 50 us for the CPU cache before the GPU, 50 us after
+   240 timing: 118 swaps, 525 us from one to the next on average, 1 us of it presenting
+   241 timing: per frame 1 draws, 110 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   242 close (count 0)
+   243 open (count 1)
+   244 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   245 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   246 display: application bitmap, 256x128, BGRA
+   247 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   248 device: context pools for 256x128, D32F, 17645952 bytes of GPU memory in use
+   249 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+   250 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   251 glLinkProgram: PROGDIR:1656c863a995438bf1702079.v3dp (5 variants, 640 bytes of code)
+   252 framebuffer 1 is not complete (0x8CD7): nothing drawn or read (logged once)
+   253 job: depth and stencil kept across a mid-frame flush (logged once)
+   254 glCopyTexSubImage2D: copies from a framebuffer object drawn by the GPU (the first: 32x32)
+   255 framebuffer 1: tile pools of its own for 512x512
+   256 aglDestroyContext: context 0x0837A254: freeing
+   257 device: context freed, 0 bytes of GPU memory still in use
+   258 aglDestroyContext: context 0x0837A254 (103 frames, 0 dropped, 0 binning blocks added)
+   259 timing: 103 jobs, each on average: 231 us of CPU work before its flush, 6 us waiting for binning, 30 us for the render
+   260 timing: and in each flush 115 us building the render list, 60 us for the CPU cache before the GPU, 36 us after
+   261 timing: 43 swaps, 2068 us from one to the next on average, 1 us of it presenting
+   262 timing: per frame 2 draws, 372 us in them; in all 0 ms in glBuffer(Sub)Data, 4 ms in glTex(Sub)Image2D
+   263 close (count 0)
+   264 open (count 1)
+   265 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   266 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   267 display: application bitmap, 256x128, BGRA
+   268 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   269 device: context pools for 256x128, D16, 17580416 bytes of GPU memory in use
+   270 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+   271 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   272 job: depth and stencil kept across a mid-frame flush (logged once)
+   273 aglDestroyContext: context 0x0837A254: freeing
+   274 device: context freed, 0 bytes of GPU memory still in use
+   275 aglDestroyContext: context 0x0837A254 (3 frames, 0 dropped, 0 binning blocks added)
+   276 timing: 3 jobs, each on average: 214 us of CPU work before its flush, 8 us waiting for binning, 72 us for the render
+   277 timing: and in each flush 140 us building the render list, 102 us for the CPU cache before the GPU, 611 us after
+   278 timing: 2 swaps, 933 us from one to the next on average, 2 us of it presenting
+   279 timing: per frame 1 draws, 244 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   280 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   281 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   282 display: application bitmap, 256x128, BGRA
+   283 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   284 device: context pools for 256x128, D32F, 17645952 bytes of GPU memory in use
+   285 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+   286 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   287 job: depth and stencil kept across a mid-frame flush (logged once)
+   288 aglDestroyContext: context 0x0837A254: freeing
+   289 device: context freed, 0 bytes of GPU memory still in use
+   290 aglDestroyContext: context 0x0837A254 (7 frames, 0 dropped, 0 binning blocks added)
+   291 timing: 7 jobs, each on average: 179 us of CPU work before its flush, 7 us waiting for binning, 86 us for the render
+   292 timing: and in each flush 98 us building the render list, 57 us for the CPU cache before the GPU, 570 us after
+   293 timing: 4 swaps, 1141 us from one to the next on average, 1 us of it presenting
+   294 timing: per frame 1 draws, 202 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   295 close (count 0)
+   296 open (count 1)
+   297 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 0x0, state only
+   298 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   299 glLinkProgram: program b5dddc8cd309fdea4d334b4b: 5 variants
+  fragment, triangles: 9 instructions, 4 threads, 0 spill bytes, 0 uniforms
+  vertex: 48 instructions, 4 threads, 0 spill bytes, 34 uniforms
+  binning: 40 instructions, 4 threads, 
+   300 glLinkProgram: PROGDIR:d59c497ea5e22752b642e93f.v3dp (5 variants, 1560 bytes of code)
+   301 glLinkProgram: program d59c497ea5e22752b642e93f: 5 variants
+  fragment, triangles: 8 instructions, 4 threads, 0 spill bytes, 0 uniforms
+  vertex: 131 instructions, 4 threads, 0 spill bytes, 77 uniforms
+  binning: 40 instructions, 4 threads,
+   302 glLinkProgram: PROGDIR:979ada9f17d3d1821c3b45bb.v3dp (5 variants, 3152 bytes of code)
+   303 glLinkProgram: program 979ada9f17d3d1821c3b45bb: 5 variants
+  fragment, triangles: 6 instructions, 4 threads, 0 spill bytes, 0 uniforms
+  vertex: 188 instructions, 4 threads, 0 spill bytes, 68 uniforms
+  binning: 188 instructions, 4 threads
+   304 glLinkProgram: program b5dddc8cd309fdea4d334b4b: 5 variants
+  fragment, triangles: 9 instructions, 4 threads, 0 spill bytes, 0 uniforms
+  vertex: 48 instructions, 4 threads, 0 spill bytes, 34 uniforms
+  binning: 40 instructions, 4 threads, 
+   305 glLinkProgram: PROGDIR:ac1ecb1e7ef3afc88d3666c9.v3dp (7 variants, 2776 bytes of code)
+   306 glLinkProgram: program ac1ecb1e7ef3afc88d3666c9: 7 variants
+  fragment, triangles: 36 instructions, 4 threads, 0 spill bytes, 11 uniforms
+  vertex: 68 instructions, 4 threads, 0 spill bytes, 52 uniforms
+  binning: 50 instructions, 4 threads
+   307 glLinkProgram: PROGDIR:645f9567abe1c3a6e41839b9.v3dp (5 variants, 1216 bytes of code)
+   308 glLinkProgram: program 645f9567abe1c3a6e41839b9: 5 variants
+  fragment, triangles: 21 instructions, 4 threads, 0 spill bytes, 8 uniforms
+  vertex: 45 instructions, 4 threads, 0 spill bytes, 31 uniforms
+  binning: 44 instructions, 4 threads,
+   309 glLinkProgram: program 645f9567abe1c3a6e41839b9: 5 variants
+  fragment, triangles: 21 instructions, 4 threads, 0 spill bytes, 8 uniforms
+  vertex: 45 instructions, 4 threads, 0 spill bytes, 31 uniforms
+  binning: 44 instructions, 4 threads,
+   310 glLinkProgram: T:6525c1a37d1f1d6e8cf661b4.v3dp (5 variants, 920 bytes of code)
+   311 glLinkProgram: program 6525c1a37d1f1d6e8cf661b4: 5 variants
+  fragment, triangles: 9 instructions, 4 threads, 0 spill bytes, 0 uniforms
+  vertex: 48 instructions, 4 threads, 0 spill bytes, 34 uniforms
+  binning: 40 instructions, 4 threads, 
+   312 aglDestroyContext: context 0x0837A254: freeing
+   313 aglDestroyContext: context 0x0837A254 (0 frames, 0 dropped, 0 binning blocks added)
+   314 close (count 0)
+   315 open (count 1)
+   316 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   317 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   318 display: application bitmap, 256x128, BGRA
+   319 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   320 device: context pools for 256x128, D16, 17580416 bytes of GPU memory in use
+   321 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+   322 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   323 glLinkProgram: PROGDIR:979ada9f17d3d1821c3b45bb.v3dp (5 variants, 3152 bytes of code)
+   324 aglDestroyContext: context 0x0837A254: freeing
+   325 device: context freed, 0 bytes of GPU memory still in use
+   326 aglDestroyContext: context 0x0837A254 (15 frames, 0 dropped, 0 binning blocks added)
+   327 timing: 15 jobs, each on average: 201 us of CPU work before its flush, 7 us waiting for binning, 47 us for the render
+   328 timing: and in each flush 65 us building the render list, 66 us for the CPU cache before the GPU, 46 us after
+   329 timing: 15 swaps, 2038 us from one to the next on average, 1 us of it presenting
+   330 timing: per frame 1 draws, 164 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   331 close (count 0)
+   332 open (count 1)
+   333 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   334 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   335 display: application bitmap, 256x128, BGRA
+   336 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   337 device: context pools for 256x128, D16, 17580416 bytes of GPU memory in use
+   338 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+   339 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   340 glDrawElements: the indices lie outside the element buffer; nothing drawn
+   341 glDrawArrays: attribute 0 reads past the end of buffer 1; nothing drawn
+   342 glDrawArrays: attribute 0 is enabled without an array; nothing drawn
+   343 aglDestroyContext: context 0x0837A254: freeing
+   344 device: context freed, 0 bytes of GPU memory still in use
+   345 aglDestroyContext: context 0x0837A254 (48 frames, 0 dropped, 0 binning blocks added)
+   346 timing: 48 jobs, each on average: 291 us of CPU work before its flush, 7 us waiting for binning, 41 us for the render
+   347 timing: and in each flush 59 us building the render list, 54 us for the CPU cache before the GPU, 47 us after
+   348 timing: 48 swaps, 665 us from one to the next on average, 1 us of it presenting
+   349 timing: per frame 1 draws, 112 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   350 close (count 0)
+   351 open (count 1)
+   352 display: 3 screen buffers asked for (ENV:OGLES3/Buffers)
+   353 display: screen buffers only on a screen of the library's own (OGLES3_CCT_MODEID) or in a window that is all of its private screen: one buffer
+   354 display: application bitmap, 256x128, BGRA
+   355 aglCreateContext2: the colour preserved by aglSwapBuffers (the default for an application's bitmap)
+   356 device: context pools for 256x128, D32F, 17645952 bytes of GPU memory in use
+   357 aglCreateContext2: context 0x0837A254, OpenGL ES 2.0, 256x128
+   358 cache: OGLES3Cache:F108DBF3/1/
+   359 compiler: starting "CaffeineOS:Libs/v3dglslc3" SERVER
+   360 compiler: started (0 s)
+   361 compiler: shader compiled in 1260 ms
+   362 compiler: shader compiled in 40 ms
+   363 compiler: program compiled in 280 ms, OGLES3Cache:F108DBF3/b/b5dddc8cd309fdea4d334b4b.v3dp
+   364 glLinkProgram: OGLES3Cache:F108DBF3/b/b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   365 compiler: shader compiled in 40 ms
+   366 compiler: shader compiled in 40 ms
+   367 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/1/1656c863a995438bf1702079.v3dp
+   368 glLinkProgram: OGLES3Cache:F108DBF3/1/1656c863a995438bf1702079.v3dp (5 variants, 640 bytes of code)
+   369 compiler: shader compiled in 40 ms
+   370 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/f/fefb2ddbea600443ecbddbd7.v3dp
+   371 glLinkProgram: OGLES3Cache:F108DBF3/f/fefb2ddbea600443ecbddbd7.v3dp (5 variants, 808 bytes of code)
+   372 compiler: shader compiled in 40 ms
+   373 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/2/20eb75f38febbc45b4acb470.v3dp
+   374 glLinkProgram: OGLES3Cache:F108DBF3/2/20eb75f38febbc45b4acb470.v3dp (5 variants, 736 bytes of code)
+   375 compiler: shader compiled in 20 ms
+   376 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/8/82b090295244c1a5b86feecf.v3dp
+   377 glLinkProgram: OGLES3Cache:F108DBF3/8/82b090295244c1a5b86feecf.v3dp (5 variants, 672 bytes of code)
+   378 job: depth and stencil kept across a mid-frame flush (logged once)
+   379 texture 1 sampled while incomplete (it reads black): mip chain, level 0 4x4, min filter 0x2600, level 1 of 1 missing or inconsistent (logged once a texture)
+   380 compiler: shader compiled in 40 ms
+   381 compiler: shader compiled in 40 ms
+   382 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/d/d539b785b0d8a841564cc9c5.v3dp
+   383 glLinkProgram: OGLES3Cache:F108DBF3/d/d539b785b0d8a841564cc9c5.v3dp (5 variants, 720 bytes of code)
+   384 glProgramBinaryOES: refused: CRC mismatch (damaged file)
+   385 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/2/20eb75f38febbc45b4acb470.v3dw
+   386 draw: program 20eb75f38febbc45b4acb470: its 32-bit sampler variants (5)
+   387 compiler: program compiled in 160 ms, OGLES3Cache:F108DBF3/f/fefb2ddbea600443ecbddbd7.v3dw
+   388 draw: program fefb2ddbea600443ecbddbd7: its 32-bit sampler variants (5)
+   389 texture 1: 32-bit float or depth texels are sampled nearest (no linear filtering for them; logged once a texture)
+   390 compiler: program compiled in 140 ms, OGLES3Cache:F108DBF3/8/82b090295244c1a5b86feecf.v3dw
+   391 draw: program 82b090295244c1a5b86feecf: its 32-bit sampler variants (5)
+   392 aglDestroyContext: context 0x0837A254: freeing
+   393 device: context freed, 0 bytes of GPU memory still in use
+   394 aglDestroyContext: context 0x0837A254 (48 frames, 0 dropped, 0 binning blocks added)
+   395 timing: 48 jobs, each on average: 10266 us of CPU work before its flush, 7 us waiting for binning, 89 us for the render
+   396 timing: and in each flush 90 us building the render list, 63 us for the CPU cache before the GPU, 80 us after

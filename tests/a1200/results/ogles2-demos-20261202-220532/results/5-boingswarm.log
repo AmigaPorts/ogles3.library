@@ -1,0 +1,34 @@
+   178 close (count 0)
+   179 open (count 1)
+   180 display: application window, 640x480, BGRA
+   181 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+   182 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   183 aglCreateContext2: context 0x0838D64C, OpenGL ES 3.1, 640x480
+   184 glLinkProgram: PROGDIR:shaders/d2004d2df7213872c9dfec1f.v3dp (7 variants, 3672 bytes of code)
+   185 glLinkProgram: PROGDIR:shaders/f36abb1c8b3e1ad7292f3654.v3dp (1 variants, 648 bytes of code)
+   186 glLinkProgram: PROGDIR:shaders/26a4f6245d266d759162ecb5.v3dp (1 variants, 2784 bytes of code)
+   187 glLinkProgram: PROGDIR:shaders/e32cd06ff94fb9a3349d1887.v3dp (1 variants, 416 bytes of code)
+   188 glLinkProgram: PROGDIR:shaders/85ceee4c1afec2041e8888c3.v3dp (1 variants, 8496 bytes of code)
+   189 glLinkProgram: PROGDIR:shaders/d9cec28a8babd3823fce2bef.v3dp (1 variants, 736 bytes of code)
+   190 glLinkProgram: PROGDIR:shaders/f776adbefaed8ed11b5715e2.v3dp (5 variants, 1336 bytes of code)
+   191 glLinkProgram: PROGDIR:shaders/77737a8ce08f8a17490b3abb.v3dp (5 variants, 832 bytes of code)
+   192 glLinkProgram: PROGDIR:shaders/1d64d7c1618918f4357649d3.v3dp (5 variants, 1816 bytes of code)
+   193 glLinkProgram: PROGDIR:shaders/db9595cc722537283ff1ec6e.v3dp (5 variants, 1000 bytes of code)
+   194 glLinkProgram: PROGDIR:shaders/614a233b1a64add9f7c1ba01.v3dp (5 variants, 1480 bytes of code)
+   195 glLinkProgram: PROGDIR:shaders/9950cdd2753b5599143667d0.v3dp (5 variants, 1712 bytes of code)
+   196 glLinkProgram: PROGDIR:shaders/cf2fbfa22ef3dc4fe1dd5ad5.v3dp (5 variants, 728 bytes of code)
+   197 draw: PROGDIR:shaders/d2004d2df7213872c9dfec1f.v3dx (1 variants)
+   198 job: framebuffer object 2: tile pools of its own, so that its jobs can be queued
+   199 framebuffer 2: tile pools of its own for 160x120
+   200 job: framebuffer object 5: tile pools of its own, so that its jobs can be queued
+   201 framebuffer 5: tile pools of its own for 160x120
+   202 job: framebuffer object 4: tile pools of its own, so that its jobs can be queued
+   203 framebuffer 4: tile pools of its own for 160x120
+   204 aglDestroyContext: context 0x0838D64C: freeing
+   205 device: context freed, 0 bytes of GPU memory still in use
+   206 aglDestroyContext: context 0x0838D64C (755 frames, 0 dropped, 0 binning blocks added)
+   207 job: 447 jobs queued behind a running render (job.c's chain), 297 of them waited for the older of two
+   208 timing: 755 jobs, each on average: 1241 us of CPU work before its flush, 57 us waiting for binning, 493 us for the render
+   209 timing: and in each flush 76 us building the render list, 51 us for the CPU cache before the GPU, 10 us after
+   210 timing: 150 swaps, 9691 us from one to the next on average, 820 us of it presenting
+   211 timing: per frame 12 draws, 1585 us in them; in all 2 ms in glBuffer(Sub)Data, 11 ms in glTex(Sub)Image2D
